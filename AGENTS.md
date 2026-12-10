@@ -33,7 +33,7 @@
 ## Historical context
 - `docs/product-reference.md` and `CLAUDE_CODE_CHANGES.md` preserve the earlier product design. They are not current lane restrictions, implementation status or mandatory task checklists.
 
-## Research backend decisions (Shubhankar, 2026-12-10)
+## Research backend decisions (2026-12-10)
 - **Teaching:** cards follow `plugin/skills/bruno-micro-lesson/SKILL.md`. `MicroCard` now carries `plain`, `diagram`, `caption` and `question` (see `shared/types.ts`); `web/src/payload.ts` validates the same shape.
 - **Tutoring:** the Jane Street `socratic-tutor` skill runs the loop; only check questions move levels, and a raise needs ≥2 checks (enforced in `save_to_path`).
 - **Adaptive learning:** each signed-in user gets a `LearnerProfile` (misconceptions, check results, card usage). ChatGPT apps cannot read ChatGPT memory, so render tools take an optional `learnerContext` (≤300 chars) that ChatGPT fills from what it knows. The widget reports card events through an app-only `log_interaction` tool.
