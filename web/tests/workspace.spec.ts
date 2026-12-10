@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { buildSync } from "esbuild";
 for (const width of [360, 900]) {
   test(`MCP panel connects and refreshes at ${width}px`, async ({page}) => {
     await page.setViewportSize({width,height:800});
@@ -9,6 +11,8 @@ for (const width of [360, 900]) {
     const panel=page.frameLocator("iframe");
     await expect(panel.getByRole("heading",{name:"Your workspace starts here"})).toBeVisible();
     await expect(panel.getByRole("status")).toHaveText("Connected");
+    await expect(panel.getByRole("button", { name: "Tree demo", exact: true })).toHaveCount(0);
+    await expect(panel.locator(".motion-demo")).toHaveCount(0);
     await panel.getByRole("button",{name:"Refresh workspace"}).click();
     await expect(panel.getByRole("button",{name:"Refresh workspace"})).toBeEnabled();
     await expect(panel.getByRole("alert")).toHaveCount(0);
@@ -38,6 +42,8 @@ for (const fixture of ["trace", "cards", "roadmap", "path", "tree"]) {
     await expect(page.locator("#host-status")).toContainText(`Sample fixture: ${fixture}`);
     const panel=page.frameLocator("iframe");
     await expect(panel.locator(".research-content")).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Tree demo", exact: true })).toHaveCount(0);
+    await expect(panel.locator(".motion-demo")).toHaveCount(0);
     await expect(panel.getByRole("alert")).toHaveCount(0);
     if(fixture==="trace") await expect(panel.getByRole("img",{name:/Lineage of/})).toBeVisible();
     if(fixture==="cards") {
@@ -60,85 +66,6 @@ test("ASCII trace animation runs without replacing the teammate renderer", async
   await page.screenshot({path:"test-results/merged-ascii-preview.png"});
   expect(errors).toEqual([]);
 });
-
-test("Motion tree draws branches, reveals children in order, and replays", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/");
-  const panel = page.frameLocator("iframe");
-  await panel.getByRole("button", { name: "Tree demo" }).click();
-  const root = panel.getByRole("button", { name: "Video World Models" });
-  const branches = panel.locator(".motion-demo-branches");
-  const children = branches.locator("li > span");
-  await expect(branches).toBeHidden();
-
-  const animation = await root.evaluate((button: HTMLButtonElement) => new Promise(resolve => {
-    const branchList = document.getElementById(button.getAttribute("aria-controls")!)!;
-    const revealed: string[] = [];
-    let drewPartialEdge = false;
-    const start = performance.now();
-    const sample = () => {
-      const edge = branchList.querySelector("path");
-      const dash = edge ? getComputedStyle(edge).strokeDasharray : "";
-      const progress = Number.parseFloat(dash);
-      drewPartialEdge ||= progress > 0 && progress < 1;
-      const cards = Array.from(branchList.querySelectorAll("li > span"));
-      for (const card of cards) {
-        const text = card.textContent!;
-        if (Number(getComputedStyle(card).opacity) > 0.1 && !revealed.includes(text)) revealed.push(text);
-      }
-      if (revealed.length === 3 || performance.now() - start > 3000) {
-        resolve({ drewPartialEdge, revealed });
-      } else {
-        requestAnimationFrame(sample);
-      }
-    };
-    button.click();
-    requestAnimationFrame(sample);
-  }));
-  expect(animation).toEqual({
-    drewPartialEdge: true,
-    revealed: ["Video diffusion", "Autoregressive video", "Interactive simulation"],
-  });
-
-  await root.click();
-  await expect(branches).toBeHidden();
-  await root.click();
-  await expect(children.last()).toHaveCSS("opacity", /^0(?:\.00[0-9]+)?$/);
-  await expect(children.last()).toHaveCSS("opacity", "1");
-});
-
-for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`Motion tree settles after interrupted toggles (${reducedMotion})`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion });
-    await page.goto("/");
-    const panel = page.frameLocator("iframe");
-    await panel.getByRole("button", { name: "Tree demo" }).click();
-    const root = panel.getByRole("button", { name: "Video World Models" });
-    // Interrupt both directions before the normal transition finishes.
-    await root.evaluate(async (button: HTMLButtonElement) => {
-      for (let i = 0; i < 5; i++) {
-        button.click();
-        await new Promise(requestAnimationFrame);
-      }
-    });
-    await expect(root).toHaveAttribute("aria-expanded", "true");
-    const branches = panel.locator(".motion-demo-branches");
-    await expect(branches.locator("li")).toHaveCount(3);
-    await expect(branches.locator("li > span").last()).toHaveCSS("opacity", "1");
-    await root.focus();
-    await root.press("Enter");
-    await expect(root).toHaveAttribute("aria-expanded", "false");
-    await expect(branches).toBeHidden();
-    await root.press("Space");
-    await expect(branches.locator("li > span").last()).toHaveCSS("opacity", "1");
-    await expect(root).toBeFocused();
-    if (reducedMotion === "reduce") {
-      // Reduced motion must not leave a delayed child waiting to be drawn.
-      expect(await branches.locator("li > span").evaluateAll(nodes =>
-        nodes.every(node => getComputedStyle(node).transform === "none" || getComputedStyle(node).transform === "matrix(1, 0, 0, 1, 0, 0)"))).toBe(true);
-    }
-  });
-}
 
 test("rapid card navigation resets answers without animation-triggered tool calls", async ({ page }) => {
   const events: string[] = [];
@@ -280,4 +207,164 @@ test("path refresh fills the changed meter, reorders due items, and clears its h
   // Layout motion must also settle at the new order, not just update DOM ordering.
   await expect.poll(async () => rows.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top)
     .every((top, i, positions) => i === 0 || top > positions[i - 1]))).toBe(true);
+});
+
+
+const searchPaper = (id: string, title: string) => ({
+  id, title, year: 2026, citedBy: 0, url: `https://example.com/${id}`,
+  branch: "attention-transformers", inSnapshot: false,
+});
+
+test("paper search keeps newer results when an older response arrives last", async ({ page }) => {
+  let releaseOlder!: () => void;
+  const olderReleased = new Promise<void>(resolve => { releaseOlder = resolve; });
+  let finishOlder!: () => void;
+  const olderFinished = new Promise<void>(resolve => { finishOlder = resolve; });
+  const queries: string[] = [];
+  await page.route("**/mcp", async route => {
+    const request = route.request().postDataJSON();
+    if (request?.method !== "tools/call" || request.params.name !== "search_papers") return route.continue();
+    const query = request.params.arguments.query;
+    queries.push(query);
+    if (query === "older") await olderReleased;
+    await route.fulfill({ json: { jsonrpc: "2.0", id: request.id, result: {
+      content: [], structuredContent: { papers: [searchPaper(query, `${query} result`)] },
+    } } });
+    if (query === "older") finishOlder();
+  });
+  await page.goto("/?fixture=tree");
+  const panel = page.frameLocator("iframe");
+  const input = panel.getByRole("textbox", { name: "Search papers" });
+  const submit = panel.getByRole("button", { name: "Search", exact: true });
+  await input.fill("older");
+  await submit.click();
+  await expect.poll(() => queries).toEqual(["older"]);
+  await expect(panel.locator('[aria-busy="true"]')).toBeVisible();
+  await input.fill("newer");
+  await expect(submit).toBeEnabled();
+  await input.press("Enter");
+  await expect(panel.locator(".prow")).toHaveText(/newer result/);
+  await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0);
+  releaseOlder();
+  await olderFinished;
+  // Let the fulfilled transport message and React update pass through the iframe.
+  await panel.locator(".grid").evaluate(() => new Promise<void>(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(panel.locator(".prow")).toHaveCount(1);
+  await expect(panel.locator(".prow")).toHaveText(/newer result/);
+  expect(queries).toEqual(["older", "newer"]);
+});
+
+test("replaced paper rows stop accepting input while they animate out", async ({ page }) => {
+  await page.route("**/mcp", async route => {
+    const request = route.request().postDataJSON();
+    if (request?.method !== "tools/call" || request.params.name !== "search_papers") return route.continue();
+    const query = request.params.arguments.query;
+    await route.fulfill({ json: { jsonrpc: "2.0", id: request.id, result: {
+      content: [], structuredContent: { papers: [searchPaper(query, `${query} result`)] },
+    } } });
+  });
+  await page.goto("/?fixture=tree");
+  const panel = page.frameLocator("iframe");
+  const input = panel.getByRole("textbox", { name: "Search papers" });
+  await input.fill("Old");
+  await panel.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(panel.locator(".prow")).toContainText("Old result");
+  const exitState = panel.locator(".grid").evaluate(node => new Promise(resolve => {
+    const observer = new MutationObserver(() => {
+      const rows = [...node.querySelectorAll(".prow")];
+      if (!rows.some(row => row.textContent?.includes("New result"))) return;
+      const old = rows.filter(row => row.textContent?.includes("Old result"));
+      observer.disconnect();
+      resolve({ retainedForExit: old.length === 1,
+        inputDisabled: old.every(row => [...row.querySelectorAll("button")].every(button => !!button.closest("[inert]"))) });
+    });
+    observer.observe(node, { childList: true, subtree: true, attributes: true });
+  }));
+  await input.fill("New");
+  await panel.getByRole("button", { name: "Search", exact: true }).click();
+  expect(await exitState).toEqual({ retainedForExit: true, inputDisabled: true });
+  await expect(panel.locator(".prow")).toHaveCount(1);
+  await expect(panel.locator(".prow")).toContainText("New result");
+  await expect(panel.getByRole("button", { name: "Trace", exact: true })).toHaveCount(1);
+});
+
+test("reduced-motion paper results appear together without movement", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/mcp", async route => {
+    const request = route.request().postDataJSON();
+    if (request?.method !== "tools/call" || request.params.name !== "search_papers") return route.continue();
+    await route.fulfill({ json: { jsonrpc: "2.0", id: request.id, result: {
+      content: [], structuredContent: { papers: [1, 2, 3, 4].map(i => searchPaper(`result-${i}`, `Result ${i}`)) },
+    } } });
+  });
+  await page.goto("/?fixture=tree");
+  const panel = page.frameLocator("iframe");
+  const appearance = panel.locator(".grid").evaluate(node => new Promise(resolve => {
+    const observer = new MutationObserver(() => {
+      const rows = [...node.querySelectorAll(".prow")];
+      if (rows.length !== 4) return;
+      observer.disconnect();
+      // Two paint ticks permit zero-duration Motion updates, but no stagger wait.
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(rows.map(row => {
+        const style = getComputedStyle(row.parentElement!);
+        return { opacity: style.opacity, transform: style.transform };
+      }))));
+    });
+    observer.observe(node, { childList: true, subtree: true });
+  }));
+  await panel.getByRole("textbox", { name: "Search papers" }).fill("attention");
+  await panel.getByRole("button", { name: "Search", exact: true }).click();
+  const styles = await appearance as { opacity: string; transform: string }[];
+  expect(styles).toHaveLength(4);
+  for (const style of styles) {
+    expect(style.opacity).toBe("1");
+    expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(style.transform);
+  }
+});
+
+
+test("Canvas trace preserves progress on resize and settles when reduced motion is enabled", async ({ page }) => {
+  const fixture = JSON.parse(readFileSync(new URL("../fixtures/trace_attention.json", import.meta.url), "utf8"));
+  const renderer = buildSync({
+    entryPoints: [fileURLToPath(new URL("../src/ascii/BanyanAscii.ts", import.meta.url))],
+    bundle: true, format: "iife", globalName: "BanyanUnderTest", write: false,
+  }).outputFiles[0].text;
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setContent('<div id="stage" style="width:900px"><canvas></canvas></div>');
+  await page.addScriptTag({ content: renderer });
+  await page.evaluate(fixture => {
+    const api = (window as any).BanyanUnderTest;
+    const renderer = new api.BanyanAscii(document.querySelector("canvas"), { mode: "inline", seed: 7 });
+    const frames: number[] = [];
+    const draw = renderer._draw.bind(renderer);
+    renderer._draw = (time: number) => { frames.push(time); draw(time); };
+    const model = api.toTraceModel(fixture.lineage, "Attention Is All You Need", fixture.levels);
+    (window as any).traceLifecycle = { renderer, frames, model };
+    renderer.play(model);
+  }, fixture);
+  await expect.poll(() => page.evaluate(() => (window as any).traceLifecycle.frames.at(-1))).toBeGreaterThan(0);
+  const resized = await page.evaluate(() => {
+    const { renderer, frames } = (window as any).traceLifecycle;
+    const before = frames.at(-1);
+    document.getElementById("stage")!.style.width = "700px";
+    renderer.resize();
+    return { before, after: frames.at(-1), final: renderer.timeline().final[1], width: renderer.W };
+  });
+  expect(resized.after).toBe(resized.before);
+  expect(resized.after).toBeLessThan(resized.final);
+  expect(resized.width).toBe(700);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => page.evaluate(() => {
+    const { renderer, frames } = (window as any).traceLifecycle;
+    return frames.at(-1) === renderer.timeline().final[1];
+  })).toBe(true);
+  const settled = await page.evaluate(async () => {
+    const { renderer, frames } = (window as any).traceLifecycle;
+    const count = frames.length;
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    renderer.destroy();
+    return frames.length === count;
+  });
+  expect(settled).toBe(true);
 });

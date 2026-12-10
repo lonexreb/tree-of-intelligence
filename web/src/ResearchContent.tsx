@@ -46,7 +46,7 @@ function TraceView({ lineage, levels, query, fresh, app, call }: { lineage: Line
     ro.observe(canvas.parentElement!);
     const onHostContext = () => {
       const mode = app.getHostContext()?.displayMode === "fullscreen" ? "fullscreen" : "inline";
-      if (r.opts.mode !== mode) { r.opts.mode = mode; r.resize(); r.showFinal(model); }
+      if (r.opts.mode !== mode) { r.opts.mode = mode; r.resize(); }
     };
     app.addEventListener("hostcontextchanged", onHostContext);
     return () => { app.removeEventListener("hostcontextchanged", onHostContext); ro.disconnect(); r.destroy(); };
@@ -97,7 +97,7 @@ export function ResearchContent({ payload: p, bridge }: { payload: WidgetPayload
   };
   return <div className="research-content">
     {p.view === "trace" ? <TraceView lineage={p.lineage} levels={p.levels} query={bridge.query} fresh={true} app={bridge.app} call={call} /> :
-      p.view === "path" ? <PathView path={p.path} call={call} /> :
+      p.view === "path" ? <PathView key={p.path.pathId} path={p.path} call={call} /> :
       p.view === "cards" ? <CardsView key={p.lesson.paper.id} lesson={p.lesson} call={call} pathId={pathId()} /> :
       p.view === "roadmap" ? <RoadmapView roadmap={p.roadmap} call={call} /> : <TreeView call={call} />}
   </div>;

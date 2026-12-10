@@ -1,26 +1,40 @@
-# Motion UI demo
+# Motion across the five research views
 
-Approved scope: improve interactions on `tommy/motion-tree-demo`, based on
-`57feb78` plus the supplied Motion patch. Main and backend contracts remain unchanged.
+Scope: `tommy/motion-tree-demo`, based on the requested `57feb78` commit.
+Use the existing trace, cards, roadmap, path and paper-browser views. The
+standalone Tree demo component and its shell controls are removed. Main and
+backend payload contracts are unchanged.
 
-- Animate tree expansion/collapse and sequential SVG branch drawing.
-- Add directional card changes, answer/plain-language reveals and step reveals.
-- Animate progress changes, reordered rows, roadmap stages and paper rows.
-- Fade workspace states and reveal errors and paper detail panels.
-- Keep the existing Canvas renderer. Respect reduced motion and disable input on exiting content.
-- Remove the card height mask so long lessons and answers remain reachable.
+- Trace: Motion drives the existing Canvas renderer's finite timeline. The
+  leading glow interpolates between ASCII cells; resize retains playback progress.
+  Reduced-motion changes finish the trace immediately and stop playback.
+- Cards: directional transitions, plain-language/answer reveals and derivation
+  steps; long content stays reachable. Same-lesson refresh retains selection.
+- Roadmap: stagger stage/paper entry and animate positional changes.
+- Path: Motion values fill the existing character meters and overall percentage,
+  with row movement and temporary highlighting when levels change.
+- Papers: animate result entry, exit and reordering while retaining results during
+  loading. Exiting controls are inert; older responses cannot overwrite a newer
+  query. Search button and Enter call the tool without native form submission,
+  which is blocked in the host's sandbox.
 
-Acceptance: rapid navigation and toggles settle correctly; refreshed content retains
-state when its identity is unchanged; animations do not duplicate tool calls;
-long cards, narrow layouts and reduced motion work through the local MCP iframe.
-Validate with build/typechecks, existing checks and targeted browser tests.
+All view transitions retain one host bridge. Reduced motion removes spatial
+movement and stagger delays. The existing Canvas renderer and ASCII visual
+language are retained.
 
-Preview: `PORT=3003 npm run dev`; use `/?fixture=cards`, `path`, `roadmap`, `trace`
-or `tree` for sample research views. This is local fixture verification, not ChatGPT acceptance.
+## Local preview
 
-Verified locally on 2026-12-10: build and web/server typechecks, skill-map check,
-10 server tests, and 16 browser scenarios (14-case run plus focused refresh/path
-checks). Desktop and 360px screenshots were inspected. Same-lesson refresh
-preserves the selected card and revealed answer without duplicate telemetry;
-path refresh reaches the updated meter and settles reordered rows. The preview
-runs on port 3003. Generated widget HTML was rebuilt from sources.
+Run `PORT=3003 npm run dev`, then open `/?fixture=trace`. The development host has
+links to all five existing sample views. These links are outside the installed
+widget; the canonical empty workspace and tool contracts stay unchanged.
+
+## Validation (2026-12-10)
+
+Build, web/server typechecks, skill-map check and 10 server tests passed. The 17
+browser scenarios passed across the base run and focused search/Canvas checks.
+Coverage includes all five views, removal of the standalone demo, card navigation
+and telemetry, long content at 360px, same-lesson refresh, progress updates,
+search ordering/input isolation/reduced motion, and Canvas resize/reduced-motion
+lifecycle. Search tests mock transport responses; they are not provider acceptance.
+Desktop views and the 360px card layout were visually inspected. This establishes
+local preview/MCP-host behavior, not ChatGPT host acceptance.

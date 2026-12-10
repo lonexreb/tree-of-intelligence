@@ -37,3 +37,5 @@ canvas{display:block}
 .plain{color:#fff0c2}
 .card textarea{display:block;width:100%;box-sizing:border-box;margin:6px 0;background:#0b0c0d;border:1px solid #3a3d42;border-radius:4px;color:inherit;font:inherit;padding:6px}
 .card .act{margin:4px 6px 4px 0}
+
+.paper-results{position:relative}.search input{min-width:0}.nav button[aria-current="step"]{text-shadow:0 0 8px #ffd27a88}
