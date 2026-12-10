@@ -12,7 +12,7 @@
 - **One-line use case (for judges):** *"Pick any AI paper and in 10 seconds see where it came from, learn its roots in 5 tiny cards, and keep a study path that grows as new papers drop — without leaving ChatGPT."*
 - **Hard deadline:** submissions are due **4:00 PM PT** (Cerebral Valley form). Required for judging (builder guide): **all team members on the form**, a **one-minute screen-recording video with voiceover** of what we built onsite (light editing), and the **Codex/ChatGPT thread IDs**. The participant guide also asks for a plugin draft **.zip uploaded at platform.openai.com/plugins**, so do that too. Upload an early draft as soon as P0 works, then re-upload. Plugin Directory review is encouraged but not required.
 - **Builder guide:** https://built-for-chatgpt-dec-2026.openai.chatgpt.site/ (has a Download Markdown link). Note the **starting commit** in Codex before building.
-- **Two agents, two lanes:** Codex owns `server/` + `plugin/` (MCP server, tools, events, packaging). Claude Code owns `web/` + `data/` (widget UI, ASCII renderer, data snapshot). The shared contract lives in `shared/types.ts`. **Never edit outside your lane** without asking the human.
+- **Lanes (updated 2026-12-10 by the human):** Claude Code owns `server/`, `web/` and `data/` (MCP server, tools, widget, snapshot). Codex owns `plugin/` (manifest, packaging, skills text). The shared contract lives in `shared/types.ts`. **Never edit outside your lane** without asking the human.
 - **Priority ladder:** P0 (inline trace + upload) → P1 (cards, path panel, sidebar, @mentions) → P2 (MCP Events → Dot). **Cut from the top of P2 down.** Never cut P0 or the upload.
 
 ---
@@ -96,7 +96,7 @@ ChatGPT (web/desktop)                      Cloudflare Worker  (https://banyan-mc
 banyan-plugin/
 ├── AGENTS.md  CLAUDE.md  PRIOR_WORK.md  DEMO.md  README.md
 ├── shared/types.ts                 # contract — written first (§5); changes need both lanes' agreement
-├── server/                         # ── CODEX LANE ──
+├── server/                         # ── CLAUDE LANE (reassigned) ──
 │   ├── wrangler.jsonc              # name, main, nodejs_compat, kv_namespaces, triggers.crons, vars
 │   ├── src/worker.ts               # fetch router: /mcp, /.well-known/..., /privacy, /terms, /support, /admin/demo-event; scheduled()
 │   ├── src/server.ts               # createServer(env): McpServer + OpenAIExtensions + tool/resource registration
@@ -163,8 +163,25 @@ export interface Lineage {
   generatedAt: string;                  // ISO
 }
 
-export type CardKind = "hook" | "intuition" | "definition" | "derivation-step" | "example" | "check" | "connect";
-export interface MicroCard { kind: CardKind; title: string; body: string; math?: string; answer?: string; } // body ≤ 40 words
+export type CardKind = "hook" | "intuition" | "example" | "definition" | "notice" | "derivation" | "algorithm" | "misconception" | "check" | "connect";
+// One small diagram per card (Bruno style). All limits are enforced by zod; an over-limit diagram is dropped, the card kept.
+export type Diagram =
+  | { type: "loop"; a: string; b: string; arrows: { label: string; dir: "a->b" | "b->a" }[] }                       // ≤3 arrows
+  | { type: "grid"; rows: number; cols: number; cells?: { r: number; c: number; label?: string; kind?: "start" | "goal" | "bad" | "wall" | "new" }[];
+      arrows?: { r: number; c: number; dir: "u" | "d" | "l" | "r" }[] }                                              // ≤5×5
+  | { type: "graph"; nodes: { id: string; label: string }[]; edges: { from: string; to: string; label?: string }[] } // ≤6 nodes
+  | { type: "cycle"; steps: string[] }                                                                              // 2–4 steps
+  | { type: "table"; head: string[]; rows: string[][]; highlight?: [number, number] }                              // ≤4×4
+  | { type: "curve"; points: number[]; label: string }                                                              // ≤40 points
+  | { type: "steps"; lines: { expr: string; why: string }[] };                                                      // ≤6 lines, one revealed per tap
+export interface MicroCard {
+  kind: CardKind; title: string;
+  body: string;                         // ≤ 40 words, ≤ 2 sentences
+  plain?: string;                       // definition cards: the plain-English restatement
+  math?: string;                        // unicode math; symbols must be introduced on an earlier card
+  diagram?: Diagram; caption?: string;  // caption stands alone: what to look at
+  question?: { n: number; ask: string; answer: string; type: "conceptual" | "computational" | "derivation" | "reflective" }; // check cards
+}
 export interface MicroLesson { paper: Paper; cards: MicroCard[]; model: string; cached: boolean; }
 
 export interface RoadmapStage { label: string; branch: Branch; papers: Paper[]; }
@@ -188,11 +205,26 @@ export interface StudyPath {
 
 // Widget view selection: every render tool returns structuredContent with `view`.
 export type WidgetPayload =
-  | { view: "trace"; lineage: Lineage }
+  | { view: "trace"; lineage: Lineage; levels?: TraceLevels }
   | { view: "cards"; lesson: MicroLesson }
   | { view: "roadmap"; roadmap: Roadmap }
   | { view: "path"; path: StudyPath }
   | { view: "tree"; highlight?: WorkId[]; pathId?: string };
+
+// Where the signed-in learner is on this lineage (from their study path); drives node glow on the banyan.
+export interface TraceLevels { byId: Record<WorkId, SkillLevel>; focus?: WorkId; due: WorkId[]; }
+
+// Adaptive learning: one per signed-in user, KV `learner:{userId}`. Never holds raw chat or email.
+export interface LearnerProfile {
+  userId: string;                       // opaque hash of the GitHub user id
+  background?: string;                  // newest `learnerContext` from ChatGPT, ≤ 300 chars
+  goal?: string;
+  misconceptions: { paperId: WorkId; text: string; at: string }[]; // newest last, capped at 20
+  checks: { right: number; wrong: number };                          // check-question outcomes
+  cardUsage: { opened: number; revealedEarly: number };
+  updatedAt: string;
+}
+export type InteractionEvent = "card_open" | "reveal_early" | "check_answer";
 
 export interface NewPaperEvent { arxivId: string; title: string; branch: Branch; url: string; why: string; } // MCP Events payload
 ```
@@ -227,20 +259,27 @@ Ground line = 1940. Roots = 1760–1940 (below ground, compressed). Trunk = 1940
 
 ---
 
-## 7. Tools (Codex lane) — names, schemas, annotations
+## 7. Tools (Claude lane) — names, schemas, annotations
 
 Every tool needs: `title`, an action-first `description` ("Use this when…"), a zod `inputSchema` + `outputSchema`, and **annotations** `{ readOnlyHint, destructiveHint, openWorldHint }`. Only render tools carry `_meta.ui.resourceUri`. Return both `content` (short text the model reads) and `structuredContent` (the typed payload). Keep tools useful without the UI.
 
 | Tool | Kind | Input | Output | Annotations | Notes |
 |---|---|---|---|---|---|
 | `search_papers` | data | `{ query: string, limit?: 1..10 }` | `{ papers: Paper[] }` | RO, not destructive, openWorld | Snapshot first, then OpenAlex |
-| `trace_lineage` | **render** (`view:"trace"`) | `{ paper: string, depth?: 1..14 }` | `WidgetPayload` | RO, openWorld | The hero tool. `openai/toolInvocation/invoking`: "Tracing roots…", `invoked`: "Roots traced." |
-| `get_micro_lesson` | **render** (`view:"cards"`) | `{ paperId: WorkId, level?: "new"\|"some"\|"expert" }` | `WidgetPayload` | RO | Cards from KV cache, else OpenAI API (§7.1) |
-| `build_roadmap` | **render** (`view:"roadmap"`) | `{ goal: string, branches?: Branch[] }` | `WidgetPayload` | RO | Stages pulled from the snapshot by branch and year |
-| `save_to_path` | data (write) | `{ pathId?: string, paperId: WorkId, attemptId: string, status?: PathStatus, level?: SkillLevel, evidence?: string, targetLevel?: 4\|5 }` | `{ path: StudyPath }` | **not RO**, not destructive, not openWorld | Idempotent; creates the path if `pathId` is missing (returns a new slug). A `level` without `evidence` is rejected. Appends a `LevelCheck`, sets `due`, recomputes `status` and `overall` |
-| `get_study_path` | **render** (`view:"path"`) | `{ pathId: string }` | `WidgetPayload` | RO | Also registered as the **thread (side panel) entrypoint**. The widget draws the tutor's skill map. Returns the items due for review first |
+| `trace_lineage` | **render** (`view:"trace"`) | `{ paper: string, depth?: 1..14, learnerContext? }` | `WidgetPayload` | RO, openWorld | The hero tool. `openai/toolInvocation/invoking`: "Tracing roots…", `invoked`: "Roots traced." |
+| `get_micro_lesson` | **render** (`view:"cards"`) | `{ paperId: WorkId, level?: "new"\|"some"\|"expert", learnerContext? }` | `WidgetPayload` | RO | Cards from KV cache, else OpenAI API (§7.1) |
+| `build_roadmap` | **render** (`view:"roadmap"`) | `{ goal: string, branches?: Branch[], learnerContext? }` | `WidgetPayload` | RO | Stages pulled from the snapshot by branch and year |
+| `save_to_path` | data (write) | `{ pathId?: string, paperId: WorkId, attemptId: string, status?: PathStatus, level?: SkillLevel, evidence?: string, targetLevel?: 4\|5 }` | `{ path: StudyPath }` | **not RO**, not destructive, not openWorld, **sign-in** | Idempotent; creates the path if `pathId` is missing (returns a new slug). A `level` without `evidence` is rejected. Appends a `LevelCheck`, sets `due`, recomputes `status` and `overall` |
+| `get_study_path` | **render** (`view:"path"`) | `{ pathId?: string, learnerContext? }` | `WidgetPayload` | RO, **sign-in** | Also registered as the **thread (side panel) entrypoint**. The widget draws the tutor's skill map. Returns the items due for review first |
 | `open_banyan` | **render** (`view:"tree"`), `visibility:["app"]` | `{ pathId?: string }` | `WidgetPayload` | RO | **Global (sidebar) entrypoint**, preferred display `fullscreen` |
 | `whats_new` | data | `{ branches?: Branch[], days?: 1..14 }` | `{ papers: NewPaperEvent[] }` | RO, openWorld | alphaXiv → arXiv fallback |
+
+| `log_interaction` | data (write), `visibility:["app"]` | `{ attemptId: string, paperId: WorkId, event: "card_open"\|"reveal_early"\|"check_answer", correct?: boolean }` | `{ ok: true }` | not RO, idempotent, **sign-in** | Widget-only; feeds the learner profile's usage signals |
+| `get_profile` | data, `_meta["openai/profile"]: true` | `{}` | `{ id: string }` | RO, **sign-in** | Stable opaque id (hash of the GitHub user id) |
+
+`learnerContext?: string` (≤300 chars): the tool description asks ChatGPT to fill it from what it already knows about the user (background, goal, pace). ChatGPT apps cannot read ChatGPT memory; this argument is the only bridge. The server keeps only the newest summary in the learner profile, never raw chat.
+
+**Adaptive learning:** each signed-in user has a `LearnerProfile` in KV `learner:{userId}` (levels via paths, misconceptions from `save_to_path` evidence, check hit rate, card usage from `log_interaction`). `get_micro_lesson` feeds it into the card prompt (depth, running example, a misconception card); every render tool adds a one-line learner note to its text `content`.
 
 No delete tools. A refusal is better than a destructive action.
 
@@ -333,12 +372,12 @@ Limits: `displayName` and `shortDescription` ≤30 chars, `longDescription` ≤4
     "banyan": {
       "type": "streamable-http",
       "url": "https://<host>/mcp",
-      "extensions": { "com.openai": { "auth": { "type": "none" } } }
+      "extensions": { "com.openai": { "auth": { "type": "oauth" } } }
     }
   }
 }
 ```
-Auth = `none` for the hackathon (no API keys or fixed bearer tokens are allowed for public remote servers anyway). Study paths are keyed by a `pathId` slug. OAuth is post-hackathon.
+Auth = **OAuth 2.1 with GitHub login** (decided 2026-12-10). The Worker is the authorization server (`@cloudflare/workers-oauth-provider`: `/authorize`, `/token`, `/register`, `/.well-known/oauth-authorization-server`) and serves `/.well-known/oauth-protected-resource`. Tools are mixed: `search_papers`, `trace_lineage`, `get_micro_lesson`, `build_roadmap`, `whats_new` declare `securitySchemes: [{type:"noauth"},{type:"oauth2"}]`; the path/profile tools declare `[{type:"oauth2"}]` and, when called without a token, return `isError: true` with `_meta["mcp/www_authenticate"]` (`Bearer resource_metadata="…", error="insufficient_scope", error_description="…"`) so ChatGPT shows sign-in. Paths are keyed by user. Secrets: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `COOKIE_ENCRYPTION_KEY`. VERIFY the exact `auth.type` value in `mcp.json`.
 
 **Zip:** `cd plugin && zip -r ../banyan-tree.zip . -x '.*' -x '*/.*'` (plugin.json at the archive root).
 
@@ -346,45 +385,28 @@ Auth = `none` for the hackathon (no API keys or fixed bearer tokens are allowed 
 1. The org/project is selected and **identity verification is complete** (human, do it NOW; it can take time).
 2. platform.openai.com/plugins → **Upload new or existing plugin** → choose the verified Developer identity → upload the ZIP → resolve **Metadata & Skills** findings → re-upload as needed.
 3. **Connect the MCP server** (one per plugin) → domain verification: serve the exact token as plain text at `GET /.well-known/openai-apps-challenge` on the MCP host (keep the token in env var `OPENAI_APPS_CHALLENGE`) → resolve tool-scan findings → **Rescan** after deploys.
-4. Review info: test cases, video walkthrough, release notes. Reviewer credentials aren't needed (auth none).
+4. Review info: test cases, video walkthrough, release notes. Reviewers sign in with any GitHub account (say so in the review info).
 5. For the hackathon, the **draft upload is what counts**. Submitting for review or publishing is optional and comes later. The server origin can't change after publishing, so choose the final host before any real publish.
 
 **Dev testing in ChatGPT** (developers.openai.com/plugins/deploy/connect-chatgpt):
 - Turn on Developer mode (Settings → Security and login) if needed.
-- chatgpt.com/plugins → **+** → **Add custom MCP server** → name + `https://<host>/mcp` → auth none → **Create as a plugin** → install → **new chat** → type `@` and pick Banyan.
+- chatgpt.com/plugins → **+** → **Add custom MCP server** → name + `https://<host>/mcp` → auth OAuth → **Create as a plugin** → install → **new chat** → type `@` and pick Banyan.
 - After every server change: deploy → Plugins → the connection → **Refresh** → **new conversation**. Metadata changes don't show until you do this.
 - Inspect: `npx @modelcontextprotocol/inspector --cli https://<host>/mcp --method tools/list`.
 - Optional helper: `@plugin-creator` in a Work chat can scaffold or check the package and review info.
 
 ---
 
-## 10. Teaching style — "Bruno principles" (skills/bruno-micro-lesson/SKILL.md)
+## 10. Teaching style — Bruno-style micro-lessons (`plugin/skills/bruno-micro-lesson/SKILL.md`)
 
-Modeled on Prof. Bruno Castro da Silva's CS687 slide pedagogy. **HUMAN: edit this list. It drives the card prompt and the skill.**
+**The skill file is the source of truth.** Read it. It is based on the public COMPSCI 687 lecture notes (Bruno Castro da Silva, building on Philip S. Thomas's notes); we copy the style, never the text. Summary:
 
-1. **Hook first:** open with a question the learner already cares about ("Why can a Transformer read a whole sentence at once?").
-2. **Intuition → picture → symbols.** Never start with a formula.
-3. **One new idea per card.** ≤40 words. No paragraphs, ever.
-4. **Introduce every symbol before using it**, and keep notation consistent across cards.
-5. **Derive, don't assert:** each derivation step says what changed and why, in one line.
-6. **Tiny worked example with real numbers.**
-7. **End with a check** (predict or recall). Hide the answer until tapped.
-8. **Connect:** "This is the root of X you just traced."
-9. **Revisit:** done cards come back as spaced-review items on the study path.
+- **Teaching moves, one card each:** hook question → everyday intuition → one **running example** reused across the lesson → formal definition + plain-English restatement → one "Notice that…" → derivation with a **(why)** on every line → stepping-stone algorithm before the clean one → a named misconception → numbered **Question N** (answer hidden, starts with Yes/No or a number) → connect back to the traced paper.
+- **Diagrams, at most one per card:** loop (2 boxes, labeled arrows), grid (≤5×5, numbered cells, arrows), graph (≤6 nodes), cycle (≤4 steps), table (≤4×4), curve (the caption says how the data was made), steps (a derivation revealed one line per tap). ≤7 labels, ≤3 colors, and the caption stands alone.
+- **Not overwhelming:** ≤40 words per card, 4–6 cards per lesson, one idea per card, reveal on tap, and a "Card 3 of 6 · root of <paper>" breadcrumb.
 
-SKILL.md body (also guides ChatGPT's own replies when the plugin is used):
-```markdown
----
-name: bruno-micro-lesson
-description: Use whenever the Banyan Tree plugin teaches a paper or concept. Teach in micro-cards, one idea at a time, intuition before math, ending with a check question.
----
-When teaching with Banyan Tree:
-- Call trace_lineage first if the user names a paper; call get_micro_lesson for a node they pick.
-- Reply in at most 4 short lines under the widget. Never write a paragraph longer than 2 sentences.
-- Follow the Bruno rules: hook → intuition → symbols (defined before use) → one-line derivation steps → tiny numeric example → check question.
-- Never invent citations or lineage. If the trace stopped early, say the data ends there.
-- Offer exactly one next step: "Save to your path?" or "Trace one of its roots?"
-```
+**Card generator (`server/src/cards.ts`, Claude):** paste the skill's "teaching moves", "Diagrams" and "Not overwhelming" sections into the system prompt, and require JSON that matches `MicroCard` (with an optional `diagram`). Validate it with zod. If the diagram is invalid or over its limits, drop the diagram and keep the card.
+
 ### 10.1 Socratic tutor (Jane Street skill) + Bruno cards — how they fit
 
 `plugin/skills/socratic-tutor/SKILL.md` runs the **learning loop** when the user says "teach me", "quiz me", "drill me" or "help me master". Plain "trace X" or "explain X" does **not** start it. Its "Banyan Tree adaptation" section is the binding glue:

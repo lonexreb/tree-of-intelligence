@@ -8,7 +8,8 @@ A ChatGPT plugin (MCP App) that traces how AI papers descend from each other and
 |---|---|---|
 | `AGENTS.md` | both | Source of truth: product, rules, contract, publishing |
 | `shared/types.ts` | both (change by agreement) | The contract between widget and server |
-| `server/`, `plugin/` | Codex | MCP server and plugin manifest |
+| `server/` | Claude Code | MCP server, OAuth, learner profile |
+| `plugin/` | Codex | Plugin manifest and skills |
 | `web/`, `data/` | Claude Code | Widget (ASCII tree, views) and OpenAlex snapshot scripts |
 | `server/src/widget_html.ts` | generated | Written by `web/build.mjs`; don't edit by hand |
 

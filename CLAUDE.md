@@ -5,7 +5,7 @@ If this file and AGENTS.md disagree, AGENTS.md wins. If AGENTS.md disagrees with
 
 ## Your lane
 - You own **`web/`** (the MCP App widget: ASCII banyan, trace, cards, roadmap, path, fullscreen tree) and **`data/`** (snapshot + card precompute scripts).
-- **Codex owns `server/` and `plugin/`.** Don't edit them. Your only output into server/ is the generated file `server/src/widget_html.ts`, written by `web/build.mjs`.
+- **You also own `server/`** (reassigned by the human on 2026-12-10): the MCP server, tools, OAuth (GitHub) and the learner profile. Commit prefix `server: …`. Codex keeps `plugin/`.
 - `shared/types.ts` is the contract. Build against it exactly. If you need a change, stop, propose the diff to the human, and wait.
 - Commit prefixes: `web: …`, `data: …`, `prior-work: …`. Small commits, often (timestamps prove what was built today).
 
