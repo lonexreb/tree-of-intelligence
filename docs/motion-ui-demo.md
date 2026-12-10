@@ -1,9 +1,10 @@
 # Motion across the five research views
 
-Scope: `tommy/motion-tree-demo`, based on the requested `57feb78` commit.
+Scope: `tommy/motion-tree-demo`, originally based on the requested `57feb78` commit,
+now integrated with main through `c3d9b0f` for PR #13.
 Use the existing trace, cards, roadmap, path and paper-browser views. The
-standalone Tree demo component and its shell controls are removed. Main and
-backend payload contracts are unchanged.
+standalone Tree demo component and its shell controls are removed. The existing
+backend payload contracts are preserved, including main's host-model teaching flow.
 
 - Trace: Motion drives the existing Canvas renderer's finite timeline. The
   leading glow interpolates between ASCII cells; resize retains playback progress.
@@ -38,3 +39,13 @@ search ordering/input isolation/reduced motion, and Canvas resize/reduced-motion
 lifecycle. Search tests mock transport responses; they are not provider acceptance.
 Desktop views and the 360px card layout were visually inspected. This establishes
 local preview/MCP-host behavior, not ChatGPT host acceptance.
+
+## Main integration before merge
+
+Integrated `origin/main` at `c3d9b0f`, retaining demo markers/disabled backend
+controls, panel-local Refresh behavior, and the host-model `teach()`/`show_lesson`
+flow. The merged build/typechecks/skill-map check, 11 server tests and all 33
+browser tests passed. Browser checks used an isolated learner store with provider
+keys and learner override unset; added coverage verifies host teaching, no-host
+brief fallback, and disabled teaching in demo mode. The UI redesign is deferred
+to the teammate; this merge delivers the existing five-view Motion work.

@@ -1,21 +1,31 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { PANEL_URI } from "../../shared/types.ts";
 import { WIDGET_HTML } from "./widget_html.ts";
 import { getWorkspace } from "./workspace.ts";
+import { getDemoView } from "./demo.ts";
+import { DEMO_VIEWS, DEMO_VIEW_LABELS, DEMO_LABEL } from "../../shared/demo.ts";
+
 import { Papers, memoryStore, type Store } from "./papers.ts";
 import { trace, rankedRefs } from "./lineage.ts";
-import { generateLesson, type Depth } from "./cards.ts";
+import { cardSchema, checkLesson, lessonBrief, type Depth } from "./cards.ts";
 import BRUNO_SKILL from "../../plugin/skills/bruno-micro-lesson/SKILL.md";
 import { Learners } from "./paths.ts";
+import { whatsNew, DEFAULT_BRANCHES } from "./arxiv.ts";
+import type { Branch } from "../../shared/types.ts";
+
+// ChatGPT caches HTML by resource URI. Keep the original entrypoint alias stable,
+// while every changed demo UI gets a deterministic new cache key.
+const demoPanelUri = `${PANEL_URI}/demo-${createHash("sha256").update(WIDGET_HTML).digest("hex").slice(0, 12)}`;
 
 /** What a server instance needs; the Worker passes KV + secrets, local Node gets in-memory defaults. */
-export interface Deps { store: Store; openalexKey?: string; openaiKey?: string; openaiModel?: string; userId?: string; resourceMetadataUrl?: string }
+export interface Deps { store: Store; openalexKey?: string; userId?: string; resourceMetadataUrl?: string }
 const localStore = memoryStore();
 const env = (k: string) => (globalThis as any).process?.env?.[k] as string | undefined;
 
-export function createServer(deps: Deps = { store: localStore, openalexKey: env("OPENALEX_API_KEY"), openaiKey: env("OPENAI_API_KEY"), openaiModel: env("OPENAI_MODEL"), userId: env("BANYAN_LOCAL_USER") }) {
-  const server = new McpServer({ name: "tree-of-intelligence", version: "0.1.0" });
+export function createServer(deps: Deps = { store: localStore, openalexKey: env("OPENALEX_API_KEY"), userId: env("BANYAN_LOCAL_USER") }) {
+  const server = new McpServer({ name: "tree-of-intelligence", version: "0.2.0" });
   const papers = new Papers(deps.store, deps.openalexKey);
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
   const result = async () => ({
@@ -32,14 +42,26 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     title: "Refresh workspace", description: "Read the current workspace payload.",
     inputSchema: z.strictObject({}), annotations: readOnly,
   }, result);
-  server.registerResource("research-panel", PANEL_URI, { mimeType: "text/html;profile=mcp-app" }, async () => ({
-    contents: [{ uri: PANEL_URI, mimeType: "text/html;profile=mcp-app", text: WIDGET_HTML,
-      _meta: {
-        ui: { csp: { connectDomains: [], resourceDomains: [] } },
-        "openai/ui": { availableDisplayModes: ["fullscreen"], preferredDisplayMode: "fullscreen" },
-      },
-    }],
+  server.registerTool("open_demo_view", {
+    title: "Open research demo view",
+    description: "Open or switch the Tree of Intelligence side panel to a labeled, fixed sample view. Use for requests to show the knowledge tree / ASCII animation (trace), learning cards (cards), a learning roadmap (roadmap), study progress / skill map (path), or paper browser / search UI (tree). These are bundled demos, not live analysis or the user's saved progress. The tree view is a search shell; search and saving are not connected. No paper/topic argument: samples cannot analyze arbitrary papers.",
+    inputSchema: z.strictObject({ view: z.enum(DEMO_VIEWS).describe("trace = animated ASCII knowledge tree; cards = sample lesson; roadmap = sample learning roadmap; path = sample study progress; tree = paper browser shell") }),
+    annotations: readOnly,
+    _meta: { ui: { resourceUri: demoPanelUri } },
+  }, async ({ view }) => ({
+    content: [{ type: "text" as const, text: `${DEMO_LABEL}. Opened ${DEMO_VIEW_LABELS[view]}. These fixed samples do not represent live research or your saved progress. Search, saving and research actions are not connected.` }],
+    structuredContent: { ...getDemoView(view) },
   }));
+  for (const [name, uri] of [["research-panel", PANEL_URI], ["research-demo-panel", demoPanelUri]]) {
+    server.registerResource(name, uri, { mimeType: "text/html;profile=mcp-app" }, async () => ({
+      contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: WIDGET_HTML,
+        _meta: {
+          ui: { csp: { connectDomains: [], resourceDomains: [] } },
+          "openai/ui": { availableDisplayModes: ["fullscreen"], preferredDisplayMode: "fullscreen" },
+        },
+      }],
+    }));
+  }
   // Research tools. Signed-out users may call these (noauth); signed-in users get their levels too.
   const open = { securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["paths"] }] };
   const fail = (text: string) => ({ isError: true, content: [{ type: "text" as const, text }] });
@@ -93,37 +115,43 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     } catch (e) { console.error("[trace_lineage]", e); return fail("The trace failed partway. Try again, or trace one of its references."); }
   });
 
+  // Cards are written by the host model from this brief (no provider key on the server), then rendered by show_lesson.
   server.registerTool("get_micro_lesson", {
-    title: "Teach a paper",
-    description: "Use this when the user wants to learn a paper or one of its roots. Returns 4-6 Bruno-style micro-cards (hook, intuition, one running example, definition, check question). Cards introduce ideas; only your follow-up questions should move the learner's level.",
+    title: "Prepare a lesson",
+    description: "Use this when the user wants to learn a paper or one of its roots. Returns the paper, its abstract and roots, what is known about the learner, and the Bruno micro-lesson rules. Write 4-6 cards from it yourself, then call show_lesson to display them. Cards introduce ideas; only your follow-up questions should move the learner's level.",
     inputSchema: z.strictObject({ paperId: z.string().regex(/^W\d+$/).describe("OpenAlex id from search_papers or trace_lineage"), level: z.enum(["new", "some", "expert"]).optional(), learnerContext }),
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
-    _meta: { ...open, ui: { resourceUri: PANEL_URI }, "openai/toolInvocation/invoking": "Writing cards…", "openai/toolInvocation/invoked": "Cards ready." },
+    _meta: open,
   }, async ({ paperId, level, learnerContext: note }) => {
     const depth: Depth = level ?? "some";
     await learners?.noteContext(note);
     const profile = learners ? await learners.profile() : null;
     const mis = profile?.misconceptions.filter((m) => m.paperId === paperId).map((m) => m.text) ?? [];
-    // Shared cache per paper+depth; a learner with a known misconception here gets their own lesson.
-    const key = mis.length ? `lesson:${paperId}:${depth}:${deps.userId}` : `lesson:${paperId}:${depth}`;
     try {
       const work = (await papers.works([paperId])).get(paperId);
       if (!work) return fail(`Unknown paper ${paperId}. Use search_papers to find its id.`);
-      const hit = await deps.store.get(key);
-      let cards = hit ? JSON.parse(hit) : null, cached = !!cards;
-      const model = deps.openaiModel ?? "gpt-6.2-sol";
-      if (!cards) {
-        if (!deps.openaiKey) return fail("Lessons are not configured on this server (missing OpenAI key).");
-        const [abstract, refs] = await Promise.all([papers.abstract(paperId).catch(() => undefined), rankedRefs(papers, work).then((r) => r.slice(0, 3))]);
-        cards = await generateLesson({ paper: work.paper, abstract, refs, depth, learnerNote: profile?.background ?? note, misconceptions: mis }, { apiKey: deps.openaiKey, model, skill: BRUNO_SKILL });
-        await deps.store.put(key, JSON.stringify(cards)); // ponytail: cached forever per paper+depth; personalised cards come with the learner profile
-      }
-      const check = cards.find((c: any) => c.question);
-      return {
-        content: [{ type: "text" as const, text: await withNote(`${cards.length} cards on "${work.paper.title}". ${check ? `The check question is: ${check.question.ask} (do not reveal the answer; let the learner try).` : ""}`, [paperId]) }],
-        structuredContent: { view: "cards", lesson: { paper: work.paper, cards, model, cached } },
-      };
-    } catch (e) { console.error("[get_micro_lesson]", e); return fail("Could not write cards right now. Try again shortly."); }
+      const [abstract, refs] = await Promise.all([papers.abstract(paperId).catch(() => undefined), rankedRefs(papers, work).then((r) => r.slice(0, 3))]);
+      const brief = lessonBrief({ paper: work.paper, abstract, refs, depth, learnerNote: profile?.background ?? note, misconceptions: mis });
+      return { content: [{ type: "text" as const, text: `${brief}\n\n--- Micro-lesson rules ---\n${BRUNO_SKILL}` }] };
+    } catch (e) { console.error("[get_micro_lesson]", e); return fail("Could not load this paper right now. Try again shortly."); }
+  });
+
+  server.registerTool("show_lesson", {
+    title: "Show lesson cards",
+    description: "Use this right after get_micro_lesson to display the 4-6 cards you wrote. The server checks the Bruno limits (hook first, at most 40 words per body, one check card with question n=1); if it reports problems, fix them and call again.",
+    inputSchema: z.strictObject({ paperId: z.string().regex(/^W\d+$/), cards: z.array(cardSchema).min(1).max(8) }),
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    _meta: { ...open, ui: { resourceUri: PANEL_URI }, "openai/toolInvocation/invoking": "Laying out cards…", "openai/toolInvocation/invoked": "Cards ready." },
+  }, async ({ paperId, cards: raw }) => {
+    const { cards, problems } = checkLesson({ cards: raw });
+    if (problems.length) return fail(`Fix these and call show_lesson again: ${problems.join("; ")}`);
+    const work = (await papers.works([paperId])).get(paperId);
+    if (!work) return fail(`Unknown paper ${paperId}.`);
+    const check = cards.find((c) => c.question);
+    return {
+      content: [{ type: "text" as const, text: await withNote(`Showing ${cards.length} cards on "${work.paper.title}". ${check ? `Question ${check.question!.n} is on screen: let the learner try before you reveal the answer.` : ""}`, [paperId]) }],
+      structuredContent: { view: "cards", lesson: { paper: work.paper, cards, model: "host", cached: false } },
+    };
   });
 
   const level = z.number().int().min(0).max(5);
@@ -181,6 +209,68 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     if (!learners) return needSignIn();
     await learners.log(attemptId, event, correct);
     return { content: [{ type: "text" as const, text: "ok" }], structuredContent: { ok: true } };
+  });
+
+  const BRANCHES = ["foundations", "linear-algebra", "probability", "optimization", "nlp-pre-transformer", "attention-transformers", "pretraining", "midtraining", "post-training-alignment", "rl", "reasoning", "serving-inference", "vision", "other"] as const;
+  server.registerTool("whats_new", {
+    title: "What's new",
+    description: "Use this when the learner asks what is new on their branch or in an area of AI. Returns up to 5 recent arXiv papers, each with a one-line reason. If no branches are given, uses the signed-in learner's study-path branches.",
+    inputSchema: z.strictObject({ branches: z.array(z.enum(BRANCHES)).max(4).optional(), days: z.number().int().min(1).max(14).optional() }),
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    _meta: open,
+  }, async ({ branches, days }) => {
+    let use = branches as Branch[] | undefined;
+    if (!use?.length && learners) use = [...new Set((await Promise.all((await learners.pathIds()).map((id) => learners.path(id)))).flatMap((p) => p?.branches ?? []))].slice(0, 4);
+    if (!use?.length) use = DEFAULT_BRANCHES;
+    try {
+      const papers = await whatsNew(deps.store, use, days ?? 7);
+      return {
+        content: [{ type: "text" as const, text: papers.length ? papers.map((p) => `${p.title} (arXiv ${p.arxivId}). ${p.why}`).join("\n") : `Nothing new in the last ${days ?? 7} days on: ${use.join(", ")}.` }],
+        structuredContent: { papers },
+      };
+    } catch (e) { console.error("[whats_new]", e); return fail("arXiv is not answering right now. Try again in a minute."); }
+  });
+
+  // Goal words → branch; title matching is only the fallback ("post-training" would otherwise hit "Pre-training" titles).
+  const GOAL_WORDS: Partial<Record<Branch, RegExp>> = {
+    "rl": /\brl\b|reinforcement|policy|reward/, "post-training-alignment": /post-?training|rlhf|dpo|alignment|preference/,
+    "reasoning": /reason|chain[- ]of[- ]thought/, "attention-transformers": /attention|transformer/, "pretraining": /\bpre-?training|language model|llm/,
+    "midtraining": /mid-?training/, "serving-inference": /serving|inference|quantiz|speculative/, "vision": /vision|image|diffusion/,
+    "optimization": /optimi[sz]|adam|sgd/, "probability": /bayes|probab|variational/, "nlp-pre-transformer": /word2vec|embedding|seq2seq|translation/,
+  };
+  // Roots → canopy: the order stages are taught in.
+  const ORDER: Branch[] = ["foundations", "linear-algebra", "probability", "optimization", "nlp-pre-transformer", "vision", "attention-transformers", "pretraining", "midtraining", "rl", "post-training-alignment", "reasoning", "serving-inference"];
+  server.registerTool("build_roadmap", {
+    title: "Build a roadmap",
+    description: "Use this when the learner names a goal (e.g. 'post-training RL') rather than one paper. Returns 3-6 stages from roots to canopy, each with 3-6 of the most-cited papers on that branch. Use the stage papers as the tutor's subskills.",
+    inputSchema: z.strictObject({ goal: z.string().min(2).max(120), branches: z.array(z.enum(BRANCHES)).max(6).optional(), learnerContext }),
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    _meta: { ...open, ui: { resourceUri: PANEL_URI }, "openai/toolInvocation/invoking": "Planting a roadmap…", "openai/toolInvocation/invoked": "Roadmap ready." },
+  }, async ({ goal, branches, learnerContext: note }) => {
+    await learners?.noteContext(note);
+    let picked = (branches as Branch[] | undefined)?.filter((b) => ORDER.includes(b));
+    if (!picked?.length) {
+      const g = ` ${goal.toLowerCase()} `;
+      picked = (Object.entries(GOAL_WORDS) as [Branch, RegExp][]).filter(([, re]) => re.test(g)).map(([b]) => b);
+    }
+    if (!picked.length) {
+      const count = new Map<Branch, number>();
+      for (const p of papers.matchAny(goal, 60)) if (p.branch && p.branch !== "other") count.set(p.branch, (count.get(p.branch) ?? 0) + 1);
+      picked = [...count].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b]) => b);
+    }
+    if (!picked.length) return fail(`No branch matched "${goal}". Name branches, e.g. rl, post-training-alignment.`);
+    // Always start from the roots the picked branches stand on.
+    const want = new Set<Branch>(["foundations", "optimization", ...picked]);
+    const stages = ORDER.filter((b) => want.has(b)).slice(-6).map((b, i, all) => ({
+      label: `${i === 0 ? "Roots" : i === all.length - 1 ? "Canopy" : "Trunk"}: ${b.replace(/-/g, " ")}`,
+      branch: b,
+      papers: papers.topOfBranch(b, 4).sort((x, y) => x.year - y.year),
+    })).filter((s) => s.papers.length);
+    const roadmap = { goal, stages };
+    return {
+      content: [{ type: "text" as const, text: await withNote(`Roadmap for "${goal}": ${stages.map((s) => `${s.label} (${s.papers.map((p) => p.title).join("; ")})`).join(" → ")}`) }],
+      structuredContent: { view: "roadmap", roadmap },
+    };
   });
 
   server.registerTool("get_profile", {

@@ -42,7 +42,7 @@ function ProgressMeter({ value, percent = false }: { value: number; percent?: bo
   return <motion.span aria-hidden="true">{text}</motion.span>;
 }
 
-export function PathView({ path, call }: { path: StudyPath; call: Call }) {
+export function PathView({ path, call, demo }: { path: StudyPath; call: Call; demo?: boolean }) {
   const reduced = useReducedMotion();
   const items = orderItems(path.items);
   const focus = focusOf(items, path.targetLevel)?.paper.id;
@@ -68,7 +68,7 @@ export function PathView({ path, call }: { path: StudyPath; call: Call }) {
       {items.map((it, index) => {
         const mark = isDue(it) ? "⟳ due" : it.paper.id === focus ? "<- current focus" : it.level >= 4 ? "* independent" : "";
         return (
-          <motion.button layout="position" initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : 0.24, opacity: { delay: reduced ? 0 : Math.min(index, 4) * 0.035 } }} key={it.paper.id} className={`row${glow.has(it.paper.id) ? " glow" : ""}`}
+          <motion.button layout="position" initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : 0.24, opacity: { delay: reduced ? 0 : Math.min(index, 4) * 0.035 } }} key={it.paper.id} className={`row${glow.has(it.paper.id) ? " glow" : ""}`} disabled={demo}
             title={LEVELS[it.level]} onClick={() => call("trace_lineage", { paper: it.paper.id })}>
             <pre aria-hidden="true">
               {pad(it.paper.title, 27)} {String(it.paper.year).padEnd(6)} [<ProgressMeter value={it.level / 5} />]  {it.level}/5  <span className="mark">{mark}</span>
@@ -77,7 +77,7 @@ export function PathView({ path, call }: { path: StudyPath; call: Call }) {
         );
       })}
       <pre aria-hidden="true">{rule}</pre>
-      {focus && <QuizMe title={path.items.find((i) => i.paper.id === focus)!.paper.title} />}
+      {focus && <QuizMe title={path.items.find((i) => i.paper.id === focus)!.paper.title} demo={demo} />}
       <ul className="sr-only">
         <li>{path.title}: {pct}% overall</li>
         {items.map((it) => <li key={it.paper.id}>{it.paper.title} ({it.paper.year}): level {it.level} of 5, {LEVELS[it.level]}{isDue(it) ? ", review due" : ""}</li>)}
@@ -89,9 +89,12 @@ export function PathView({ path, call }: { path: StudyPath; call: Call }) {
 // "Quiz me" posts a user message; only shown when the host supports ui/message.
 export let sendMessage: ((text: string) => Promise<unknown>) | null = null;
 export const setSendMessage = (f: typeof sendMessage) => { sendMessage = f; };
-function QuizMe({ title }: { title: string }) {
+// Cards are written by the chat model (get_micro_lesson brief → show_lesson), so "Teach me" asks the chat.
+export const teach = (call: Call, p: { id: string; title: string }) =>
+  sendMessage ? sendMessage(`Teach me "${p.title}" (${p.id}) with Banyan cards.`) : call("get_micro_lesson", { paperId: p.id });
+function QuizMe({ title, demo }: { title: string; demo?: boolean }) {
   if (!sendMessage) return null;
-  return <button className="act" onClick={() => sendMessage!(`Quiz me on ${title}`).catch(() => {})}>Quiz me</button>;
+  return <button className="act" disabled={demo} onClick={() => sendMessage!(`Quiz me on ${title}`).catch(() => {})}>Quiz me</button>;
 }
 
 /* ---------- cards: Bruno micro-lessons, reveal on tap ---------- */
@@ -102,7 +105,7 @@ function CardPresence({ children }: { children: ReactNode }) {
   return <div inert={!present} aria-hidden={!present || undefined}>{children}</div>;
 }
 
-export function CardsView({ lesson, call, pathId }: { lesson: MicroLesson; call: Call; pathId?: string }) {
+export function CardsView({ lesson, call, pathId, demo }: { lesson: MicroLesson; call: Call; pathId?: string; demo?: boolean }) {
   const reduced = useReducedMotion();
   const [direction, setDirection] = useState(1);
   const [i, setI] = useState(0);
@@ -114,9 +117,11 @@ export function CardsView({ lesson, call, pathId }: { lesson: MicroLesson; call:
   const [saved, setSaved] = useState(false);
   const mount = useRef(++mounts);
   const n = lesson.cards.length, c = lesson.cards[i];
-  // Learner-profile signals; anonymous users get an auth error, which is fine to ignore.
-  const log = (event: "card_open" | "reveal_early" | "check_answer", extra: object = {}) =>
-    call("log_interaction", { attemptId: `${mount.current}:${lesson.paper.id}:${i}:${event}`, paperId: lesson.paper.id, event, ...extra }).catch(() => {});
+  // Samples must never update learner profiles; anonymous live users may get an auth error.
+  const log = (event: "card_open" | "reveal_early" | "check_answer", extra: object = {}) => {
+    if (demo) return;
+    void call("log_interaction", { attemptId: `${mount.current}:${lesson.paper.id}:${i}:${event}`, paperId: lesson.paper.id, event, ...extra }).catch(() => {});
+  };
   useEffect(() => { log("card_open"); }, [i]);
   const select = (next: number) => {
     next = Math.max(0, Math.min(n - 1, next));
@@ -125,7 +130,7 @@ export function CardsView({ lesson, call, pathId }: { lesson: MicroLesson; call:
     setShown(false); setPlain(false); setSteps(1); setAttempt(""); setSent(false); setI(next);
   };
   const go = (d: number) => select(i + d);
-  const seed = window.openai?.widgetState?.lastSeedTitle as string | undefined;
+  const seed = window.openai?.widgetState?.[demo ? "lastDemoSeedTitle" : "lastSeedTitle"] as string | undefined;
   const where = seed && seed !== lesson.paper.title ? `root of "${seed}"` : `"${lesson.paper.title}"`;
   const d = c.diagram;
   const lines = d ? diagramLines(d) : [];
@@ -154,8 +159,8 @@ export function CardsView({ lesson, call, pathId }: { lesson: MicroLesson; call:
           <p><b>Question {c.question.n}.</b> {c.question.ask}</p>
           {sendMessage && !sent && !shown && <>
             <label className="sr-only" htmlFor="attempt">Your answer</label>
-            <textarea id="attempt" rows={2} value={attempt} onChange={(e) => setAttempt(e.target.value)} placeholder="Your answer first" />
-            <button className="act" disabled={!attempt.trim()} onClick={() => {
+            <textarea id="attempt" rows={2} disabled={demo} value={attempt} onChange={(e) => setAttempt(e.target.value)} placeholder="Your answer first" />
+            <button className="act" disabled={demo || !attempt.trim()} onClick={() => {
               sendMessage!(`My answer to Question ${c.question!.n} ("${c.question!.ask}"): ${attempt.trim()}`).catch(() => {});
               log("check_answer"); setSent(true);
             }}>Send answer</button>
@@ -171,8 +176,8 @@ export function CardsView({ lesson, call, pathId }: { lesson: MicroLesson; call:
         {lesson.cards.map((_, k) => <button key={k} className={k === i ? "dot on" : "dot"} onClick={() => select(k)} aria-current={k === i ? "step" : undefined} aria-label={`Card ${k + 1}`}>•</button>)}
         <button onClick={() => go(1)} disabled={i === n - 1} aria-label="Next card">→</button>
         {i === n - 1 && <>
-          <button className="act" disabled={saved} onClick={() => saveToPath(call, lesson.paper.id, pathId).then(() => setSaved(true), () => {})}>{saved ? "Saved" : "Save to path"}</button>
-          {sendMessage && <button className="act" onClick={() => sendMessage!(`Quiz me on ${lesson.paper.title}`).catch(() => {})}>Quiz me</button>}
+          <button className="act" disabled={demo || saved} onClick={() => saveToPath(call, lesson.paper.id, pathId).then(() => setSaved(true), () => {})}>{saved ? "Saved" : "Save to path"}</button>
+          {sendMessage && <button className="act" disabled={demo} onClick={() => sendMessage!(`Quiz me on ${lesson.paper.title}`).catch(() => {})}>Quiz me</button>}
         </>}
       </div>
       <ol className="sr-only">{lesson.cards.map((c, k) => <li key={k}>{c.kind}: {c.title}. {c.body} {c.plain ?? ""} {c.math ?? ""} {c.diagram ? diagramAlt(c.diagram) : ""} {c.caption ?? ""} {c.question ? `Question ${c.question.n}: ${c.question.ask}` : ""}</li>)}</ol>
@@ -182,7 +187,7 @@ export function CardsView({ lesson, call, pathId }: { lesson: MicroLesson; call:
 
 /* ---------- roadmap: stages as tree bands, roots at the bottom ---------- */
 const BAND = ["=", "|", "/", "*"]; // roots → trunk → branch → canopy
-export function RoadmapView({ roadmap, call }: { roadmap: Roadmap; call: Call }) {
+export function RoadmapView({ roadmap, call, demo }: { roadmap: Roadmap; call: Call; demo?: boolean }) {
   const reduced = useReducedMotion();
   const stages = [...roadmap.stages].reverse(); // last stage on top, like a canopy
   return (
@@ -194,7 +199,7 @@ export function RoadmapView({ roadmap, call }: { roadmap: Roadmap; call: Call })
         return (
           <motion.section layout="position" key={s.label} className="band" initial={{ opacity: 0, y: reduced ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.22, delay: reduced ? 0 : Math.min(k, 4) * 0.04 }}>
             <pre aria-hidden="true" className="rule">{ch.repeat(4)} {s.label} {ch.repeat(Math.max(2, 50 - s.label.length))}</pre>
-            {s.papers.slice(0, 6).map((p, index) => <MotionRow key={p.id} index={index}><PaperRow p={p} call={call} /></MotionRow>)}
+            {s.papers.slice(0, 6).map((p, index) => <MotionRow key={p.id} index={index}><PaperRow p={p} call={call} demo={demo} /></MotionRow>)}
           </motion.section>
         );
       })}
@@ -202,19 +207,19 @@ export function RoadmapView({ roadmap, call }: { roadmap: Roadmap; call: Call })
   );
 }
 
-function PaperRow({ p, call }: { p: Paper; call: Call }) {
+function PaperRow({ p, call, demo }: { p: Paper; call: Call; demo?: boolean }) {
   return (
     <div className="prow">
       <span className="yr">{p.year}</span> <span className="t">{p.title}</span>
-      <button className="act" onClick={() => call("trace_lineage", { paper: p.id })}>Trace</button>
-      <button className="act" onClick={() => call("get_micro_lesson", { paperId: p.id })}>Teach me</button>
+      <button className="act" disabled={demo} onClick={() => call("trace_lineage", { paper: p.id })}>Trace</button>
+      <button className="act" disabled={demo} onClick={() => teach(call, p).catch(() => {})}>Teach me</button>
     </div>
   );
 }
 
 /* ---------- tree: search the snapshot, then trace ---------- */
 // ponytail: search + list only; the labeled fullscreen banyan needs a whole-snapshot layout, add after P0 views land.
-export function TreeView({ call }: { call: Call }) {
+export function TreeView({ call, demo }: { call: Call; demo?: boolean }) {
   const [q, setQ] = useState("");
   const [res, setRes] = useState<Paper[] | null>(null);
   const [err, setErr] = useState("");
@@ -223,7 +228,7 @@ export function TreeView({ call }: { call: Call }) {
   useEffect(() => () => { request.current++; }, []);
   const search = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!q.trim()) return;
+    if (demo || !q.trim()) return;
     const id = ++request.current;
     setErr(""); setPending(true);
     try {
@@ -239,13 +244,13 @@ export function TreeView({ call }: { call: Call }) {
     <motion.div layoutScroll className="grid">
       <form onSubmit={search} className="search" aria-busy={pending}>
         <label className="sr-only" htmlFor="q">Search papers</label>
-        <input id="q" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={e => {
+        <input id="q" disabled={demo} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={e => {
           if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); void search(); }
         }} placeholder="Search a paper or arXiv id" />
-        <button className="act" type="button" onClick={() => void search()}>Search</button>
+        <button className="act" disabled={demo} type="button" onClick={() => void search()}>Search</button>
       </form>
-      <div className="search-feedback" role="status" aria-live="polite">
-        <AnimatePresence initial={false}>{pending && <Reveal key="pending"><p className="msg">Searching…</p></Reveal>}</AnimatePresence>
+      <div className="search-feedback">
+        <AnimatePresence initial={false}>{pending && <Reveal key="pending"><p className="msg" role="status">Searching…</p></Reveal>}</AnimatePresence>
       </div>
       <AnimatePresence initial={false}>
         {err && <Reveal key="error"><p className="msg" role="alert">{err}</p></Reveal>}
@@ -253,7 +258,7 @@ export function TreeView({ call }: { call: Call }) {
       </AnimatePresence>
       <div className="paper-results">
         <AnimatePresence mode="popLayout">
-          {res?.map((p, index) => <MotionRow key={p.id} index={index}><PaperRow p={p} call={call} /></MotionRow>)}
+          {res?.map((p, index) => <MotionRow key={p.id} index={index}><PaperRow p={p} call={call} demo={demo} /></MotionRow>)}
         </AnimatePresence>
       </div>
     </motion.div>

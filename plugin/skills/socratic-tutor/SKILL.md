@@ -108,6 +108,19 @@ back to the loop.
 When this skill runs inside the Banyan Tree plugin, these rules extend the ones above.
 Where they conflict, these win.
 
+### View-only requests and demo availability
+- If the user only wants to open a tree, cards, roadmap, study path, or paper
+  browser, use the packaged `open-research-view` skill instead of starting the
+  diagnostic or teaching loop. An explicit view request takes precedence over the
+  tutoring workflow.
+- The template's `open_demo_view` tool returns fixed, labeled samples. It can show
+  the requested demo but cannot trace an arbitrary paper, save progress, or provide
+  evidence of mastery. Do not call pending research tools as though implemented,
+  or report a demo path as the user's saved learning history.
+- Begin the research-tool workflow below only when its required tools are actually
+  available. If they are missing, explain the limitation; show a sample only when
+  the user requests a demo.
+
 ### Subskills come from the lineage
 - If the user names a paper, call `trace_lineage` first. The subskills are the paper
   itself plus its main-line roots (pick 4-8 from `mainLine` and the top-3 references).
@@ -116,8 +129,9 @@ Where they conflict, these win.
   fewer subskills.
 
 ### Cards teach, questions check
-- New material the user could not derive is introduced with `get_micro_lesson` (Bruno
-  micro-cards), never with a paragraph. This is the only allowed form of the
+- New material the user could not derive is introduced with Bruno micro-cards, never
+  with a paragraph: call `get_micro_lesson`, write the 4-6 cards it asks for, then call
+  `show_lesson` with them. This is the only allowed form of the
   "short explanation" above.
 - After cards, go straight back to ONE Socratic question and stop.
 - Levels rise only from questions the user answered, never from reading cards.

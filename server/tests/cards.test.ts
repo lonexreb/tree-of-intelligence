@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkLesson, generateLesson } from "../src/cards.ts";
+import { checkLesson } from "../src/cards.ts";
 
 const good = { cards: [
   { kind: "hook", title: "Why attention?", body: "Why can a Transformer read a whole sentence at once?", plain: null, math: null, diagram: null, caption: null, question: null },
@@ -24,20 +24,4 @@ test("hard limits are reported", () => {
   assert.ok(problems.some((p) => p.includes("over 40 words")));
   assert.ok(problems.some((p) => p.includes("4-6 cards")));
   assert.ok(problems.some((p) => p.includes("check card")));
-});
-
-test("generateLesson retries once with feedback, then succeeds", async () => {
-  const bodies: string[] = [];
-  const replies = [{ cards: good.cards.slice(0, 2) }, good];
-  const fetcher = (async (_u: any, init: any) => {
-    bodies.push(init.body);
-    const text = JSON.stringify(replies[bodies.length - 1]);
-    return new Response(JSON.stringify({ output: [{ type: "message", content: [{ type: "output_text", text }] }] }));
-  }) as typeof fetch;
-  const cards = await generateLesson({ paper: { id: "W1", title: "T", year: 2017, citedBy: 1, url: "", inSnapshot: true }, refs: [], depth: "new" },
-    { apiKey: "test", model: "m", skill: "SKILL", fetcher });
-  assert.equal(cards.length, 4);
-  assert.equal(bodies.length, 2);
-  assert.match(JSON.parse(bodies[1]).input[1].content, /broke these rules/);
-  assert.equal(JSON.parse(bodies[0]).text.format.strict, true);
 });
