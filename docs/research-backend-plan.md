@@ -66,7 +66,7 @@
 4. Server, part 2 (signed in): the OAuth provider with GitHub login, `save_to_path` with the strict level rules, `get_study_path`, the learner profile, `learnerContext`, and `log_interaction`.
 5. Widget: level glow on the tree, focus pulse, due marks, the Bruno card pieces, the check-answer flow, and `log_interaction` calls.
 6. Skills: add one paragraph to the Banyan section of `socratic-tutor` telling the tutor to pass `learnerContext` and to read the learner note before choosing the next question.
-- The card generator needs your OpenAI API key as a Worker secret, and deploying needs `wrangler login` on your machine.
+- Update: cards are now written by the host model (ChatGPT/Codex) from `get_micro_lesson`'s brief and rendered by `show_lesson`, so no OpenAI API key is needed. Deploying needs `wrangler login` on your machine.
 
 ## Verification
 - `npm run check` in `web/` will gain assertions for the level-to-glow mapping and the focus and due selection.

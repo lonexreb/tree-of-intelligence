@@ -84,6 +84,9 @@ export function PathView({ path, call }: { path: StudyPath; call: Call }) {
 // "Quiz me" posts a user message; only shown when the host supports ui/message.
 export let sendMessage: ((text: string) => Promise<unknown>) | null = null;
 export const setSendMessage = (f: typeof sendMessage) => { sendMessage = f; };
+// Cards are written by the chat model (get_micro_lesson brief → show_lesson), so "Teach me" asks the chat.
+export const teach = (call: Call, p: { id: string; title: string }) =>
+  sendMessage ? sendMessage(`Teach me "${p.title}" (${p.id}) with Banyan cards.`) : call("get_micro_lesson", { paperId: p.id });
 function QuizMe({ title }: { title: string }) {
   if (!sendMessage) return null;
   return <button className="act" onClick={() => sendMessage!(`Quiz me on ${title}`).catch(() => {})}>Quiz me</button>;
@@ -180,7 +183,7 @@ function PaperRow({ p, call }: { p: Paper; call: Call }) {
     <div className="prow">
       <span className="yr">{p.year}</span> <span className="t">{p.title}</span>
       <button className="act" onClick={() => call("trace_lineage", { paper: p.id })}>Trace</button>
-      <button className="act" onClick={() => call("get_micro_lesson", { paperId: p.id })}>Teach me</button>
+      <button className="act" onClick={() => teach(call, p).catch(() => {})}>Teach me</button>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { App } from "@modelcontextprotocol/ext-apps";
 import type { Lineage, Paper, TraceLevels, WidgetPayload } from "../../shared/types";
 import { BanyanAscii, toTraceModel } from "./ascii/BanyanAscii";
-import { CardsView, PathView, RoadmapView, TreeView, saveToPath, setSendMessage, type Call } from "./views";
+import { CardsView, PathView, RoadmapView, TreeView, saveToPath, setSendMessage, teach, type Call } from "./views";
 import type { WorkspaceBridge } from "./bridge";
 declare global {
   interface Window { openai?: { widgetState?: any; setWidgetState?: (s: any) => void } }
@@ -66,7 +66,7 @@ function TraceView({ lineage, levels, query, fresh, app, call }: { lineage: Line
           <b>{sel.title}</b>
           <span>{sel.year} · {sel.citedBy.toLocaleString()} citations</span>
           <a href={sel.url} target="_blank" rel="noreferrer">Source</a>
-          <button className="act" onClick={() => act(() => call("get_micro_lesson", { paperId: sel.id }))}>Teach me</button>
+          <button className="act" onClick={() => act(() => teach(call, sel), "Asked the tutor")}>Teach me</button>
           <button className="act" onClick={() => act(() => saveToPath(call, sel.id, pathId()), "Saved")}>Save</button>
           {sel.id !== lineage.seed && <button className="act" onClick={() => act(() => call("trace_lineage", { paper: sel.id }))}>Trace this</button>}
           {note && <span role="status">{note}</span>}

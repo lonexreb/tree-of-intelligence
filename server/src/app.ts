@@ -5,18 +5,18 @@ import { WIDGET_HTML } from "./widget_html.ts";
 import { getWorkspace } from "./workspace.ts";
 import { Papers, memoryStore, type Store } from "./papers.ts";
 import { trace, rankedRefs } from "./lineage.ts";
-import { generateLesson, type Depth } from "./cards.ts";
+import { cardSchema, checkLesson, lessonBrief, type Depth } from "./cards.ts";
 import BRUNO_SKILL from "../../plugin/skills/bruno-micro-lesson/SKILL.md";
 import { Learners } from "./paths.ts";
 import { whatsNew, DEFAULT_BRANCHES } from "./arxiv.ts";
 import type { Branch } from "../../shared/types.ts";
 
 /** What a server instance needs; the Worker passes KV + secrets, local Node gets in-memory defaults. */
-export interface Deps { store: Store; openalexKey?: string; openaiKey?: string; openaiModel?: string; userId?: string; resourceMetadataUrl?: string }
+export interface Deps { store: Store; openalexKey?: string; userId?: string; resourceMetadataUrl?: string }
 const localStore = memoryStore();
 const env = (k: string) => (globalThis as any).process?.env?.[k] as string | undefined;
 
-export function createServer(deps: Deps = { store: localStore, openalexKey: env("OPENALEX_API_KEY"), openaiKey: env("OPENAI_API_KEY"), openaiModel: env("OPENAI_MODEL"), userId: env("BANYAN_LOCAL_USER") }) {
+export function createServer(deps: Deps = { store: localStore, openalexKey: env("OPENALEX_API_KEY"), userId: env("BANYAN_LOCAL_USER") }) {
   const server = new McpServer({ name: "tree-of-intelligence", version: "0.1.0" });
   const papers = new Papers(deps.store, deps.openalexKey);
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -95,37 +95,43 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     } catch (e) { console.error("[trace_lineage]", e); return fail("The trace failed partway. Try again, or trace one of its references."); }
   });
 
+  // Cards are written by the host model from this brief (no provider key on the server), then rendered by show_lesson.
   server.registerTool("get_micro_lesson", {
-    title: "Teach a paper",
-    description: "Use this when the user wants to learn a paper or one of its roots. Returns 4-6 Bruno-style micro-cards (hook, intuition, one running example, definition, check question). Cards introduce ideas; only your follow-up questions should move the learner's level.",
+    title: "Prepare a lesson",
+    description: "Use this when the user wants to learn a paper or one of its roots. Returns the paper, its abstract and roots, what is known about the learner, and the Bruno micro-lesson rules. Write 4-6 cards from it yourself, then call show_lesson to display them. Cards introduce ideas; only your follow-up questions should move the learner's level.",
     inputSchema: z.strictObject({ paperId: z.string().regex(/^W\d+$/).describe("OpenAlex id from search_papers or trace_lineage"), level: z.enum(["new", "some", "expert"]).optional(), learnerContext }),
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
-    _meta: { ...open, ui: { resourceUri: PANEL_URI }, "openai/toolInvocation/invoking": "Writing cards…", "openai/toolInvocation/invoked": "Cards ready." },
+    _meta: open,
   }, async ({ paperId, level, learnerContext: note }) => {
     const depth: Depth = level ?? "some";
     await learners?.noteContext(note);
     const profile = learners ? await learners.profile() : null;
     const mis = profile?.misconceptions.filter((m) => m.paperId === paperId).map((m) => m.text) ?? [];
-    // Shared cache per paper+depth; a learner with a known misconception here gets their own lesson.
-    const key = mis.length ? `lesson:${paperId}:${depth}:${deps.userId}` : `lesson:${paperId}:${depth}`;
     try {
       const work = (await papers.works([paperId])).get(paperId);
       if (!work) return fail(`Unknown paper ${paperId}. Use search_papers to find its id.`);
-      const hit = await deps.store.get(key);
-      let cards = hit ? JSON.parse(hit) : null, cached = !!cards;
-      const model = deps.openaiModel ?? "gpt-6.2-sol";
-      if (!cards) {
-        if (!deps.openaiKey) return fail("Lessons are not configured on this server (missing OpenAI key).");
-        const [abstract, refs] = await Promise.all([papers.abstract(paperId).catch(() => undefined), rankedRefs(papers, work).then((r) => r.slice(0, 3))]);
-        cards = await generateLesson({ paper: work.paper, abstract, refs, depth, learnerNote: profile?.background ?? note, misconceptions: mis }, { apiKey: deps.openaiKey, model, skill: BRUNO_SKILL });
-        await deps.store.put(key, JSON.stringify(cards)); // ponytail: cached forever per paper+depth; personalised cards come with the learner profile
-      }
-      const check = cards.find((c: any) => c.question);
-      return {
-        content: [{ type: "text" as const, text: await withNote(`${cards.length} cards on "${work.paper.title}". ${check ? `The check question is: ${check.question.ask} (do not reveal the answer; let the learner try).` : ""}`, [paperId]) }],
-        structuredContent: { view: "cards", lesson: { paper: work.paper, cards, model, cached } },
-      };
-    } catch (e) { console.error("[get_micro_lesson]", e); return fail("Could not write cards right now. Try again shortly."); }
+      const [abstract, refs] = await Promise.all([papers.abstract(paperId).catch(() => undefined), rankedRefs(papers, work).then((r) => r.slice(0, 3))]);
+      const brief = lessonBrief({ paper: work.paper, abstract, refs, depth, learnerNote: profile?.background ?? note, misconceptions: mis });
+      return { content: [{ type: "text" as const, text: `${brief}\n\n--- Micro-lesson rules ---\n${BRUNO_SKILL}` }] };
+    } catch (e) { console.error("[get_micro_lesson]", e); return fail("Could not load this paper right now. Try again shortly."); }
+  });
+
+  server.registerTool("show_lesson", {
+    title: "Show lesson cards",
+    description: "Use this right after get_micro_lesson to display the 4-6 cards you wrote. The server checks the Bruno limits (hook first, at most 40 words per body, one check card with question n=1); if it reports problems, fix them and call again.",
+    inputSchema: z.strictObject({ paperId: z.string().regex(/^W\d+$/), cards: z.array(cardSchema).min(1).max(8) }),
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    _meta: { ...open, ui: { resourceUri: PANEL_URI }, "openai/toolInvocation/invoking": "Laying out cards…", "openai/toolInvocation/invoked": "Cards ready." },
+  }, async ({ paperId, cards: raw }) => {
+    const { cards, problems } = checkLesson({ cards: raw });
+    if (problems.length) return fail(`Fix these and call show_lesson again: ${problems.join("; ")}`);
+    const work = (await papers.works([paperId])).get(paperId);
+    if (!work) return fail(`Unknown paper ${paperId}.`);
+    const check = cards.find((c) => c.question);
+    return {
+      content: [{ type: "text" as const, text: await withNote(`Showing ${cards.length} cards on "${work.paper.title}". ${check ? `Question ${check.question!.n} is on screen: let the learner try before you reveal the answer.` : ""}`, [paperId]) }],
+      structuredContent: { view: "cards", lesson: { paper: work.paper, cards, model: "host", cached: false } },
+    };
   });
 
   const level = z.number().int().min(0).max(5);

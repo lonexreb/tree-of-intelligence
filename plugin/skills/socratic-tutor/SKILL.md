@@ -116,8 +116,9 @@ Where they conflict, these win.
   fewer subskills.
 
 ### Cards teach, questions check
-- New material the user could not derive is introduced with `get_micro_lesson` (Bruno
-  micro-cards), never with a paragraph. This is the only allowed form of the
+- New material the user could not derive is introduced with Bruno micro-cards, never
+  with a paragraph: call `get_micro_lesson`, write the 4-6 cards it asks for, then call
+  `show_lesson` with them. This is the only allowed form of the
   "short explanation" above.
 - After cards, go straight back to ONE Socratic question and stop.
 - Levels rise only from questions the user answered, never from reading cards.
