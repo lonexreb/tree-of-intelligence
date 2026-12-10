@@ -104,7 +104,8 @@ export function CardsView({ lesson, call, pathId }: { lesson: MicroLesson; call:
         <h3>{c.title}</h3>
         <p>{c.body}</p>
         {c.math && <pre className="math">{c.math}</pre>}
-        {c.kind === "check" && c.answer && (shown ? <p className="ans">{c.answer}</p> : <button className="act" onClick={() => setShown(true)}>Reveal</button>)}
+        {c.question && <p><b>Question {c.question.n}.</b> {c.question.ask}</p>}
+        {c.question && (shown ? <p className="ans">{c.question.answer}</p> : <button className="act" onClick={() => setShown(true)}>Answer</button>)}
       </div>
       <div className="nav">
         <button onClick={() => go(-1)} disabled={i === 0} aria-label="Previous card">←</button>

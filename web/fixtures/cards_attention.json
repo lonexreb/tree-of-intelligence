@@ -38,7 +38,12 @@
     "kind": "check",
     "title": "Why divide by \u221ad_k?",
     "body": "Large dot products push softmax into saturation. What happens to the gradients there?",
-    "answer": "They vanish: softmax saturates, so scaling keeps logits in a trainable range."
+    "question": {
+     "n": 1,
+     "ask": "Large dot products push softmax into saturation. What happens to the gradients there?",
+     "answer": "They vanish: softmax saturates, so scaling keeps logits in a trainable range.",
+     "type": "conceptual"
+    }
    },
    {
     "kind": "connect",
