@@ -1,73 +1,73 @@
-# Banyan Tree — tree of intelligence
+# Tree of Intelligence — plugin starter
 
-A ChatGPT plugin (MCP App) that traces how AI papers descend from each other and draws the lineage as an animated ASCII banyan tree: roots 1760–1940, trunk 1940–2010, canopy 2010–now.
+A ChatGPT/Codex plugin with a real MCP server, a conversation-panel entrypoint, and the teammate's research views. The default workspace is empty until backend tools supply research data.
 
-## Who owns what
+**For coding assistants and teammates:** start with [Developer handoff](docs/developer-handoff.md) and [AGENTS.md](AGENTS.md). Until PR #10 is merged, use `tommy-frontend` to get the integrated plugin.
 
-| Path | Owner | What |
-|---|---|---|
-| `AGENTS.md` | both | Source of truth: product, rules, contract, publishing |
-| `shared/types.ts` | both (change by agreement) | The contract between widget and server |
-| `server/`, `plugin/` | Codex | MCP server and plugin manifest |
-| `web/`, `data/` | Claude Code | Widget (ASCII tree, views) and OpenAlex snapshot scripts |
-| `server/src/widget_html.ts` | generated | Written by `web/build.mjs`; don't edit by hand |
+## Start developing
 
-Lane details: [`CLAUDE.md`](CLAUDE.md) for Claude Code; [`AGENTS.md`](AGENTS.md) for everything else.
-
-## Setup
-
-Requires Node 24+ (the tests run TypeScript directly).
+Requires Node 24+ and npm.
 
 ```sh
-git clone https://github.com/lonexreb/tree-of-intelligence.git
-cd tree-of-intelligence/web
-npm install
-npm test          # tree renders deterministically; prints the ASCII banyan
-npm run build     # writes server/src/widget_html.ts and web/dist/index.html
+npm run setup
+npm run dev
 ```
 
-Preview the widget: `cd web/dist && python3 -m http.server 5173`, then open http://127.0.0.1:5173/.
+Open **http://127.0.0.1:3001/?fixture=trace** to preview the teammate's ASCII animation with explicitly labeled sample data. Other preview views: `?fixture=cards`, `?fixture=roadmap`, `?fixture=path`, `?fixture=tree`. These are development fixtures, not OpenAlex/live backend results. Research action buttons still call the real MCP server, so unimplemented tools fail rather than pretending to save or retrieve data.
 
-The snapshot script reads `OPENALEX_API_KEY` from the environment. Never commit keys; `.env*` is gitignored.
+Open **http://127.0.0.1:3001/** for the empty local MCP test host. It invokes the real server at `/mcp`, reads the HTML resource, and connects the iframe through the MCP Apps bridge. This preview is not ChatGPT; opening `web/dist/index.html` directly cannot provide host capabilities.
 
-## Test the plugin
+## Install the local desktop plugin
 
-The server needs a public HTTPS URL ending in `/mcp` (deployed Worker, or a tunnel to a local server). Docs: [plugins.md](https://developers.openai.com/plugins/build/plugins.md), [connect-chatgpt.md](https://developers.openai.com/plugins/deploy/connect-chatgpt.md).
+Build before installing: the marketplace points to the self-contained generated server bundle.
 
-**1. Server only: check the tools**
 ```sh
-npx @modelcontextprotocol/inspector@latest --cli https://<host>/mcp --method tools/list
+npm run build
+codex plugin marketplace add .
+codex plugin add tree-of-intelligence@tree-of-intelligence-dev
 ```
 
-**2. Codex: tools + skills** (widgets are ChatGPT-only; the docs don't say Codex renders them)
+Use the Codex CLI bundled with the desktop app if `codex` is not on PATH. Open a new conversation, select **Tree of Intelligence**, and ask: **Open the Tree of Intelligence research workspace.** If the plugin list is stale, restart the desktop app. Local marketplace discovery and UI support depend on the host. The package advertises a `thread` entrypoint; the actual panel placement is host-controlled.
+
+After changing code, rebuild and run the install command again to refresh the installed copy. No public publication is needed for local development. The bundle runs through stdio and requires Node on the host's PATH.
+
+## Connect ChatGPT on the web
+
+The same server also exposes Streamable HTTP:
+
 ```sh
-codex mcp add banyan --url https://<host>/mcp   # just the server; check with: codex mcp list
+NODE_ENV=production PORT=3001 node plugin/tree-of-intelligence/dist/server.cjs --http
 ```
-Whole plugin (server + skills): add `.agents/plugins/marketplace.json` at the repo root:
-```json
-{ "plugins": [{ "name": "banyan-tree",
-  "source": { "source": "local", "path": "./plugin" },
-  "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
-  "category": "Education" }] }
+
+Use a public HTTPS `/mcp` endpoint, or configure Secure MCP Tunnel for the local stdio/HTTP server. In **Plugins → + → Add custom MCP server**, select the corresponding endpoint or Tunnel connection. Localhost and local stdio packages are not accessible from ChatGPT web. For a shared remote package, replace the stdio entry in `mcp.json` with `type: "streamable-http"` and the actual verified HTTPS `url`; keep the compatibility manifest synchronized. No URL or registered app ID has been fabricated here.
+
+The listener defaults to `127.0.0.1`; set `HOST` only when required by your hosting environment. This starter is empty and read-only, without authentication. Add authorization before connecting private research or write tools. Development preview is disabled when `NODE_ENV=production`.
+
+## Where to add content
+
+| Owner | Files | Work |
+| --- | --- | --- |
+| Tommy: plugin shell | `plugin/`, `.agents/plugins/`, `web/src/bridge.ts`, `web/src/main.tsx`, MCP transport and resource registration | Host connection, packaging, empty panel |
+| Teammate: research product | `web/src/Content.tsx`, `web/src/ResearchContent.tsx`, `web/src/ascii/`, `web/src/views.tsx`, `data/`, `server/src/workspace.ts`, research tool handlers | ASCII tree, all five views, 5,000-article ingestion, research backend |
+| Shared boundary | `shared/types.ts`, `docs/mcp-contract.md` | Small versioned transport envelope; extend by coordination |
+| Generated | `server/src/widget_html.ts`, `web/dist/`, `plugin/tree-of-intelligence/dist/` | Run the build; don't edit generated files |
+
+See [the MCP handoff contract](docs/mcp-contract.md). The updated `BanyanAscii` renderer replaces the old grid/tree engine and is used for `trace` payloads. `tree` currently provides search/list UI; the whole-snapshot labeled tree is not implemented. Coordinate research features directly with the teammate; the earlier planning proposals and Issues have been retired.
+
+## Verify
+
+```sh
+npm test
 ```
-then `codex plugin marketplace add .`, run `codex`, type `/plugins`, install Banyan Tree, and start a new session. After edits, run `codex plugin marketplace upgrade` and start a new session. Not yet tested: the exact marketplace file shape and the argument to `marketplace add`. Check them against the docs on first use.
 
-**3. ChatGPT: the real thing (widget, sidebar, side panel)**
-1. chatgpt.com/plugins → **+** → **Add custom MCP server** → name, `https://<host>/mcp`, auth **none** → accept the warning → **Create as a plugin** → install.
-2. New conversation → type `@` → pick Banyan → "Trace Attention Is All You Need".
-3. After every server or widget change: deploy → open the connection → **Refresh** → start a **new** conversation.
+This builds the package, typechecks both projects, runs the teammate's skill-map checks and MCP protocol tests, and tests the real HTTP/iframe bridge at 360px and 900px, refresh failure/recovery, all five fixture views, and animation progress. The imported renderer currently retains upstream `@ts-nocheck`; passing typechecks does not imply its internals are strictly typed. Browser tests use installed Chrome on macOS by default; set `CHROME_PATH` to your Chrome/Chromium executable on other machines.
 
-## Status
+The plugin bundle contains its runtime dependencies, so the installed package does not require `node_modules`. Source development uses the two committed lockfiles. Builds inline JavaScript and the IBM Plex Mono font. The Zod override in `web/package.json` ensures the Extensions SDK uses the patched 4.6.7 version.
 
-- [x] ASCII engine: deterministic procedural banyan + canvas grid (`web/src/ascii/`)
-- [x] Single-file widget build, no network requests (`web/build.mjs`)
-- [ ] `shared/types.ts` contract
-- [ ] Bridge, trace view, cards/roadmap/path/tree views
-- [ ] OpenAlex snapshot (`data/`)
+Existing project constraints remain: preserve prior-work provenance; do not import unlicensed imagery; never commit API keys (`.env*` is ignored). Public submission, deployment, live ChatGPT acceptance, merging and Issue closure remain separate steps.
 
-## Rules that disqualify (hackathon)
+## Main integration (e9fd355)
 
-- Imported prior code goes in its own `prior-work: …` commit first and is listed in `PRIOR_WORK.md`.
-- No banyan photograph without a confirmed license; the tree is procedural.
-- Widget makes no network requests: font and code are inlined.
-- Claude Code commit prefixes: `web:`, `data:`, `prior-work:`, `docs:`.
+Main adds the ASCII trace prototype/renderer, five view routes, research types, four fixtures, skill-map checks, and the MIT-licensed Jane Street Socratic tutor with its separate Banyan adaptation. `plugin/skills/` is the source; the build copies the skill and license into the installable package. `PRIOR_WORK.md` records its provenance.
+
+`AGENTS.md` records current coding instructions; `docs/product-reference.md` and `CLAUDE_CODE_CHANGES.md` preserve the earlier product roadmap. Main also adds `data/scripts/build_snapshot.ts` and a test snapshot with **192 unique works** (from the top-200 run after deduplication). The script targets up to 5,000 works; this merge does not run another import or claim that 5,000 have been imported. The snapshot is not wired into research tools yet; only `open_research_panel` / `get_workspace` are registered. Backend, deployment and submission tasks remain pending. The skill's research-tool instructions require those backend tools to be implemented before the complete tutoring flow can run.

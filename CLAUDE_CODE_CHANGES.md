@@ -1,3 +1,5 @@
+> **Historical reference — superseded by PR #10 integration.** Read [the current coding instructions](AGENTS.md) and [developer handoff](docs/developer-handoff.md) first. The original agent-based lanes, scaffold steps and stop-at-each-step checklist below are not active requirements. The teammate may implement the research backend with any coding assistant. Preserve the integrated shell, shared types and package paths documented in the handoff.
+
 # Paste into Claude Code — changes for the Banyan Tree ChatGPT plugin
 
 We are building **one thing: a ChatGPT plugin** (Built for ChatGPT Hackathon, submissions due **4:00 PM PT today**).
