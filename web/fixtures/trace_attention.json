@@ -55,7 +55,7 @@
    },
    {
     "id": "b4",
-    "title": "Laplace · Théorie analytique des probabilités",
+    "title": "Laplace \u00b7 Th\u00e9orie analytique des probabilit\u00e9s",
     "year": 1812,
     "citedBy": 0,
     "url": "https://openalex.org/",
@@ -63,7 +63,7 @@
    },
    {
     "id": "b5",
-    "title": "Bayes · An Essay towards solving a Problem in the Doctrine of Chances",
+    "title": "Bayes \u00b7 An Essay towards solving a Problem in the Doctrine of Chances",
     "year": 1763,
     "citedBy": 0,
     "url": "https://openalex.org/",
@@ -143,6 +143,17 @@
     "url": "https://openalex.org/",
     "inSnapshot": false
    }
+  ]
+ },
+ "levels": {
+  "byId": {
+   "s": 4,
+   "b1": 2,
+   "b2": 1
+  },
+  "focus": "b1",
+  "due": [
+   "b2"
   ]
  }
 }

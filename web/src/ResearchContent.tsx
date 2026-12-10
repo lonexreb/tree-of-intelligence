@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { App } from "@modelcontextprotocol/ext-apps";
-import type { DemoMetadata, Lineage, Paper, WidgetPayload } from "../../shared/types";
+import type { DemoMetadata, Lineage, Paper, TraceLevels, WidgetPayload } from "../../shared/types";
 import { BanyanAscii, toTraceModel } from "./ascii/BanyanAscii";
 import { CardsView, PathView, RoadmapView, TreeView, saveToPath, setSendMessage, type Call } from "./views";
 import type { WorkspaceBridge } from "./bridge";
@@ -8,7 +8,7 @@ declare global {
   interface Window { openai?: { widgetState?: any; setWidgetState?: (s: any) => void } }
 }
 const pathId = () => window.openai?.widgetState?.pathId as string | undefined;
-function TraceView({ lineage, query, fresh, app, call, demo }: { lineage: Lineage; query?: string; fresh: boolean; app: App; call: Call; demo?: boolean }) {
+function TraceView({ lineage, levels, query, fresh, app, call, demo }: { lineage: Lineage; levels?: TraceLevels; query?: string; fresh: boolean; app: App; call: Call; demo?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [sel, setSel] = useState<Paper | null>(null);
   const [note, setNote] = useState("");
@@ -30,7 +30,9 @@ function TraceView({ lineage, query, fresh, app, call, demo }: { lineage: Lineag
         } as any).catch(() => {});
       },
     }) as BanyanAscii & { opts: { mode: string } };
-    const model = toTraceModel(lineage, query);
+    const model = toTraceModel(lineage, query, levels);
+    // Cards use this for their "root of <seed>" breadcrumb.
+    window.openai?.setWidgetState?.({ ...(window.openai.widgetState ?? {}), [demo ? "lastDemoSeedTitle" : "lastSeedTitle"]: byId.get(lineage.seed)?.title });
     // Animate only on a new result; remounts and restores show the final state.
     const seen = window.openai?.widgetState?.lastAnimatedSeed === lineage.seed;
     if (fresh && !seen) {
@@ -46,7 +48,7 @@ function TraceView({ lineage, query, fresh, app, call, demo }: { lineage: Lineag
     };
     app.addEventListener("hostcontextchanged", onHostContext);
     return () => { app.removeEventListener("hostcontextchanged", onHostContext); ro.disconnect(); r.destroy(); };
-  }, [lineage]);
+  }, [lineage, levels]);
 
   const oldest = main[main.length - 1];
   return (
@@ -57,7 +59,7 @@ function TraceView({ lineage, query, fresh, app, call, demo }: { lineage: Lineag
         aria-label={`Lineage of ${byId.get(lineage.seed)?.title}, traced back to ${oldest?.year}.`}
       />
       <ol className="sr-only">
-        {main.map((p) => <li key={p.id}>{p.year} {p.title}</li>)}
+        {main.map((p) => <li key={p.id}>{p.year} {p.title}{levels?.byId[p.id] !== undefined ? `, your level ${levels.byId[p.id]} of 5${levels.due.includes(p.id) ? ", review due" : ""}${levels.focus === p.id ? ", current focus" : ""}` : ""}</li>)}
       </ol>
       {sel && (
         <div className="pop" role="dialog" aria-label={sel.title}>
@@ -94,7 +96,7 @@ export function ResearchContent({ payload: p, bridge }: { payload: WidgetPayload
   };
   // Sample and live payloads must not share cached search results or saved-card state.
   return <div className="research-content" key={demo ? "demo" : "research"}>
-    {p.view === "trace" ? <TraceView lineage={p.lineage} query={bridge.query} fresh={true} app={bridge.app} call={call} demo={demo} /> :
+    {p.view === "trace" ? <TraceView lineage={p.lineage} levels={p.levels} query={bridge.query} fresh={true} app={bridge.app} call={call} demo={demo} /> :
       p.view === "path" ? <PathView path={p.path} call={call} demo={demo} /> :
       p.view === "cards" ? <CardsView key={p.lesson.paper.id} lesson={p.lesson} call={call} pathId={pathId()} demo={demo} /> :
       p.view === "roadmap" ? <RoadmapView roadmap={p.roadmap} call={call} demo={demo} /> : <TreeView call={call} demo={demo} />}

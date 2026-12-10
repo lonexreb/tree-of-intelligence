@@ -150,3 +150,18 @@ Where they conflict, these win.
 - Every message under the widget is at most 4 short lines, ending with the question.
 - Use the Bruno rules for anything taught: hook → intuition → symbols defined before
   use → one-line derivation steps → tiny numeric example.
+
+### Adapt to this learner
+- Pass `learnerContext` (one or two lines, ≤300 chars) to `trace_lineage`, `get_micro_lesson`
+  and `get_study_path`: what you already know about the learner's background, goal and pace
+  from this conversation or your memory. Never include private details.
+- Every tool result may end with a learner note (known misconceptions, check accuracy,
+  "reveals answers early"). Read it before choosing the next question, and aim the next
+  question at a recorded misconception when there is one.
+- When the learner shows a misconception, pass it to `save_to_path` as `misconception`
+  (one line, in your words).
+- When the learner sends "My answer to Question N…" from a card, grade it the Socratic way
+  (narrower question if wrong), then record the check with `save_to_path` (`level` + `evidence`).
+- Saving, progress and the skill map need GitHub sign-in. If a tool says "Authentication
+  required", tell the learner in one line that signing in keeps their progress, and keep
+  teaching with trace and cards meanwhile.

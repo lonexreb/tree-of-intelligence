@@ -9,12 +9,15 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
   const extensions = new OpenAIExtensions(app);
   let query: string | undefined;
   let demoView: DemoView | undefined;
-  let generation = 0;
+  let hostGeneration = 0;
+  let nextRequest = 0;
+  let latestRenderedRequest = 0;
+  const isCurrent = (request: number, host: number) =>
+    host === hostGeneration && request >= latestRenderedRequest;
   app.ontoolinput = input => { query = typeof input.arguments?.paper === "string" ? input.arguments.paper : undefined; };
   const receive = (result: { isError?: boolean; structuredContent?: unknown }) => {
     if (result.isError) throw new Error("Workspace request failed. Try again.");
     const payload = parsePanelPayload(result.structuredContent);
-    generation += 1;
     demoView = payload.view !== "empty" && payload.demo ? payload.view : undefined;
     onPayload(payload);
   };
@@ -25,7 +28,10 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
     const inset = context?.safeAreaInsets;
     if (inset) document.body.style.padding = `${inset.top}px ${inset.right}px ${inset.bottom}px ${inset.left}px`;
   };
-  app.ontoolresult = result => { try { receive(result); } catch (error) { onStatus((error as Error).message); } };
+  app.ontoolresult = result => {
+    try { receive(result); hostGeneration += 1; }
+    catch (error) { onStatus((error as Error).message); }
+  };
   app.onclose = () => onStatus("Disconnected");
   app.addEventListener("hostcontextchanged", styles);
   return {
@@ -35,21 +41,24 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
       if (demoView && name !== "open_demo_view" && name !== "get_workspace") {
         throw new Error("Demo only: live research, search and saving are not connected.");
       }
-      const started = ++generation;
+      const started = ++nextRequest;
+      const host = hostGeneration;
       let result;
       try {
         result = await app.callServerTool({ name, arguments: args }, { timeout: 10000 });
       } catch (error) {
-        if (started !== generation && (name === "open_demo_view" || name === "get_workspace")) return;
+        if (!isCurrent(started, host) && (name === "open_demo_view" || name === "get_workspace")) return;
         throw error;
       }
       // A newer host result wins over an in-flight local demo request.
-      if (started !== generation && (name === "open_demo_view" || name === "get_workspace")) return;
+      if (!isCurrent(started, host) && (name === "open_demo_view" || name === "get_workspace")) return;
       if (result.isError) throw new Error(result.content?.filter(c => c.type === "text").map(c => c.text).join(" ") || "Tool failed");
       const data = result.structuredContent;
-      if (data && "view" in data && started === generation) {
+      if (data && "view" in data && isCurrent(started, host)) {
         query = typeof args.paper === "string" ? args.paper : undefined;
         receive(result);
+        // Data-only calls (including card telemetry) never cancel a render.
+        latestRenderedRequest = started;
       }
       return data;
     },
@@ -60,15 +69,19 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
       onStatus("Connected");
     },
     async refresh() {
-      const started = ++generation;
+      const started = ++nextRequest;
+      const host = hostGeneration;
       const request = demoView
         ? { name: "open_demo_view", arguments: { view: demoView } }
         : { name: "get_workspace", arguments: {} };
       try {
         const result = await app.callServerTool(request, { timeout: 10000 });
-        if (started === generation) receive(result);
+        if (isCurrent(started, host)) {
+          receive(result);
+          latestRenderedRequest = started;
+        }
       } catch (error) {
-        if (started === generation) throw error;
+        if (isCurrent(started, host)) throw error;
       }
     },
     close() { return app.close(); },

@@ -3,7 +3,7 @@
 ## Start here
 - Read `docs/developer-handoff.md`, then `README.md` and `docs/mcp-contract.md`.
 - PR #10 is merged into `main` (`4a1b7fb`), including the integrated plugin. Inspect the current branch and working tree before editing; preserve concurrent work.
-- The template is implemented and tested. On 2026-12-10, ChatGPT Work web in Chrome displayed all five demo views from natural language and Cards from an explicit `open-research-view` skill request, alongside the original empty-panel/Refresh check; see `docs/chatgpt-verification.md`. Research backend tools remain pending. Do not rebuild the shell or infer that sample views prove live research works.
+- The template is implemented and tested. ChatGPT Work web in Chrome displayed all five demo views and accepted explicit skill invocation on 2026-12-10. After merging main through `57feb78`, the latest alias passed fresh six-card/diagram, disabled demo control, answer-reveal, Cards Refresh and ASCII learner-marker checks; see `docs/chatgpt-verification.md`. Research/profile and Worker OAuth source now exists; deployment and live acceptance are separate. Do not rebuild the shell or infer that sample views prove live research works.
 
 ## Ownership and authorized scope
 - Tommy owns plugin packaging, the MCP transport/resource bootstrap, host bridge and shell.
@@ -14,6 +14,7 @@
 
 ## Preserve the integration
 - `server/src/app.ts`: register research tools alongside `open_research_panel`, `get_workspace`, and the explicit `open_demo_view` tool. Demo fixtures must not masquerade as real research-tool results.
+- Existing real handlers are `search_papers`, `trace_lineage`, `get_micro_lesson`, `save_to_path`, `get_study_path`, `log_interaction`, and `get_profile`; reuse them. `build_roadmap` and `open_banyan` remain unimplemented. Demo controls must stay disabled for backend operations even when these real tools exist.
 - Keep the entrypoint's `{}` input and `ui://tree-of-intelligence/research-panel` resource stable. The existing entrypoint is `thread`; sidebar/global is not implemented.
 - `open_demo_view` uses a versioned resource alias `${PANEL_URI}/demo-<first12 SHA256(WIDGET_HTML)>` because ChatGPT caches by URI. Both aliases serve identical HTML/CSP/display metadata and the same bridge. After UI changes, rebuild/restart, Refresh tools in ChatGPT, and test in a new chat; do not remove the canonical resource or replace the existing plugin to clear caches.
 - The final demo alias was verified in a fresh ChatGPT Work chat: explicit skill invocation loaded Cards with Save disabled, working Next, and Refresh preserving Cards/Connected. This remains sample-data acceptance, not live research acceptance.
@@ -29,9 +30,10 @@
 
 ## Run and verify
 - From the repo root: `npm run setup`, `npm run dev`; preview `http://127.0.0.1:3001/?fixture=trace`.
-- `npm test` builds, typechecks, runs skill-map/protocol checks and browser tests. The demo-view integration passed 2 protocol and 21 browser tests, including overlapping requests and disabled demo backend controls. Set `CHROME_PATH` when Chrome is elsewhere.
+- The final merged `npm test` passed build/typechecks/skill-map checks, 10 server tests and 24 browser tests, including telemetry during rendering and both local-response completion orders. Worker `wrangler deploy --dry-run` passed without deployment. Set `CHROME_PATH` when Chrome is elsewhere.
 - The dev command builds once; restart it after source edits. For an installed plugin, rebuild, keep both manifest versions synchronized, reinstall and open a new host conversation.
-- Keep fixture previews and MCP demo results labeled as samples. The demo tool is available in production mode, but live research, search, saves, and personal progress require their real backend tools. Current snapshot: 192 unique works; do not claim the 5,000-work import is complete.
+- Keep fixture previews and MCP demo results labeled as samples. Real handlers use the `Papers` adapter, provider configuration and learner store; the demo tool remains fixed fixtures in production mode. Current snapshot: 192 unique works, now wired into paper lookup; do not claim the 5,000-work import is complete.
+- Worker source implements OAuth 2.1/GitHub and KV-backed state, but KV/secrets provisioning, deployment and authenticated live acceptance are not established by demo tests. Node uses an in-memory store by default; never treat `BANYAN_LOCAL_USER` as public shared authentication.
 - Keep provider calls and secrets server-side. Never commit keys, fabricate citations or report unverified host behavior as tested.
 - Preserve `PRIOR_WORK.md` and the Socratic tutor's MIT license.
 

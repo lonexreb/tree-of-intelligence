@@ -1,6 +1,6 @@
 # MCP template contract v1
 
-This contract covers the implemented host shell and its integration with the teammate's research views. Start with [Developer handoff](developer-handoff.md) for branch, setup and ChatGPT connection steps. Tommy owns plugin packaging, the MCP entrypoint, the host bridge and the empty container. The teammate owns the ASCII engine, all five research views, ingestion (including 5,000 articles), and research backend features. The explicit `open_demo_view` tool serves bundled fixtures in both development and production mode, labeled as samples in model-readable text and the panel. Real research tools remain separate.
+This contract covers the implemented host shell and its integration with the teammate's research views. Start with [Developer handoff](developer-handoff.md) for branch, setup and ChatGPT connection steps. Tommy owns plugin packaging, the MCP entrypoint, the host bridge and the empty container. The teammate owns the ASCII engine, all five research views, ingestion (including 5,000 articles), and research backend features. The explicit `open_demo_view` tool serves bundled fixtures in both development and production mode, labeled as samples in model-readable text and the panel. Main through `57feb78` adds separate real research/profile handlers and a Worker OAuth entry; their deployment and live acceptance are not established by demo verification.
 
 ## Stable host interface
 
@@ -20,7 +20,7 @@ This contract covers the implemented host shell and its integration with the tea
 
 ChatGPT uses the resource URI as an HTML cache key. The demo alias changes automatically when rebuilding changes `WIDGET_HTML`; an unchanged build retains the same alias. The two resources share one frontend implementation and bridge. After UI changes, rebuild, restart the server, select **Refresh tools** for the existing ChatGPT connection, and test `open_demo_view` in a new chat. Reloading the same canonical URI can retain cached UI even when the server already serves the latest HTML. See the [cache runbook](chatgpt-verification.md#ui-cache-and-resource-versions) and [official resource guidance](https://developers.openai.com/plugins/build/chatgpt-ui).
 
-All three tools are read-only and reject extra input properties. The current server has no persistence and no external API dependencies. The two empty-workspace tools return:
+These three shell/demo tools are read-only, reject extra input properties, and need neither persistent state nor external API calls. The separate research handlers use providers and an injected store as described below. The two empty-workspace tools return:
 
 ```json
 {
@@ -54,7 +54,23 @@ This is an additional field on the payload, not a replacement envelope. `trace` 
 
 The model can select the tool directly from its description, or an installed `open-research-view` skill can map a request to its `view` value. The skill is packaged separately from MCP server registration. Both routes use the demo alias of the shared UI; they do not create separate frontend code or host connections. The panel's buttons call the same tool through `bridge.call`. A validated demo result updates the client-side refresh target so Refresh repeats that view. This state belongs to the individual panel, not to a server-global workspace. Empty-state Refresh still calls `get_workspace({})`.
 
-Demo actions do not register fake `trace_lineage`, `get_micro_lesson`, `search_papers`, or `save_to_path` handlers. Backend-dependent controls are disabled for demo payloads; card navigation and answer reveal remain usable. Real research payloads keep their normal interactions. Do not present a fixture as a successful save, search, authenticated history, or live provider response.
+Demo actions do not stand in for `trace_lineage`, `get_micro_lesson`, `search_papers`, or `save_to_path`. Those real handlers now exist separately. Backend-dependent controls remain disabled for demo payloads even when the real handlers are registered; card navigation and answer reveal remain usable. Real research payloads keep their normal interactions. Do not present a fixture as a successful save, search, authenticated history, or live provider response.
+
+## Implemented research source
+
+`server/src/app.ts` registers the following additional tools from main through `57feb78`. Its actual Zod schemas are authoritative; use them when adding callers.
+
+| Tool | Result | Access/configuration |
+| --- | --- | --- |
+| `search_papers` | `{papers}`; snapshot/OpenAlex lookup | Signed-out access supported |
+| `trace_lineage` | `{view: "trace", lineage, levels?}` | Signed-out access supported; optional learner context |
+| `get_micro_lesson` | `{view: "cards", lesson}` | Signed-out access supported; new generation requires OpenAI configuration |
+| `save_to_path` | `{path}`; `attemptId` is required | Authenticated learner; writes path/check state |
+| `get_study_path` | `{view: "path", path}` | Authenticated learner |
+| `log_interaction` | `{ok: true}` | App-only, authenticated learner; writes usage state |
+| `get_profile` | `{id}` | Authenticated learner |
+
+Node defaults to an in-memory store. `server/src/worker.ts` supplies OAuth 2.1/GitHub, token validation, protected-resource metadata and `OAUTH_KV` storage. The committed Worker config contains a KV namespace placeholder; actual KV, OAuth client/callback, provider secrets, deployment and end-to-end authenticated behavior require separate setup and verification. The temporary Node demo tunnel is not proof of that Worker deployment. `build_roadmap` and `open_banyan` are still absent.
 
 ## Teammate integration points
 
@@ -72,14 +88,14 @@ The shell displays connection errors, rejects malformed/unsupported envelopes, a
 
 ## Verification boundaries
 
-The final automated run passed the build, typechecks, skill-map checks, 2 protocol tests, and 21 browser tests. Coverage includes stdio/HTTP tool contracts, strict inputs, resource metadata, all five demo views, refresh/retry behavior, overlapping-request handling, and disabled demo backend controls through the official AppBridge. The local preview is labeled **local test host (not ChatGPT)**.
+The final merged run passed the build, typechecks, skill-map checks, **10 server tests** and **24 browser tests**. Coverage includes stdio/HTTP contracts, cards/lineage/path behavior, resource metadata, all five demos, Refresh/retry, overlapping requests, telemetry during rendering, both local-response completion orders, and disabled demo backend controls through the official AppBridge. The Worker passed `wrangler deploy --dry-run` without deployment. The local preview is labeled **local test host (not ChatGPT)**.
 
-On 2026-12-10, direct inspection of ChatGPT Work web in Chrome confirmed the actual `oaiusercontent.com` side panel for the empty entrypoint and all five demos requested in natural language. Empty-panel Refresh, Cards Next, and a shell view switch also worked. After adding `open-research-view` to the existing private plugin, an explicit skill request in a fresh chat displayed Cards. The final demo-alias recheck confirmed the latest UI, disabled Save to path, working Next card, and Refresh preserving Cards and Connected. See [host verification](chatgpt-verification.md) for exact prompts, release differences, and observations. This proves sample-view integration; separate manual thread-menu launch, native desktop rendering, authentication and live research workflows remain unverified.
+On 2026-12-10, direct inspection of ChatGPT Work web in Chrome confirmed the actual `oaiusercontent.com` panel for the empty entrypoint, all five natural-language demo requests and explicit skill invocation. After the backend/UI merge, a fresh chat loaded the new six-card UI with diagrams; answer/send/save/quiz controls were disabled, answer reveal worked, and Refresh preserved Cards/Connected. A Chinese request also opened the updated ASCII trace with sample levels/focus/due markers. The Node process had provider keys and its local learner override unset. See [host verification](chatgpt-verification.md) for exact prompts and observations. Separate manual thread-menu launch, native desktop rendering, GitHub OAuth, provider calls and live research workflows remain unverified.
 
 Sources: [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), [OpenAI Extensions](https://developers.openai.com/plugins/build/extensions), [Plugin packaging](https://developers.openai.com/plugins/build/plugins).
 
 ## Current integration boundary
 
-The five research views are reachable with `open_demo_view`, but the real research tools (`trace_lineage`, `search_papers`, `get_micro_lesson`, `build_roadmap`, `save_to_path`, `get_study_path`, `open_banyan`) remain pending. The development host can also replay `?fixture=trace|cards|roadmap|path|tree` through the real iframe bridge; that path remains a local preview. Neither route mocks successful research actions. Empty-state Refresh remains connected to `get_workspace`.
+The five sample views are reachable with `open_demo_view`. Seven real research/profile handlers are implemented as listed above; `build_roadmap` and `open_banyan` remain pending. The development host can also replay `?fixture=trace|cards|roadmap|path|tree` through the real iframe bridge; that path remains a local preview. Neither route mocks successful research actions. Empty-state Refresh remains connected to `get_workspace`.
 
-The imported Socratic tutor is bundled with its MIT license alongside the Bruno lesson skill and `open-research-view`. The full tutoring workflow depends on the pending research tools. Main includes an OpenAlex import script and a 192-work test snapshot; the 5,000-work run and server integration are still pending. See [host verification](chatgpt-verification.md) for actual ChatGPT checks, including whether the skill was installed and invoked. Real search/lineage tools, persistence, permanent hosting and the complete tutoring workflow remain pending.
+The imported Socratic tutor is bundled with its MIT license alongside the Bruno lesson skill and `open-research-view`. Only the view-opening skill is installed in the verified private cloud plugin. Full tutoring requires the appropriate skills, configured providers/auth/storage, and end-to-end validation; its concept-roadmap branch also needs `build_roadmap`. The implemented `Papers` adapter uses the 192-work snapshot and OpenAlex; the 5,000-work import is not complete. See [host verification](chatgpt-verification.md) for actual checks. Permanent hosting, deployed persistence and the complete live tutoring workflow remain unverified.

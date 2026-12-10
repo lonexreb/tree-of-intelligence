@@ -13,7 +13,7 @@ const demoViews = ["trace", "cards", "roadmap", "path", "tree"] as const;
 const demoLabel = "Demo · sample data, not live research";
 async function verify(client: Client) {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(tool => tool.name).sort(), ["get_workspace", "open_demo_view", "open_research_panel"]);
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ["get_micro_lesson", "get_profile", "get_study_path", "get_workspace", "log_interaction", "open_demo_view", "open_research_panel", "save_to_path", "search_papers", "trace_lineage"]);
   const entry = tools.find(tool => tool.name === "open_research_panel")!;
   assert.deepEqual(entry._meta?.["openai/ui"], { entrypoints: [{ type: "thread" }] });
   assert.equal((entry._meta?.ui as {resourceUri:string}).resourceUri, PANEL_URI);

@@ -1,5 +1,16 @@
 # ChatGPT side-panel and skill verification
 
+The final bundle on `codex/mcp-demo-views`, incorporating main through `57feb78`, passed the merged checks and a fresh ChatGPT UI recheck on 2026-12-10. This log retains the initial five-view acceptance and separately records the latest merged Cards/ASCII acceptance. Main was not changed by this task. Demo acceptance does not establish provider, authentication, durable storage or production readiness.
+
+## Latest merged UI check — 2026-12-10
+
+After rebuilding the merged source, restarting the existing remote Node process, selecting **Refresh tools**, and starting a fresh ChatGPT Work chat:
+
+- **“Use open-research-view to show the cards demo.”** opened the updated six-card UI, with **Card 1 of 6** and diagrams. On Card 6, **Your answer**, **Send answer**, **Save to path**, and **Quiz me** were disabled; **Show answer** still worked. Refresh preserved **Cards** and **Connected**.
+- **“切换到知识树的 ASCII 动画 demo。”** opened the actual ASCII trace with sample learner levels, focus and due markers. The Demo banner and **Connected** were visible.
+
+These observations confirm the final merged UI hash loaded in the real ChatGPT side panel. The Node process was explicitly launched without `OPENAI_API_KEY`, `OPENALEX_API_KEY`, or `BANYAN_LOCAL_USER`, so the checked session was signed out and had no provider keys. No live backend, GitHub OAuth or provider workflow was validated by these demo requests.
+
 ## Empty-panel check — 2026-12-10
 
 The merged template (`main` at `4a1b7fb`, PR #10) connected to **ChatGPT Work web in Chrome** through a private custom MCP plugin. No runtime source changes were required.
@@ -38,7 +49,11 @@ Plugin Creator's source connector returned 404 for this custom MCP registration,
 
 ## Automated checks
 
-The final `npm test` run passed the build, web/server typechecks, skill-map checks, **2 MCP protocol tests**, and **21 browser tests**. The browser suite includes all five tool-backed demo views, selection-preserving Refresh and recovery, four overlapping-request cases, disabled backend controls in demo mode, and working card navigation/answer reveal. These checks supplement the native ChatGPT observations above; they do not test live research providers or persistence.
+The final merged `npm test` run passed the build, web/server typechecks, skill-map checks, **10 server tests**, and **24 browser tests**. Server checks cover the MCP protocols plus cards, lineage and path behavior. Browser coverage includes all five tool-backed demo views, Refresh/recovery, overlapping requests, telemetry during rendering, both local-response completion orders, disabled backend controls, and working card navigation/answer reveal. These checks supplement native ChatGPT observations; they do not validate live providers or deployed persistence.
+
+## Worker packaging check
+
+`wrangler deploy --dry-run` passed for the merged Worker. This checked its deployment bundle without deploying a Worker. Actual KV provisioning, secrets, GitHub OAuth configuration and deployed-host acceptance remain separate tasks.
 
 ## Reconnect or reproduce
 
@@ -46,7 +61,7 @@ The verification used the built server and official Homebrew `cloudflared` 2026.
 
 ```sh
 npm run build
-NODE_ENV=production PORT=3004 node plugin/tree-of-intelligence/dist/server.cjs --http
+env -u OPENAI_API_KEY -u OPENALEX_API_KEY -u BANYAN_LOCAL_USER NODE_ENV=production PORT=3004 node plugin/tree-of-intelligence/dist/server.cjs --http
 ```
 
 In another terminal:
@@ -82,12 +97,20 @@ After editing frontend code:
 3. Start a new chat and request a demo view. Inspect the actual panel for the changed UI; a successful tool response alone is insufficient.
 4. If it is still stale, compare the live tool's `_meta.ui.resourceUri` and the resource HTML with the current build before changing the endpoint or recreating the plugin.
 
-The final alias revision **passed native ChatGPT acceptance** in a fresh Work chat. The explicit request **“Use open-research-view to show the cards demo.”** displayed the latest Cards panel with **Save to path disabled**. **Next card** advanced **Why drop recurrence?** to **Soft lookup**. **Refresh** entered its busy state, returned to enabled, and preserved **Cards** and **Connected**. This final recheck confirms that ChatGPT loaded the revised demo UI rather than the previously cached canonical resource.
+The initial alias revision passed native ChatGPT acceptance with working Cards navigation and Refresh preserving Cards/Connected. After merging the updated backend and UI, the new HTML-hash alias also passed the [latest merged UI check](#latest-merged-ui-check--2026-12-10): the six-card layout, disabled demo controls, answer reveal and updated ASCII trace were observed directly. This confirms ChatGPT loaded the merged demo UI rather than the previously cached canonical resource.
+
+## Backend source and remaining deployment work
+
+Main through `57feb78` implements `search_papers`, `trace_lineage`, `get_micro_lesson`, `save_to_path`, `get_study_path`, `log_interaction`, and `get_profile`, with a `Papers` adapter using the committed snapshot and OpenAlex. `server/src/worker.ts` implements OAuth 2.1 with GitHub login and uses `OAUTH_KV` for OAuth, caches, paths and learner state. These are source implementations, not evidence that a configured Worker is deployed.
+
+The committed Worker config still needs a real KV namespace; provider keys, GitHub OAuth client/callback, secrets and deployment must be configured and verified separately. Node defaults to an in-memory store, and the temporary Node tunnel used here is not an OAuth-enabled Worker deployment. Live generation, authenticated saving, learner profiles and durable progress were not exercised by the demo acceptance. `build_roadmap` and `open_banyan` remain unimplemented. See the [backend handoff](developer-handoff.md#research-backend-source-and-deployment-boundary).
+
+`open_demo_view` stays fixed sample data. Its backend-dependent controls remain disabled even after the real handlers are added; no demo should silently execute a research lookup, save or learner event. Only Open Research View is installed in the private cloud plugin; the new tutor-source changes are not a cloud skill installation.
 
 ## Scope and remaining work
 
 The local stdio package is **v0.1.2**; the existing private cloud plugin with the added view-opening skill is **v1.1.0**. They have separate release histories. Nothing was published to the public plugin directory, and the temporary tunnel is not permanent hosting. Both the server and tunnel processes must remain running for this connection to work.
 
-Verified scope is the empty panel/Refresh, all five sample views through natural language, view-button switching, card navigation, and an explicit view-opening skill invocation in ChatGPT Work web. The latest resource-alias recheck also confirmed disabled Cards saving and Refresh preserving the selected Cards view. Live search, arbitrary-paper lineage or lessons, saves, personal learning progress, authentication, native desktop rendering, separate manual thread-entrypoint-menu launch, and the complete tutoring workflow remain pending or unverified. The paper-browser demo exposes the search interface but does not run a live search; backend-dependent demo controls are disabled. The teammate can implement real research tools within the existing shell and [MCP contract](mcp-contract.md).
+Verified scope includes the initial empty panel/Refresh, all five sample views through natural language, view-button switching, and explicit skill invocation. The final merged bundle additionally passed the fresh six-card/ASCII checks, disabled demo interactions, answer reveal and Refresh preserving Cards/Connected. Deployed live search/lineage/lessons, authenticated saves and personal progress, native desktop rendering, separate manual thread-entrypoint-menu launch, and the complete tutoring workflow remain unverified. Real handlers now exist in source; `build_roadmap` and `open_banyan` remain pending. The paper-browser demo exposes the search interface without executing live search. Continue using the existing shell and [MCP contract](mcp-contract.md).
 
 References: [Connect and test in ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt), [Cloudflare quick tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).

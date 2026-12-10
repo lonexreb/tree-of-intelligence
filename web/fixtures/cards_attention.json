@@ -16,39 +16,78 @@
    {
     "kind": "hook",
     "title": "Why drop recurrence?",
-    "body": "RNNs read one token at a time. Attention lets every token look at every other token in one step, so training parallelizes."
+    "body": "An RNN reads \"the cat sat down\" one word at a time. How could a model read all four words at once and still know which words matter to each other?"
    },
    {
     "kind": "intuition",
-    "title": "Soft lookup",
-    "body": "Each token asks a question (query), every token offers a label (key) and content (value). Matching labels decide how much content flows."
+    "title": "A soft lookup",
+    "body": "Each word asks a question, every word offers a label and some content. Words whose labels match the question pass more content back.",
+    "diagram": {
+     "type": "loop",
+     "a": "query",
+     "b": "keys",
+     "arrows": [
+      {
+       "label": "match score",
+       "dir": "a->b"
+      },
+      {
+       "label": "weighted values",
+       "dir": "b->a"
+      }
+     ]
+    },
+    "caption": "Top line: the question goes out. Bottom: blended content comes back."
    },
    {
     "kind": "definition",
     "title": "Scaled dot-product attention",
-    "body": "Weights are a softmax over query-key similarity, scaled to keep gradients healthy.",
+    "body": "Score every query against every key, softmax the scores, and average the values with those weights.",
+    "plain": "Look up which words match, then blend what they say.",
     "math": "Attention(Q,K,V) = softmax(QK\u1d40 / \u221ad_k) V"
    },
    {
-    "kind": "example",
-    "title": "Pronoun resolution",
-    "body": "In 'the animal didn't cross because it was tired', the head for 'it' puts most weight on 'animal'."
+    "kind": "derivation",
+    "title": "Why divide by \u221ad_k",
+    "body": "Follow one score as the dimension grows.",
+    "diagram": {
+     "type": "steps",
+     "lines": [
+      {
+       "expr": "q\u00b7k = \u03a3\u1d62 q\u1d62k\u1d62",
+       "why": "definition"
+      },
+      {
+       "expr": "Var(q\u1d62k\u1d62) = 1",
+       "why": "unit-variance entries"
+      },
+      {
+       "expr": "Var(q\u00b7k) = d_k",
+       "why": "sum of d_k terms"
+      },
+      {
+       "expr": "Var(q\u00b7k/\u221ad_k) = 1",
+       "why": "scale by 1/\u221ad_k"
+      }
+     ]
+    },
+    "caption": "Tap Next step to reveal each line."
+   },
+   {
+    "kind": "misconception",
+    "title": "Not learned weights",
+    "body": "A common misconception: attention weights are trained parameters. Actually they are recomputed from the input every time; only the projections W_Q, W_K, W_V are learned."
    },
    {
     "kind": "check",
-    "title": "Why divide by \u221ad_k?",
-    "body": "Large dot products push softmax into saturation. What happens to the gradients there?",
+    "title": "Check the scaling idea",
+    "body": "One question before moving on.",
     "question": {
      "n": 1,
-     "ask": "Large dot products push softmax into saturation. What happens to the gradients there?",
-     "answer": "They vanish: softmax saturates, so scaling keeps logits in a trainable range.",
+     "ask": "If d_k = 64, does dividing by 8 change which key gets the largest weight?",
+     "answer": "No. Dividing every score by the same positive number keeps their order; it only softens the softmax.",
      "type": "conceptual"
     }
-   },
-   {
-    "kind": "connect",
-    "title": "Where it leads",
-    "body": "Stack attention with feed-forward layers and you get the Transformer, the trunk of GPT, BERT and PPO-tuned chat models."
    }
   ],
   "model": "sample",

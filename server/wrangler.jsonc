@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tree-of-intelligence",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // One namespace: the OAuth library needs the binding name OAUTH_KV; our keys are prefixed (work:, path:, learner:).
+  // HUMAN: `npx wrangler kv namespace create OAUTH_KV`, then paste the id here.
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "REPLACE_WITH_KV_ID" }]
+  // Secrets (wrangler secret put): OPENALEX_API_KEY, OPENAI_API_KEY, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET.
+  // GitHub OAuth app: callback URL https://<worker host>/callback. Local dev: put fake/real values in server/.dev.vars (gitignored).
+  // Optional var PUBLIC_ORIGIN (canonical https origin; tokens are bound to <origin>/mcp). OPENAI_MODEL overrides gpt-6.2-sol.
+}

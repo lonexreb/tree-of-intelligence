@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { diagramLines, diagramAlt } from "./diagrams";
 import type { MicroLesson, Paper, PathItem, Roadmap, StudyPath } from "../../shared/types";
 
 // Tool caller injected by main.tsx (keeps the App instance in one place).
@@ -88,32 +89,69 @@ function QuizMe({ title, demo }: { title: string; demo?: boolean }) {
   return <button className="act" disabled={demo} onClick={() => sendMessage!(`Quiz me on ${title}`).catch(() => {})}>Quiz me</button>;
 }
 
-/* ---------- cards ---------- */
+/* ---------- cards: Bruno micro-lessons, reveal on tap ---------- */
+const lead = (t: string) => { const m = t.match(/^(Yes|No|-?\d[\d.,]*)\b(.*)$/s); return m ? <><b>{m[1]}</b>{m[2]}</> : t; };
+let mounts = 0;
+
 export function CardsView({ lesson, call, pathId, demo }: { lesson: MicroLesson; call: Call; pathId?: string; demo?: boolean }) {
   const [i, setI] = useState(0);
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState(false);   // check answer revealed
+  const [plain, setPlain] = useState(false);   // definition: plain English
+  const [steps, setSteps] = useState(1);       // steps diagram: lines revealed
+  const [attempt, setAttempt] = useState("");
+  const [sent, setSent] = useState(false);
   const [saved, setSaved] = useState(false);
-  const n = lesson.cards.length;
-  const go = (d: number) => { setI((v) => Math.max(0, Math.min(n - 1, v + d))); setShown(false); };
-  const c = lesson.cards[i];
+  const mount = useRef(++mounts);
+  const n = lesson.cards.length, c = lesson.cards[i];
+  // Samples must never update learner profiles; anonymous live users may get an auth error.
+  const log = (event: "card_open" | "reveal_early" | "check_answer", extra: object = {}) => {
+    if (demo) return;
+    void call("log_interaction", { attemptId: `${mount.current}:${lesson.paper.id}:${i}:${event}`, paperId: lesson.paper.id, event, ...extra }).catch(() => {});
+  };
+  useEffect(() => { log("card_open"); setShown(false); setPlain(false); setSteps(1); setAttempt(""); setSent(false); }, [i]);
+  const go = (d: number) => setI((v) => Math.max(0, Math.min(n - 1, v + d)));
+  const seed = window.openai?.widgetState?.[demo ? "lastDemoSeedTitle" : "lastSeedTitle"] as string | undefined;
+  const where = seed && seed !== lesson.paper.title ? `root of "${seed}"` : `"${lesson.paper.title}"`;
+  const d = c.diagram;
+  const lines = d ? diagramLines(d) : [];
+
   return (
-    <div className="grid" tabIndex={0} onKeyDown={(e) => { if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); }}>
-      <div className="head"><b>{lesson.paper.title}</b> <span>{lesson.paper.year}</span></div>
+    <div className="grid" tabIndex={0} onKeyDown={(e) => { if (e.target instanceof HTMLTextAreaElement) return; if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); }}>
+      <div className="head">Card {i + 1} of {n} · {where}</div>
       <div className="card" aria-live="polite">
         <span className="badge">{c.kind}</span>
         <h3>{c.title}</h3>
         <p>{c.body}</p>
+        {c.plain && (plain ? <p className="plain">{c.plain}</p> : <button className="act" onClick={() => setPlain(true)}>In plain English</button>)}
         {c.math && <pre className="math">{c.math}</pre>}
-        {c.question && <p><b>Question {c.question.n}.</b> {c.question.ask}</p>}
-        {c.question && (shown ? <p className="ans">{c.question.answer}</p> : <button className="act" onClick={() => setShown(true)}>Answer</button>)}
+        {d && <pre className="diagram" aria-label={diagramAlt(d)} role="img">{(d.type === "steps" ? lines.slice(0, steps) : lines).join("\n")}</pre>}
+        {d?.type === "steps" && steps < lines.length && <button className="act" onClick={() => setSteps(steps + 1)}>Next step</button>}
+        {c.caption && <p className="caption">{c.caption}</p>}
+        {c.question && <>
+          <p><b>Question {c.question.n}.</b> {c.question.ask}</p>
+          {sendMessage && !sent && !shown && <>
+            <label className="sr-only" htmlFor="attempt">Your answer</label>
+            <textarea id="attempt" rows={2} disabled={demo} value={attempt} onChange={(e) => setAttempt(e.target.value)} placeholder="Your answer first" />
+            <button className="act" disabled={demo || !attempt.trim()} onClick={() => {
+              sendMessage!(`My answer to Question ${c.question!.n} ("${c.question!.ask}"): ${attempt.trim()}`).catch(() => {});
+              log("check_answer"); setSent(true);
+            }}>Send answer</button>
+          </>}
+          {sent && !shown && <p className="caption">Sent. The tutor will check it.</p>}
+          {shown ? <p className="ans">{lead(c.question.answer)}</p>
+            : <button className="act" onClick={() => { if (!sent) log("reveal_early"); setShown(true); }}>Show answer</button>}
+        </>}
       </div>
       <div className="nav">
         <button onClick={() => go(-1)} disabled={i === 0} aria-label="Previous card">←</button>
-        {lesson.cards.map((_, k) => <button key={k} className={k === i ? "dot on" : "dot"} onClick={() => { setI(k); setShown(false); }} aria-label={`Card ${k + 1}`}>•</button>)}
+        {lesson.cards.map((_, k) => <button key={k} className={k === i ? "dot on" : "dot"} onClick={() => setI(k)} aria-label={`Card ${k + 1}`}>•</button>)}
         <button onClick={() => go(1)} disabled={i === n - 1} aria-label="Next card">→</button>
-        <button className="act" disabled={demo || saved} onClick={() => saveToPath(call, lesson.paper.id, pathId).then(() => setSaved(true), () => {})}>{saved ? "Saved" : "Save to path"}</button>
+        {i === n - 1 && <>
+          <button className="act" disabled={demo || saved} onClick={() => saveToPath(call, lesson.paper.id, pathId).then(() => setSaved(true), () => {})}>{saved ? "Saved" : "Save to path"}</button>
+          {sendMessage && <button className="act" disabled={demo} onClick={() => sendMessage!(`Quiz me on ${lesson.paper.title}`).catch(() => {})}>Quiz me</button>}
+        </>}
       </div>
-      <ol className="sr-only">{lesson.cards.map((c, k) => <li key={k}>{c.kind}: {c.title}. {c.body} {c.math ?? ""}</li>)}</ol>
+      <ol className="sr-only">{lesson.cards.map((c, k) => <li key={k}>{c.kind}: {c.title}. {c.body} {c.plain ?? ""} {c.math ?? ""} {c.diagram ? diagramAlt(c.diagram) : ""} {c.caption ?? ""} {c.question ? `Question ${c.question.n}: ${c.question.ask}` : ""}</li>)}</ol>
     </div>
   );
 }

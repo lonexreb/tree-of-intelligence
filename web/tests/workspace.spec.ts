@@ -1,4 +1,5 @@
 import { test, expect, type FrameLocator, type Route } from "@playwright/test";
+import traceSample from "../fixtures/trace_attention.json" with { type: "json" };
 for (const width of [360, 900]) {
   test(`MCP panel connects and refreshes at ${width}px`, async ({page}) => {
     await page.setViewportSize({width,height:800});
@@ -101,7 +102,7 @@ for (const {view,button} of demoCases) {
     expect(calls).toEqual([{view}]);
     if (view === "cards") {
       await panel.getByRole("button",{name:"Next card"}).click();
-      await expect(panel.getByRole("heading",{name:"Soft lookup",exact:true})).toBeVisible();
+      await expect(panel.getByRole("heading",{name:"A soft lookup",exact:true})).toBeVisible();
       await expect(panel.getByRole("button",{name:"Previous card"})).toBeEnabled();
     }
 
@@ -165,15 +166,24 @@ test("demo backend controls are disabled while card navigation and reveal remain
   const views = panel.getByRole("navigation",{name:"Demo views"});
   await views.getByRole("button",{name:"Cards",exact:true}).click();
   await expectDemoView(panel,"cards");
-  await expect(panel.getByRole("button",{name:"Save to path",exact:true})).toBeDisabled();
+  await expect(panel.getByRole("button",{name:"Save to path",exact:true})).toHaveCount(0);
   await expect(panel.getByRole("button",{name:"Next card"})).toBeEnabled();
   await panel.getByRole("button",{name:"Next card"}).click();
-  await expect(panel.getByRole("heading",{name:"Soft lookup",exact:true})).toBeVisible();
+  await expect(panel.getByRole("heading",{name:"A soft lookup",exact:true})).toBeVisible();
   await expect(panel.getByRole("button",{name:"Previous card"})).toBeEnabled();
-  await panel.getByRole("button",{name:"Card 5",exact:true}).click();
-  await expect(panel.getByRole("button",{name:"Answer",exact:true})).toBeEnabled();
-  await panel.getByRole("button",{name:"Answer",exact:true}).click();
-  await expect(panel.getByText("They vanish: softmax saturates, so scaling keeps logits in a trainable range.",{exact:true})).toBeVisible();
+  await panel.getByRole("button",{name:"Card 3",exact:true}).click();
+  await panel.getByRole("button",{name:"In plain English",exact:true}).click();
+  await expect(panel.locator(".card .plain")).toHaveText("Look up which words match, then blend what they say.");
+  await panel.getByRole("button",{name:"Card 4",exact:true}).click();
+  const diagram = panel.locator(".card .diagram");
+  const firstStep = await diagram.innerText();
+  await panel.getByRole("button",{name:"Next step",exact:true}).click();
+  await expect(diagram).not.toHaveText(firstStep);
+  await panel.getByRole("button",{name:"Card 6",exact:true}).click();
+  await expect(panel.getByRole("button",{name:"Save to path",exact:true})).toBeDisabled();
+  await expect(panel.getByRole("button",{name:"Show answer",exact:true})).toBeEnabled();
+  await panel.getByRole("button",{name:"Show answer",exact:true}).click();
+  await expect(panel.locator(".card .ans")).toHaveText("No. Dividing every score by the same positive number keeps their order; it only softens the softmax.");
   await expect(panel.getByRole("button",{name:"Saved",exact:true})).toHaveCount(0);
 
   await views.getByRole("button",{name:"Roadmap",exact:true}).click();
@@ -251,5 +261,79 @@ for (const scenario of [
     await expectDemoView(panel,"tree");
     await expect(panel.getByRole("alert")).toHaveCount(0);
     expect(errors).toEqual([]);
+  });
+}
+
+test("card telemetry does not cancel a pending live workspace refresh", async ({page}) => {
+  let telemetry = 0;
+  let capture: (route: Route) => void = () => {};
+  const pending = new Promise<Route>(resolve => { capture = resolve; });
+  await page.route("**/mcp", route => {
+    const request = route.request();
+    const message = request.method() === "POST" ? request.postDataJSON() : undefined;
+    if (message?.method === "tools/call" && message.params?.name === "log_interaction") {
+      telemetry += 1;
+      // Exercise a successful data-only result without storing learner signals.
+      return route.fulfill({json:{jsonrpc:"2.0",id:message.id,
+        result:{content:[{type:"text",text:"ok"}],structuredContent:{ok:true}}}});
+    }
+    if (message?.method === "tools/call" && message.params?.name === "get_workspace") capture(route);
+    else return route.continue();
+  });
+  await page.goto("/?fixture=cards");
+  const panel = page.frameLocator("iframe");
+  await expect(panel.getByRole("status")).toHaveText("Connected");
+  await expect.poll(() => telemetry).toBe(1);
+
+  await panel.getByRole("button",{name:"Refresh workspace"}).click();
+  const refresh = await pending;
+  const response = await refresh.fetch();
+  await panel.getByRole("button",{name:"Next card"}).click();
+  await expect(panel.getByRole("heading",{name:"A soft lookup",exact:true})).toBeVisible();
+  await expect.poll(() => telemetry).toBe(2);
+
+  await refresh.fulfill({response});
+  await expect(panel.getByRole("heading",{name:"Your workspace starts here"})).toBeVisible();
+  await expect(panel.getByRole("button",{name:"Refresh workspace"})).toBeEnabled();
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+});
+
+for (const order of ["older-first","newer-first"] as const) {
+  test(`the newer local render wins when responses arrive ${order}`, async ({page}) => {
+    let captureRefresh: (route: Route) => void = () => {};
+    let captureTrace: (route: Route) => void = () => {};
+    const pendingRefresh = new Promise<Route>(resolve => { captureRefresh = resolve; });
+    const pendingTrace = new Promise<Route>(resolve => { captureTrace = resolve; });
+    await page.route("**/mcp", route => {
+      const request = route.request();
+      const message = request.method() === "POST" ? request.postDataJSON() : undefined;
+      if (message?.method === "tools/call" && message.params?.name === "get_workspace") captureRefresh(route);
+      else if (message?.method === "tools/call" && message.params?.name === "trace_lineage") captureTrace(route);
+      else return route.continue();
+    });
+    await page.goto("/?fixture=roadmap");
+    const panel = page.frameLocator("iframe");
+    await expect(panel.getByRole("status")).toHaveText("Connected");
+    await panel.getByRole("button",{name:"Refresh workspace"}).click();
+    const refresh = await pendingRefresh;
+    const response = await refresh.fetch();
+    await panel.getByRole("button",{name:"Trace",exact:true}).first().click();
+    const trace = await pendingTrace;
+    const finishTrace = () => trace.fulfill({json:{jsonrpc:"2.0",id:trace.request().postDataJSON().id,
+      result:{content:[{type:"text",text:"Test lineage fixture"}],structuredContent:traceSample}}});
+
+    if (order === "older-first") {
+      await refresh.fulfill({response});
+      await expect(panel.getByRole("heading",{name:"Your workspace starts here"})).toBeVisible();
+      await finishTrace();
+    } else {
+      await finishTrace();
+      await expect(panel.getByRole("img",{name:/Lineage of/})).toBeVisible();
+      await refresh.fulfill({response});
+    }
+    await expect(panel.getByRole("button",{name:"Refresh workspace"})).toBeEnabled();
+    await expect(panel.getByRole("img",{name:/Lineage of/})).toBeVisible();
+    await expect(panel.getByRole("heading",{name:"Your workspace starts here"})).toHaveCount(0);
+    await expect(panel.getByRole("alert")).toHaveCount(0);
   });
 }

@@ -334,6 +334,15 @@ export class BanyanAscii {
       let w = ctx.measureText(String(n.year)).width;
       if (full) { const tt = n.title.length > 58 ? n.title.slice(0, 57) + "…" : n.title; ctx.fillStyle = PAL.title; ctx.fillText(tt, lx + w + cw * 1.5, ly); w += cw * 1.5 + ctx.measureText(tt).width; }
       ctx.fillStyle = PAL.trace; ctx.fillText("—", X(n.x) + cw * 2, ly);
+      // Learner progress (signed in): 5-cell meter, amber brightening with level, green once mastered; ⟳ = review due.
+      const L = m.levels, lv = L?.byId?.[n.id];
+      if (lv !== undefined) {
+        const mx = lx + w + cw, done = lv >= (L.target ?? 4);
+        if (L.focus === n.id) this._halo(mx + cw * 2.5, ly - chh * 0.3, 14, 0.6);
+        ctx.fillStyle = done ? PAL.leaf[4] : PAL.glow; ctx.globalAlpha = a * (done ? 1 : 0.45 + 0.11 * lv);
+        ctx.fillText("█".repeat(lv) + "░".repeat(5 - lv) + (L.due?.includes(n.id) ? " ⟳" : ""), mx, ly);
+        ctx.globalAlpha = a; w += cw * 8;
+      }
       this.hits.push({ node: n, x: X(n.x) - cw, y: ly - chh, w: w + cw * 6, h: chh * 1.3 });
       ctx.globalAlpha = 1;
     };
@@ -389,7 +398,7 @@ export class BanyanAscii {
 }
 
 /* ---------- adapter: shared/types.ts Lineage → renderer model ---------- */
-export function toTraceModel(lineage, query) {
+export function toTraceModel(lineage, query, levels) {
   const byId = new Map(lineage.nodes.map((p) => [p.id, p]));
   const pick = (p) => ({ id: p.id, year: p.year, title: p.title, paper: p });
   const seed = byId.get(lineage.seed);
@@ -397,5 +406,5 @@ export function toTraceModel(lineage, query) {
   const top3 = lineage.edges.filter((e) => e.from === lineage.seed).sort((a, b) => b.weight - a.weight).slice(0, 3)
     .map((e) => ({ ...pick(byId.get(e.to)), weight: e.weight }));
   const forward = (lineage.forward || []).map(pick).sort((a, b) => a.year - b.year);
-  return { query: query || seed.title, seed: { ...pick(seed), meta: seed.arxivId ? `arXiv ${seed.arxivId}` : "" }, back, forward, top3, stoppedBecause: lineage.stoppedBecause };
+  return { query: query || seed.title, seed: { ...pick(seed), meta: seed.arxivId ? `arXiv ${seed.arxivId}` : "" }, back, forward, top3, stoppedBecause: lineage.stoppedBecause, levels };
 }
