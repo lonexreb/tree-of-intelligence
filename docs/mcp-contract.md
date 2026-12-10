@@ -1,6 +1,6 @@
 # MCP template contract v1
 
-This contract covers the empty host-connected shell only. Tommy owns plugin packaging, the MCP entrypoint, the host bridge and the empty container. The teammate owns the ASCII engine, all five research views, ingestion (including 5,000 articles), and research backend features. Main now contributes the research domain types and UI. Its explicitly labeled fixtures are available only in the development host; the production server does not fabricate research results.
+This contract covers the implemented host shell and its integration with the teammate's research views. Start with [Developer handoff](developer-handoff.md) for branch, setup and ChatGPT connection steps. Tommy owns plugin packaging, the MCP entrypoint, the host bridge and the empty container. The teammate owns the ASCII engine, all five research views, ingestion (including 5,000 articles), and research backend features. Main now contributes the research domain types and UI. Its explicitly labeled fixtures are available only in the development host; the production server does not fabricate research results.
 
 ## Stable host interface
 
@@ -35,7 +35,7 @@ Both tools are read-only and accept no extra properties. The current server has 
 ## Teammate integration points
 
 1. Continue building your views in `web/src/ResearchContent.tsx` / `web/src/views.tsx`. `Content.tsx` routes the empty and research states. The teammate's `BanyanAscii` is used for trace results.
-2. Implement `server/src/workspace.ts` to return your initial state. Register your additional tools in `server/src/app.ts`.
+2. Register additional tools in `server/src/app.ts`. Keep the initial workspace empty while implementing them, or change `server/src/workspace.ts` from `Promise<WorkspacePayload>` to `Promise<PanelPayload>` when returning a supported research state; update the empty-state text and protocol expectations at the same time.
 3. Use `await bridge.app.callServerTool({ name: "your_registered_tool", arguments: { /* your schema */ } })` from the UI. For render tools, prefer `bridge.call(name, arguments)`: it routes valid `view` results through the same shell and returns structured data. Data-only tools return their data without changing the view. Raw `app.callServerTool` results do not automatically reroute.
 4. Keep credentials and ingestion on the server. The built app is one self-contained HTML resource with no external fetches, fonts or scripts. The development host alone connects to HTTP.
 5. Run `npm run build`, then `npm test`. Restart/reinstall the local plugin after rebuilding so its cached server and HTML are refreshed.

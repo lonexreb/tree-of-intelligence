@@ -2,6 +2,8 @@
 
 A ChatGPT/Codex plugin with a real MCP server, a conversation-panel entrypoint, and the teammate's research views. The default workspace is empty until backend tools supply research data.
 
+**For coding assistants and teammates:** start with [Developer handoff](docs/developer-handoff.md) and [AGENTS.md](AGENTS.md). Until PR #10 is merged, use `tommy-frontend` to get the integrated plugin.
+
 ## Start developing
 
 Requires Node 24+ and npm.
@@ -37,7 +39,7 @@ The same server also exposes Streamable HTTP:
 NODE_ENV=production PORT=3001 node plugin/tree-of-intelligence/dist/server.cjs --http
 ```
 
-Publish or tunnel `/mcp` through an HTTPS endpoint you control, then use **Plugins → + → Add custom MCP server** in ChatGPT and enter that endpoint. Localhost and local stdio packages are not accessible from ChatGPT web. For a shared remote package, replace the stdio entry in `mcp.json` with `type: "streamable-http"` and the actual verified HTTPS `url`; keep the compatibility manifest synchronized. No URL or registered app ID has been fabricated here.
+Use a public HTTPS `/mcp` endpoint, or configure Secure MCP Tunnel for the local stdio/HTTP server. In **Plugins → + → Add custom MCP server**, select the corresponding endpoint or Tunnel connection. Localhost and local stdio packages are not accessible from ChatGPT web. For a shared remote package, replace the stdio entry in `mcp.json` with `type: "streamable-http"` and the actual verified HTTPS `url`; keep the compatibility manifest synchronized. No URL or registered app ID has been fabricated here.
 
 The listener defaults to `127.0.0.1`; set `HOST` only when required by your hosting environment. This starter is empty and read-only, without authentication. Add authorization before connecting private research or write tools. Development preview is disabled when `NODE_ENV=production`.
 
@@ -68,4 +70,4 @@ Existing project constraints remain: preserve prior-work provenance; do not impo
 
 Main adds the ASCII trace prototype/renderer, five view routes, research types, four fixtures, skill-map checks, and the MIT-licensed Jane Street Socratic tutor with its separate Banyan adaptation. `plugin/skills/` is the source; the build copies the skill and license into the installable package. `PRIOR_WORK.md` records its provenance.
 
-`AGENTS.md` and `CLAUDE_CODE_CHANGES.md` describe the broader product roadmap. Main also adds `data/scripts/build_snapshot.ts` and a test snapshot with **192 unique works** (from the top-200 run after deduplication). The script targets up to 5,000 works; this merge does not run another import or claim that 5,000 have been imported. The snapshot is not wired into research tools yet; only `open_research_panel` / `get_workspace` are registered. Backend, deployment and submission tasks remain pending. The skill's research-tool instructions require those backend tools to be implemented before the complete tutoring flow can run.
+`AGENTS.md` records current coding instructions; `docs/product-reference.md` and `CLAUDE_CODE_CHANGES.md` preserve the earlier product roadmap. Main also adds `data/scripts/build_snapshot.ts` and a test snapshot with **192 unique works** (from the top-200 run after deduplication). The script targets up to 5,000 works; this merge does not run another import or claim that 5,000 have been imported. The snapshot is not wired into research tools yet; only `open_research_panel` / `get_workspace` are registered. Backend, deployment and submission tasks remain pending. The skill's research-tool instructions require those backend tools to be implemented before the complete tutoring flow can run.
