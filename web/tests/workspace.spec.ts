@@ -28,3 +28,34 @@ test("failed refresh is recoverable and keeps content",async({page})=>{
   await panel.getByRole("button",{name:"Refresh workspace"}).click();
   await expect(panel.getByRole("alert")).toHaveCount(0);
 });
+
+for (const fixture of ["trace", "cards", "roadmap", "path", "tree"]) {
+  test(`main's ${fixture} view renders through the MCP host bridge`, async ({page}) => {
+    const errors: string[]=[]; page.on("pageerror",error=>errors.push(error.message));
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await page.goto(`/?fixture=${fixture}`);
+    await expect(page.locator("#host-status")).toContainText(`Sample fixture: ${fixture}`);
+    const panel=page.frameLocator("iframe");
+    await expect(panel.locator(".research-content")).toBeVisible();
+    await expect(panel.getByRole("alert")).toHaveCount(0);
+    if(fixture==="trace") await expect(panel.getByRole("img",{name:/Lineage of/})).toBeVisible();
+    if(fixture==="cards") {
+      await expect(panel.getByRole("button",{name:"Next card"})).toBeEnabled();
+      await panel.getByRole("button",{name:"Next card"}).click();
+      await expect(panel.getByRole("button",{name:"Previous card"})).toBeEnabled();
+    }
+    if(fixture==="tree") await expect(panel.getByRole("textbox",{name:"Search papers"})).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+test("ASCII trace animation runs without replacing the teammate renderer", async ({page}) => {
+  const errors: string[]=[];page.on("pageerror",error=>errors.push(error.message));
+  await page.setViewportSize({width:1200,height:900});
+  await page.goto("/?fixture=trace");
+  const canvas=page.frameLocator("iframe").locator("canvas");
+  await expect(canvas).toBeVisible();
+  const before=await canvas.evaluate((node:HTMLCanvasElement)=>node.toDataURL());
+  await expect.poll(()=>canvas.evaluate((node:HTMLCanvasElement)=>node.toDataURL())).not.toBe(before);
+  await page.screenshot({path:"test-results/merged-ascii-preview.png"});
+  expect(errors).toEqual([]);
+});

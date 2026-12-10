@@ -1,14 +1,16 @@
 import { App, applyDocumentTheme, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
 import { OpenAIExtensions } from "@openai/mcp-extensions/app";
-import { isWorkspacePayload, type WorkspacePayload } from "../../shared/types.ts";
+import type { PanelPayload } from "../../shared/types.ts";
+import { parsePanelPayload } from "./payload";
 
-export function createBridge(onPayload: (payload: WorkspacePayload) => void, onStatus: (status: string) => void) {
+export function createBridge(onPayload: (payload: PanelPayload) => void, onStatus: (status: string) => void) {
   const app = new App({ name: "Tree of Intelligence", version: "0.1.0" }, { availableDisplayModes: ["fullscreen"] });
   const extensions = new OpenAIExtensions(app);
+  let query: string | undefined;
+  app.ontoolinput = input => { query = typeof input.arguments?.paper === "string" ? input.arguments.paper : undefined; };
   const receive = (result: { isError?: boolean; structuredContent?: unknown }) => {
     if (result.isError) throw new Error("Workspace request failed. Try again.");
-    if (!isWorkspacePayload(result.structuredContent)) throw new Error("Unsupported workspace payload.");
-    onPayload(result.structuredContent);
+    onPayload(parsePanelPayload(result.structuredContent));
   };
   const styles = () => {
     const context = app.getHostContext();
@@ -22,6 +24,17 @@ export function createBridge(onPayload: (payload: WorkspacePayload) => void, onS
   app.addEventListener("hostcontextchanged", styles);
   return {
     app, extensions,
+    get query() { return query; },
+    async call(name: string, args: Record<string, unknown>) {
+      const result = await app.callServerTool({ name, arguments: args }, { timeout: 10000 });
+      if (result.isError) throw new Error(result.content?.filter(c => c.type === "text").map(c => c.text).join(" ") || "Tool failed");
+      const data = result.structuredContent;
+      if (data && "view" in data) {
+        query = typeof args.paper === "string" ? args.paper : undefined;
+        receive(result);
+      }
+      return data;
+    },
     async connect() {
       if (window.parent === window) throw new Error("Open this workspace from an MCP host.");
       await app.connect();

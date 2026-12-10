@@ -1,10 +1,12 @@
-import type { WorkspacePayload } from "../../shared/types.ts";
+import { ResearchContent } from "./ResearchContent";
+import type { PanelPayload } from "../../shared/types.ts";
 import type { WorkspaceBridge } from "./bridge";
 
-/** Teammate's UI entrypoint. Replace this component with your views.
+/** Teammate's UI entrypoint. Research views from main are routed through ResearchContent.
  * payload.data is intentionally empty; bridge.app.callServerTool talks to MCP.
  */
-export function Content(_props: { payload: WorkspacePayload; bridge: WorkspaceBridge }) {
+export function Content({ payload, bridge }: { payload: PanelPayload; bridge: WorkspaceBridge }) {
+  if (payload.view !== "empty") return <ResearchContent payload={payload} bridge={bridge} />;
   return <section className="content-slot" aria-label="Research workspace">
     <div className="empty-state">
       <span className="seed" aria-hidden="true">＋</span>

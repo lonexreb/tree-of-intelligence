@@ -1,6 +1,6 @@
 # MCP template contract v1
 
-This contract covers the empty host-connected shell only. Tommy owns plugin packaging, the MCP entrypoint, the host bridge and the empty container. The teammate owns the ASCII engine, all five research views, ingestion (including 5,000 articles), and research backend features. There are no research mocks or domain schemas in this template.
+This contract covers the empty host-connected shell only. Tommy owns plugin packaging, the MCP entrypoint, the host bridge and the empty container. The teammate owns the ASCII engine, all five research views, ingestion (including 5,000 articles), and research backend features. Main now contributes the research domain types and UI. Its explicitly labeled fixtures are available only in the development host; the production server does not fabricate research results.
 
 ## Stable host interface
 
@@ -30,17 +30,17 @@ Both tools are read-only and accept no extra properties. The current server has 
 }
 ```
 
-`shared/types.ts` defines and validates this envelope. `view` and `data` deliberately leave domain decisions to the teammate. Keep `schemaVersion` stable until a breaking envelope change. Once real content exists, update the text summary in `server/src/app.ts` too.
+`shared/types.ts` defines and validates this envelope. `WorkspacePayload.view` is `empty`. The teammate's unchanged `WidgetPayload` union defines `trace`, `cards`, `roadmap`, `path` and `tree`; `PanelPayload` combines both forms. Research results retain their original top-level fields (`lineage`, `lesson`, `roadmap`, `path`), without wrapping them in the empty workspace's `data` field. The frontend validates these shapes and routes them to the teammate's components. Keep `schemaVersion` stable until a breaking envelope change. Once real content exists, update the text summary in `server/src/app.ts` too.
 
 ## Teammate integration points
 
-1. Replace `web/src/Content.tsx` with your view router. It receives `payload` and `bridge`. The existing `web/src/ascii/` is preserved and not rendered by the starter.
+1. Continue building your views in `web/src/ResearchContent.tsx` / `web/src/views.tsx`. `Content.tsx` routes the empty and research states. The teammate's `BanyanAscii` is used for trace results.
 2. Implement `server/src/workspace.ts` to return your initial state. Register your additional tools in `server/src/app.ts`.
-3. Use `await bridge.app.callServerTool({ name: "your_registered_tool", arguments: { /* your schema */ } })` from the UI. Interpret that tool's result in your component; direct calls return their result and do not automatically reroute the shell.
+3. Use `await bridge.app.callServerTool({ name: "your_registered_tool", arguments: { /* your schema */ } })` from the UI. For render tools, prefer `bridge.call(name, arguments)`: it routes valid `view` results through the same shell and returns structured data. Data-only tools return their data without changing the view. Raw `app.callServerTool` results do not automatically reroute.
 4. Keep credentials and ingestion on the server. The built app is one self-contained HTML resource with no external fetches, fonts or scripts. The development host alone connects to HTTP.
 5. Run `npm run build`, then `npm test`. Restart/reinstall the local plugin after rebuilding so its cached server and HTML are refreshed.
 
-Do not duplicate the ASCII renderer, views, ingestion or backend domain model in the plugin lane. New read/write research tools, authentication, storage and data sizes are decisions for the teammate's work, not implied by this empty envelope.
+The renderer and views from main are reused; do not duplicate them in the plugin lane. New read/write research tools, authentication, storage and data sizes are decisions for the teammate's work, not implied by this empty envelope.
 
 ## Failure behavior
 
@@ -51,3 +51,9 @@ The shell displays connection errors, rejects malformed/unsupported envelopes, a
 Automated checks exercise the built server over stdio and HTTP, strict input validation, the resource metadata, and a sandboxed browser iframe connected through the official AppBridge. The local preview is labeled **local test host (not ChatGPT)**. Native ChatGPT layout, plugin discovery in a new conversation, authentication and remote deployment require separate host acceptance.
 
 Sources: [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), [OpenAI Extensions](https://developers.openai.com/plugins/build/extensions), [Plugin packaging](https://developers.openai.com/plugins/build/plugins).
+
+## Current integration boundary
+
+The five research views are present, but their tools (`trace_lineage`, `search_papers`, `get_micro_lesson`, `build_roadmap`, `save_to_path`, `get_study_path`, `open_banyan`) are not implemented by this merge. The development host can replay `?fixture=trace|cards|roadmap|path|tree` through the real iframe bridge; the banner labels those results as samples. It does not mock successful research actions. Empty-state Refresh remains connected to `get_workspace`.
+
+The imported Socratic tutor is bundled with its MIT license. Its full workflow depends on the pending research tools. Native ChatGPT rendering, real search/lineage, persistence, ingestion and remote deployment remain unverified/unimplemented as appropriate.

@@ -1,0 +1,148 @@
+{
+ "_note": "hand-picked sample for the promo, not OpenAlex data",
+ "view": "trace",
+ "lineage": {
+  "seed": "s",
+  "nodes": [
+   {
+    "id": "s",
+    "title": "Attention Is All You Need",
+    "year": 2017,
+    "citedBy": 0,
+    "url": "https://arxiv.org/abs/1706.03762",
+    "arxivId": "1706.03762",
+    "inSnapshot": false
+   },
+   {
+    "id": "r1",
+    "title": "Deep Residual Learning",
+    "year": 2015,
+    "citedBy": 0,
+    "url": "https://openalex.org/",
+    "inSnapshot": false
+   },
+   {
+    "id": "r2",
+    "title": "Adam",
+    "year": 2014,
+    "citedBy": 0,
+    "url": "https://openalex.org/",
+    "inSnapshot": false
+   },
+   {
+    "id": "b1",
+    "title": "Long Short-Term Memory",
+    "year": 1997,
+    "citedBy": 0,
+    "url": "https://openalex.org/",
+    "inSnapshot": false
+   },
+   {
+    "id": "b2",
+    "title": "Learning representations by back-propagating errors",
+    "year": 1986,
+    "citedBy": 0,
+    "url": "https://openalex.org/",
+    "inSnapshot": false
+   },
+   {
+    "id": "b3",
+    "title": "The Perceptron",
+    "year": 1958,
+    "citedBy": 0,
+    "url": "https://openalex.org/",
+    "inSnapshot": false
+   },
+   {
+    "id": "b4",
+    "title": "Laplace · Théorie analytique des probabilités",
+    "year": 1812,
+    "citedBy": 0,
+    "url": "https://openalex.org/",
+    "inSnapshot": false
+   },
+   {
+    "id": "b5",
+    "title": "Bayes · An Essay towards solving a Problem in the Doctrine of Chances",
+    "year": 1763,
+    "citedBy": 0,
+    "url": "https://openalex.org/",
+    "inSnapshot": false
+   }
+  ],
+  "edges": [
+   {
+    "from": "s",
+    "to": "r1",
+    "weight": 0.6
+   },
+   {
+    "from": "s",
+    "to": "r2",
+    "weight": 0.33
+   },
+   {
+    "from": "s",
+    "to": "b1",
+    "weight": 0.07
+   },
+   {
+    "from": "b1",
+    "to": "b2",
+    "weight": 1
+   },
+   {
+    "from": "b2",
+    "to": "b3",
+    "weight": 1
+   },
+   {
+    "from": "b3",
+    "to": "b4",
+    "weight": 1
+   },
+   {
+    "from": "b4",
+    "to": "b5",
+    "weight": 1
+   }
+  ],
+  "mainLine": [
+   "s",
+   "b1",
+   "b2",
+   "b3",
+   "b4",
+   "b5"
+  ],
+  "oldestYear": 1763,
+  "stoppedBecause": "no-references",
+  "generatedAt": "2026-12-10T00:00:00Z",
+  "forward": [
+   {
+    "id": "f1",
+    "title": "BERT",
+    "year": 2018,
+    "citedBy": 0,
+    "url": "https://openalex.org/",
+    "inSnapshot": false
+   },
+   {
+    "id": "f2",
+    "title": "Language Models are Few-Shot Learners",
+    "year": 2020,
+    "citedBy": 0,
+    "url": "https://openalex.org/",
+    "inSnapshot": false
+   },
+   {
+    "id": "f3",
+    "title": "Chain-of-Thought Prompting",
+    "year": 2022,
+    "citedBy": 0,
+    "url": "https://openalex.org/",
+    "inSnapshot": false
+   }
+  ]
+ }
+}

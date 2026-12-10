@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node src/ascii/tree.test.ts",
+    "test": "npm run check",
     "typecheck": "tsc --noEmit",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "check": "esbuild src/views.check.ts --bundle --platform=node --format=esm --jsx=automatic --log-level=error | node --input-type=module"
   },
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "^1.7.5",

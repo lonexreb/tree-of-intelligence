@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { WorkspacePayload } from "../../shared/types.ts";
+import type { PanelPayload } from "../../shared/types.ts";
 import { createBridge, type WorkspaceBridge } from "./bridge";
 import { Content } from "./Content";
 
 function Workspace() {
-  const [payload, setPayload] = useState<WorkspacePayload | null>(null);
+  const [payload, setPayload] = useState<PanelPayload | null>(null);
   const [status, setStatus] = useState("Connecting…");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,7 @@ function Workspace() {
     finally { setBusy(false); }
   };
   return <main>
-    <header><div><span className="eyebrow">RESEARCH WORKSPACE</span><h1>{payload?.title ?? "Tree of Intelligence"}</h1></div>
+    <header><div><span className="eyebrow">RESEARCH WORKSPACE</span><h1>{payload?.view === "empty" ? payload.title : "Tree of Intelligence"}</h1></div>
       <button onClick={refresh} disabled={busy || status !== "Connected"} aria-label="Refresh workspace">{busy ? "Refreshing…" : "Refresh"}</button>
     </header>
     {error && <p className="error" role="alert">{error}</p>}

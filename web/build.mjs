@@ -20,6 +20,7 @@ const html = `<!DOCTYPE html>
 <style>
 @font-face{font-family:"IBM Plex Mono";src:url(data:font/woff2;base64,${font}) format("woff2");font-display:block}
 ${readFileSync("src/style.css", "utf8")}
+${readFileSync("src/research.css", "utf8")}
 </style></head>
 <body><div id="root"></div><script type="module">${js}</script></body></html>`;
 

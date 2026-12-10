@@ -1,0 +1,52 @@
+{
+ "_note": "hand-written sample for local preview, not real server output",
+ "view": "cards",
+ "lesson": {
+  "paper": {
+   "id": "s",
+   "title": "Attention Is All You Need",
+   "year": 2017,
+   "citedBy": 0,
+   "arxivId": "1706.03762",
+   "url": "https://arxiv.org/abs/1706.03762",
+   "branch": "attention-transformers",
+   "inSnapshot": false
+  },
+  "cards": [
+   {
+    "kind": "hook",
+    "title": "Why drop recurrence?",
+    "body": "RNNs read one token at a time. Attention lets every token look at every other token in one step, so training parallelizes."
+   },
+   {
+    "kind": "intuition",
+    "title": "Soft lookup",
+    "body": "Each token asks a question (query), every token offers a label (key) and content (value). Matching labels decide how much content flows."
+   },
+   {
+    "kind": "definition",
+    "title": "Scaled dot-product attention",
+    "body": "Weights are a softmax over query-key similarity, scaled to keep gradients healthy.",
+    "math": "Attention(Q,K,V) = softmax(QK\u1d40 / \u221ad_k) V"
+   },
+   {
+    "kind": "example",
+    "title": "Pronoun resolution",
+    "body": "In 'the animal didn't cross because it was tired', the head for 'it' puts most weight on 'animal'."
+   },
+   {
+    "kind": "check",
+    "title": "Why divide by \u221ad_k?",
+    "body": "Large dot products push softmax into saturation. What happens to the gradients there?",
+    "answer": "They vanish: softmax saturates, so scaling keeps logits in a trainable range."
+   },
+   {
+    "kind": "connect",
+    "title": "Where it leads",
+    "body": "Stack attention with feed-forward layers and you get the Transformer, the trunk of GPT, BERT and PPO-tuned chat models."
+   }
+  ],
+  "model": "sample",
+  "cached": true
+ }
+}

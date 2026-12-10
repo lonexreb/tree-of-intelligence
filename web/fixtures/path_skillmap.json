@@ -1,0 +1,154 @@
+{
+ "_note": "hand-written sample for local preview, not real server output",
+ "view": "path",
+ "path": {
+  "pathId": "post-training-rl",
+  "title": "post-training RL",
+  "goal": "understand RLHF end to end",
+  "branches": [
+   "rl",
+   "post-training-alignment"
+  ],
+  "items": [
+   {
+    "paper": {
+     "id": "s",
+     "title": "Attention Is All You Need",
+     "year": 2017,
+     "citedBy": 0,
+     "arxivId": "1706.03762",
+     "url": "https://arxiv.org/abs/1706.03762",
+     "branch": "attention-transformers",
+     "inSnapshot": false
+    },
+    "status": "done",
+    "addedAt": "2026-12-01T00:00:00Z",
+    "level": 4,
+    "checks": [
+     {
+      "at": "2026-12-02T00:00:00Z",
+      "level": 4,
+      "evidence": "derived scaled dot-product unprompted"
+     },
+     {
+      "at": "2026-12-03T00:00:00Z",
+      "level": 4,
+      "evidence": "explained why sqrt(d_k)"
+     }
+    ]
+   },
+   {
+    "paper": {
+     "id": "ppo",
+     "title": "Proximal Policy Optimization",
+     "year": 2017,
+     "citedBy": 0,
+     "arxivId": "1707.06347",
+     "url": "https://arxiv.org/abs/1707.06347",
+     "branch": "rl",
+     "inSnapshot": false
+    },
+    "status": "learning",
+    "addedAt": "2026-12-01T00:00:00Z",
+    "level": 3,
+    "checks": [
+     {
+      "at": "2026-12-02T00:00:00Z",
+      "level": 3,
+      "evidence": "wrote clipped objective with a hint"
+     }
+    ]
+   },
+   {
+    "paper": {
+     "id": "pg",
+     "title": "Policy Gradient Methods",
+     "year": 1999,
+     "citedBy": 0,
+     "url": "https://openalex.org/",
+     "branch": "rl",
+     "inSnapshot": false
+    },
+    "status": "learning",
+    "addedAt": "2026-12-01T00:00:00Z",
+    "level": 1,
+    "checks": [
+     {
+      "at": "2026-12-02T00:00:00Z",
+      "level": 1,
+      "evidence": "recognized REINFORCE by name"
+     }
+    ],
+    "due": "2026-12-09T00:00:00Z"
+   },
+   {
+    "paper": {
+     "id": "trpo",
+     "title": "Trust Region Policy Optimization",
+     "year": 2015,
+     "citedBy": 0,
+     "arxivId": "1502.05477",
+     "url": "https://arxiv.org/abs/1502.05477",
+     "branch": "rl",
+     "inSnapshot": false
+    },
+    "status": "learning",
+    "addedAt": "2026-12-01T00:00:00Z",
+    "level": 2,
+    "checks": [
+     {
+      "at": "2026-12-02T00:00:00Z",
+      "level": 2,
+      "evidence": "followed the KL constraint argument"
+     }
+    ]
+   },
+   {
+    "paper": {
+     "id": "gae",
+     "title": "Generalized Advantage Estimation",
+     "year": 2015,
+     "citedBy": 0,
+     "arxivId": "1506.02438",
+     "url": "https://arxiv.org/abs/1506.02438",
+     "branch": "rl",
+     "inSnapshot": false
+    },
+    "status": "todo",
+    "addedAt": "2026-12-01T00:00:00Z",
+    "level": 0,
+    "checks": []
+   },
+   {
+    "paper": {
+     "id": "rlhf",
+     "title": "Training LMs to Follow Instructions",
+     "year": 2022,
+     "citedBy": 0,
+     "arxivId": "2203.02155",
+     "url": "https://arxiv.org/abs/2203.02155",
+     "branch": "post-training-alignment",
+     "inSnapshot": false
+    },
+    "status": "done",
+    "addedAt": "2026-12-01T00:00:00Z",
+    "level": 5,
+    "checks": [
+     {
+      "at": "2026-12-02T00:00:00Z",
+      "level": 5,
+      "evidence": "taught the 3-stage pipeline back"
+     },
+     {
+      "at": "2026-12-03T00:00:00Z",
+      "level": 5,
+      "evidence": "caught reward-hacking edge case"
+     }
+    ]
+   }
+  ],
+  "updatedAt": "2026-12-10T00:00:00Z",
+  "targetLevel": 4,
+  "overall": 0.62
+ }
+}

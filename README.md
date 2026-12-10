@@ -1,6 +1,6 @@
 # Tree of Intelligence — plugin starter
 
-An empty ChatGPT/Codex plugin with a real MCP server, a conversation-panel entrypoint, and a React content slot. This branch supplies the integration shell; research content is being built by the teammate.
+A ChatGPT/Codex plugin with a real MCP server, a conversation-panel entrypoint, and the teammate's research views. The default workspace is empty until backend tools supply research data.
 
 ## Start developing
 
@@ -11,7 +11,9 @@ npm run setup
 npm run dev
 ```
 
-Open **http://127.0.0.1:3001/** for the local MCP test host. It invokes the real server at `/mcp`, reads the HTML resource, and connects the iframe through the MCP Apps bridge. This preview is not ChatGPT; opening `web/dist/index.html` directly cannot provide host capabilities.
+Open **http://127.0.0.1:3001/?fixture=trace** to preview the teammate's ASCII animation with explicitly labeled sample data. Other preview views: `?fixture=cards`, `?fixture=roadmap`, `?fixture=path`, `?fixture=tree`. These are development fixtures, not OpenAlex/live backend results. Research action buttons still call the real MCP server, so unimplemented tools fail rather than pretending to save or retrieve data.
+
+Open **http://127.0.0.1:3001/** for the empty local MCP test host. It invokes the real server at `/mcp`, reads the HTML resource, and connects the iframe through the MCP Apps bridge. This preview is not ChatGPT; opening `web/dist/index.html` directly cannot provide host capabilities.
 
 ## Install the local desktop plugin
 
@@ -44,11 +46,11 @@ The listener defaults to `127.0.0.1`; set `HOST` only when required by your host
 | Owner | Files | Work |
 | --- | --- | --- |
 | Tommy: plugin shell | `plugin/`, `.agents/plugins/`, `web/src/bridge.ts`, `web/src/main.tsx`, MCP transport and resource registration | Host connection, packaging, empty panel |
-| Teammate: research product | `web/src/Content.tsx`, existing `web/src/ascii/`, new view components, `data/`, `server/src/workspace.ts`, research tool handlers | ASCII tree, all five views, 5,000-article ingestion, research backend |
+| Teammate: research product | `web/src/Content.tsx`, `web/src/ResearchContent.tsx`, `web/src/ascii/`, `web/src/views.tsx`, `data/`, `server/src/workspace.ts`, research tool handlers | ASCII tree, all five views, 5,000-article ingestion, research backend |
 | Shared boundary | `shared/types.ts`, `docs/mcp-contract.md` | Small versioned transport envelope; extend by coordination |
 | Generated | `server/src/widget_html.ts`, `web/dist/`, `plugin/tree-of-intelligence/dist/` | Run the build; don't edit generated files |
 
-See [the MCP handoff contract](docs/mcp-contract.md). The existing ASCII engine is retained unchanged but is not mounted in the empty template. Coordinate research features directly with the teammate; the earlier planning proposals and Issues have been retired.
+See [the MCP handoff contract](docs/mcp-contract.md). The updated `BanyanAscii` renderer replaces the old grid/tree engine and is used for `trace` payloads. `tree` currently provides search/list UI; the whole-snapshot labeled tree is not implemented. Coordinate research features directly with the teammate; the earlier planning proposals and Issues have been retired.
 
 ## Verify
 
@@ -56,8 +58,14 @@ See [the MCP handoff contract](docs/mcp-contract.md). The existing ASCII engine 
 npm test
 ```
 
-This builds the package, typechecks both projects, runs existing ASCII checks and MCP protocol tests, and tests the real HTTP/iframe bridge at 360px and 900px plus refresh failure/recovery. Browser tests use installed Chrome on macOS by default; set `CHROME_PATH` to your Chrome/Chromium executable on other machines.
+This builds the package, typechecks both projects, runs the teammate's skill-map checks and MCP protocol tests, and tests the real HTTP/iframe bridge at 360px and 900px, refresh failure/recovery, all five fixture views, and animation progress. The imported renderer currently retains upstream `@ts-nocheck`; passing typechecks does not imply its internals are strictly typed. Browser tests use installed Chrome on macOS by default; set `CHROME_PATH` to your Chrome/Chromium executable on other machines.
 
 The plugin bundle contains its runtime dependencies, so the installed package does not require `node_modules`. Source development uses the two committed lockfiles. Builds inline JavaScript and the IBM Plex Mono font. The Zod override in `web/package.json` ensures the Extensions SDK uses the patched 4.6.7 version.
 
 Existing project constraints remain: preserve prior-work provenance; do not import unlicensed imagery; never commit API keys (`.env*` is ignored). Public submission, deployment, live ChatGPT acceptance, merging and Issue closure remain separate steps.
+
+## Main integration (d365b00)
+
+Main adds the ASCII trace prototype/renderer, five view routes, research types, four fixtures, skill-map checks, and the MIT-licensed Jane Street Socratic tutor with its separate Banyan adaptation. `plugin/skills/` is the source; the build copies the skill and license into the installable package. `PRIOR_WORK.md` records its provenance.
+
+`AGENTS.md` and `CLAUDE_CODE_CHANGES.md` describe the broader product roadmap. This merge does not implement their pending backend, ingestion, deployment or submission tasks. There is no `data/` importer or 5,000-article snapshot in this revision, and only `open_research_panel` / `get_workspace` are registered. The skill's research-tool instructions require those backend tools to be implemented before the complete tutoring flow can run.

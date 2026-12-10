@@ -16,5 +16,6 @@
     ],
     "defaultPrompt": "Open the Tree of Intelligence research workspace."
   },
-  "mcpServers": "./.mcp.json"
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills/"
 }
