@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { isWorkspacePayload, type PanelPayload } from "../../shared/types";
+import { isWorkspacePayload, type PanelPayload } from "../../shared/types.ts";
+import { DEMO_LABEL } from "../../shared/demo.ts";
 // Validate the shapes consumed by the merged views before routing host messages.
 const paper = z.object({ id:z.string(), title:z.string(), year:z.number(), citedBy:z.number(), url:z.string(), inSnapshot:z.boolean() }).passthrough();
 const level = z.number().int().min(0).max(5);
@@ -21,6 +22,10 @@ const research = z.discriminatedUnion("view", [
 export function parsePanelPayload(value: unknown): PanelPayload {
   if (isWorkspacePayload(value)) return value;
   if (!research.safeParse(value).success) throw new Error("Unsupported workspace payload.");
+  if (value && typeof value === "object" && "demo" in value && value.demo !== undefined &&
+      !z.strictObject({source:z.literal("bundled-fixture"),label:z.literal(DEMO_LABEL)}).safeParse(value.demo).success) {
+    throw new Error("Unsupported demo metadata.");
+  }
   // Keep upstream optional metadata while validating the fields used for rendering.
   return value as PanelPayload;
 }

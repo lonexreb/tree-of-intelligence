@@ -1,6 +1,6 @@
 # Tree of Intelligence — plugin starter
 
-A ChatGPT/Codex plugin with a real MCP server, a conversation-panel entrypoint, and the teammate's research views. The default workspace is empty until backend tools supply research data.
+A ChatGPT/Codex plugin with a real MCP server, a conversation-panel entrypoint, and the teammate's research views. The default workspace is empty; `open_demo_view` opens five views with explicitly labeled sample data while the research backend is developed.
 
 **For coding assistants and teammates:** start with [Developer handoff](docs/developer-handoff.md) and [AGENTS.md](AGENTS.md). PR #10 is merged into `main` (`4a1b7fb`).
 
@@ -16,6 +16,24 @@ npm run dev
 Open **http://127.0.0.1:3001/?fixture=trace** to preview the teammate's ASCII animation with explicitly labeled sample data. Other preview views: `?fixture=cards`, `?fixture=roadmap`, `?fixture=path`, `?fixture=tree`. These are development fixtures, not OpenAlex/live backend results. Research action buttons still call the real MCP server, so unimplemented tools fail rather than pretending to save or retrieve data.
 
 Open **http://127.0.0.1:3001/** for the empty local MCP test host. It invokes the real server at `/mcp`, reads the HTML resource, and connects the iframe through the MCP Apps bridge. This preview is not ChatGPT; opening `web/dist/index.html` directly cannot provide host capabilities.
+
+## Open a view in ChatGPT or Codex
+
+Enable the connected Tree of Intelligence plugin, then ask in natural language:
+
+| Example request | MCP call |
+| --- | --- |
+| “Show the ASCII knowledge tree demo.” / “打开知识树演示。” | `open_demo_view({"view":"trace"})` |
+| “Switch to the learning cards demo.” | `open_demo_view({"view":"cards"})` |
+| “Show the sample learning roadmap.” | `open_demo_view({"view":"roadmap"})` |
+| “Show the sample study progress.” | `open_demo_view({"view":"path"})` |
+| “Open the paper browser demo.” | `open_demo_view({"view":"tree"})` |
+
+The model chooses the tool from its description; the returned `view` selects an existing component in the shared side panel. You can also use the panel's view buttons. Refresh preserves the selected demo without storing shared server state. The animated ASCII tree is `trace`; `tree` is the paper search/list shell.
+
+For explicit skill use, select the installed **Open Research View** skill or write **Use the open-research-view skill to show cards.** That request was verified in a fresh ChatGPT Work conversation. Host picker/mention syntax varies. Source lives in [`plugin/skills/open-research-view/`](plugin/skills/open-research-view/SKILL.md). The local v0.1.2 package includes it with the existing Bruno and Socratic skills. The private cloud plugin v1.1.0 has the view-opening skill installed; Bruno/Socratic remain local-package skills. Registering an MCP URL alone does **not** install skills. See [host verification](docs/chatgpt-verification.md) for the tested scope.
+
+All five demos use fixed bundled fixtures, visibly marked **Demo · sample data, not live research**. They do not analyze an arbitrary requested paper, load personal progress, search live papers, or save data. Backend-dependent demo controls are disabled; card navigation and answer reveal remain usable. The teammate can add real research tools alongside the demo tool and reuse the existing components and bridge.
 
 ## Install the local desktop plugin
 
@@ -33,7 +51,7 @@ After changing code, rebuild and run the install command again to refresh the in
 
 ## Connect ChatGPT on the web
 
-**Verified on 2026-12-10:** a private custom MCP connection in ChatGPT Work web (Chrome) opened the real right-side panel and completed Refresh. See [verification evidence and reconnection steps](docs/chatgpt-verification.md). The research backend remains pending.
+**Verified on 2026-12-10:** the private custom MCP connection in ChatGPT Work web (Chrome) opened the real right-side panel, completed empty-workspace Refresh, and displayed all five demo views from natural-language requests. An explicit `open-research-view` skill request also displayed Cards. The latest resource-alias recheck confirmed disabled saving, working card navigation, and Refresh preserving Cards. See [exact prompts, observations, and reconnection steps](docs/chatgpt-verification.md). The research backend remains pending.
 
 The same server also exposes Streamable HTTP:
 
@@ -43,7 +61,9 @@ NODE_ENV=production PORT=3001 node plugin/tree-of-intelligence/dist/server.cjs -
 
 Use a public HTTPS `/mcp` endpoint, or configure Secure MCP Tunnel for the local stdio/HTTP server. In **Plugins → + → Add custom MCP server**, select the corresponding endpoint or Tunnel connection. Localhost and local stdio packages are not accessible from ChatGPT web. For a shared remote package, replace the stdio entry in `mcp.json` with `type: "streamable-http"` and the actual verified HTTPS `url`; keep the compatibility manifest synchronized. The verified private cloud connection is separate from the local stdio package; keep temporary tunnel URLs out of the package manifests.
 
-The listener defaults to `127.0.0.1`; set `HOST` only when required by your hosting environment. This starter is empty and read-only, without authentication. Add authorization before connecting private research or write tools. Development preview is disabled when `NODE_ENV=production`.
+The listener defaults to `127.0.0.1`; set `HOST` only when required by your hosting environment. The empty workspace and sample-view tool are read-only and contain no private research or provider keys. Add authorization before connecting private research or write tools. Development preview is disabled when `NODE_ENV=production`; the explicit demo MCP tool remains available.
+
+When updating the frontend, rebuild and restart the server, select **Refresh tools** on the existing ChatGPT connection, then test a demo in a new chat. The demo tool uses an HTML-hash resource alias to avoid stale cached UI; the original empty-panel resource stays stable. Both serve the same UI and bridge. See the [cache runbook](docs/chatgpt-verification.md#ui-cache-and-resource-versions) if the live endpoint is current but ChatGPT still shows an old panel.
 
 ## Where to add content
 
@@ -62,14 +82,14 @@ See [the MCP handoff contract](docs/mcp-contract.md). The updated `BanyanAscii` 
 npm test
 ```
 
-This builds the package, typechecks both projects, runs the teammate's skill-map checks and MCP protocol tests, and tests the real HTTP/iframe bridge at 360px and 900px, refresh failure/recovery, all five fixture views, and animation progress. The imported renderer currently retains upstream `@ts-nocheck`; passing typechecks does not imply its internals are strictly typed. Browser tests use installed Chrome on macOS by default; set `CHROME_PATH` to your Chrome/Chromium executable on other machines.
+The verified run passed the build, both typechecks, skill-map checks, 2 MCP protocol tests, and 21 browser tests. Coverage includes the HTTP/iframe bridge at 360px and 900px, all five fixture and tool-backed demo views, Refresh recovery, overlapping requests, disabled demo backend controls, card navigation/answer reveal, and animation progress. The imported renderer currently retains upstream `@ts-nocheck`; passing typechecks does not imply its internals are strictly typed. Browser tests use installed Chrome on macOS by default; set `CHROME_PATH` to your Chrome/Chromium executable on other machines.
 
 The plugin bundle contains its runtime dependencies, so the installed package does not require `node_modules`. Source development uses the two committed lockfiles. Builds inline JavaScript and the IBM Plex Mono font. The Zod override in `web/package.json` ensures the Extensions SDK uses the patched 4.6.7 version.
 
-Existing project constraints remain: preserve prior-work provenance; do not import unlicensed imagery; never commit API keys (`.env*` is ignored). Public submission and permanent hosting remain separate steps. The temporary private ChatGPT connection verifies the empty panel only; research workflows remain pending.
+Existing project constraints remain: preserve prior-work provenance; do not import unlicensed imagery; never commit API keys (`.env*` is ignored). Public submission and permanent hosting remain separate steps. See [host verification](docs/chatgpt-verification.md) for observed ChatGPT results; live research workflows remain pending.
 
 ## Main integration (e9fd355)
 
 Main adds the ASCII trace prototype/renderer, five view routes, research types, four fixtures, skill-map checks, and the MIT-licensed Jane Street Socratic tutor with its separate Banyan adaptation. `plugin/skills/` is the source; the build copies the skill and license into the installable package. `PRIOR_WORK.md` records its provenance.
 
-`AGENTS.md` records current coding instructions; `docs/product-reference.md` and `CLAUDE_CODE_CHANGES.md` preserve the earlier product roadmap. Main also adds `data/scripts/build_snapshot.ts` and a test snapshot with **192 unique works** (from the top-200 run after deduplication). The script targets up to 5,000 works; this merge does not run another import or claim that 5,000 have been imported. The snapshot is not wired into research tools yet; only `open_research_panel` / `get_workspace` are registered. Backend, deployment and submission tasks remain pending. The skill's research-tool instructions require those backend tools to be implemented before the complete tutoring flow can run.
+`AGENTS.md` records current coding instructions; `docs/product-reference.md` and `CLAUDE_CODE_CHANGES.md` preserve the earlier product roadmap. Main also adds `data/scripts/build_snapshot.ts` and a test snapshot with **192 unique works** (from the top-200 run after deduplication). The script targets up to 5,000 works; this merge does not run another import or claim that 5,000 have been imported. The snapshot is not wired into research tools yet. The registered tools are `open_research_panel`, `get_workspace`, and `open_demo_view`; backend, permanent deployment and submission tasks remain pending. The Socratic skill's full research workflow requires those backend tools to be implemented.

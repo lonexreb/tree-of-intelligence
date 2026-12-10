@@ -108,4 +108,8 @@ export function isWorkspacePayload(value: unknown): value is WorkspacePayload {
     typeof p.title === "string" && !!p.data && typeof p.data === "object" && !Array.isArray(p.data);
 }
 
-export type PanelPayload = WorkspacePayload | WidgetPayload;
+export interface DemoMetadata {
+  source: "bundled-fixture";
+  label: "Demo · sample data, not live research";
+}
+export type PanelPayload = WorkspacePayload | (WidgetPayload & { demo?: DemoMetadata });

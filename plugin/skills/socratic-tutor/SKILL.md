@@ -108,6 +108,19 @@ back to the loop.
 When this skill runs inside the Banyan Tree plugin, these rules extend the ones above.
 Where they conflict, these win.
 
+### View-only requests and demo availability
+- If the user only wants to open a tree, cards, roadmap, study path, or paper
+  browser, use the packaged `open-research-view` skill instead of starting the
+  diagnostic or teaching loop. An explicit view request takes precedence over the
+  tutoring workflow.
+- The template's `open_demo_view` tool returns fixed, labeled samples. It can show
+  the requested demo but cannot trace an arbitrary paper, save progress, or provide
+  evidence of mastery. Do not call pending research tools as though implemented,
+  or report a demo path as the user's saved learning history.
+- Begin the research-tool workflow below only when its required tools are actually
+  available. If they are missing, explain the limitation; show a sample only when
+  the user requests a demo.
+
 ### Subskills come from the lineage
 - If the user names a paper, call `trace_lineage` first. The subskills are the paper
   itself plus its main-line roots (pick 4-8 from `mainLine` and the top-3 references).

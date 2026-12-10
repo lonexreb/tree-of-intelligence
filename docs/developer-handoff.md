@@ -1,6 +1,6 @@
 # Developer handoff: continue inside the MCP plugin
 
-The **local development template is complete**. It provides a runnable MCP server, an installable local plugin, one host-connected React shell and the teammate's five research view routes. **The empty panel is verified in ChatGPT Work web (Chrome)** as of 2026-12-10, including Refresh. The research backend is not implemented by this template. See [host verification and reconnection](chatgpt-verification.md).
+The **local development template is complete**. It provides a runnable MCP server, an installable local plugin, one host-connected React shell and the teammate's five research view routes. `open_demo_view` exposes those views through MCP using labeled fixtures, with an `open-research-view` skill for explicit or natural-language invocation. **All five demo views and explicit skill invocation are verified in ChatGPT Work web (Chrome)** as of 2026-12-10, alongside the original empty-panel/Refresh check. See [exact prompts, observations, and reconnection](chatgpt-verification.md). The research backend is not implemented by this template.
 
 This is an implementation handoff, not a new proposal or approval gate. The team will coordinate hackathon tasks directly.
 
@@ -27,18 +27,29 @@ npm run dev
 | Area | Current status |
 | --- | --- |
 | MCP transport | Working local stdio and stateless Streamable HTTP POST `/mcp` |
-| Registered tools | `open_research_panel({})` and `get_workspace({})` only |
-| UI resource | `ui://tree-of-intelligence/research-panel`, self-contained HTML |
+| Registered tools | `open_research_panel({})`, `get_workspace({})`, and `open_demo_view({view})` |
+| UI resources | Stable `PANEL_URI` for the empty entrypoint; `open_demo_view` uses a `/demo-<12-character HTML hash>` alias serving the same self-contained HTML |
 | Conversation entrypoint | `thread` metadata registered; actual layout is host-controlled |
-| Plugin package | Local package v0.1.1 was installed and enabled on Tommy's machine; teammates install their own copy |
+| Plugin package | Source package v0.1.2; rebuild and reinstall to load the new skill and tool; prior local installation was v0.1.1 |
+| Private cloud plugin | Existing connection updated in place to v1.1.0 with Open Research View; one skill and one existing app |
 | Research UI | Trace animation, cards, roadmap, path skill map and tree search/list integrated |
 | Whole-tree layout | Full labeled snapshot tree is still pending |
 | Research tools | Search, lineage, lessons, roadmap and persistent study-path handlers still pending |
 | Data | OpenAlex importer exists; committed test snapshot contains 192 distinct works, not 5,000 |
-| Tutor skill | Packaged with its MIT license; full workflow depends on the missing research tools |
-| ChatGPT acceptance | Private HTTPS MCP connection, right-side panel and Refresh verified in ChatGPT Work web / Chrome on 2026-12-10 |
+| Skills | `open-research-view` is installed and verified in the cloud plugin; local source packages all three skills, including Bruno and the MIT-licensed Socratic tutor |
+| ChatGPT acceptance | Empty panel/Refresh, all five demos from natural language, shell view switching and explicit skill invocation verified on 2026-12-10; latest alias recheck confirmed Cards Next, disabled Save, and Refresh preserving Cards |
 
-The integrated build passed web/server typechecks, skill-map checks, 2 MCP protocol tests and 9 browser tests. The upstream ASCII renderer still has `@ts-nocheck`; this does not establish strict typing of its internals.
+The final `npm test` run passed the build, typechecks, skill-map checks, 2 MCP protocol tests, and 21 browser tests, including overlapping-request handling and disabled demo backend controls. Run it again after integration changes. The upstream ASCII renderer still has `@ts-nocheck`; this does not establish strict typing of its internals.
+
+## Open and switch demo views
+
+Use natural language such as **Show the ASCII knowledge tree demo**, **Switch to cards**, **Show the sample roadmap**, **Show the sample study progress**, or **Open the paper browser demo**. Their respective `open_demo_view` arguments are `trace`, `cards`, `roadmap`, `path`, and `tree`. The empty workspace stays available through the unchanged `open_research_panel({})` entrypoint.
+
+The same tool powers the panel's view buttons. Results carry the existing research payload plus `demo: {source: "bundled-fixture", label: "Demo · sample data, not live research"}`. The shell displays this marker. Refresh repeats the selected demo call; it does not change a global workspace or mix views between users. These samples cannot substitute for arbitrary paper analysis, personal progress, live search, or saved state. Backend-dependent demo controls are disabled, while card navigation and answer reveal remain available.
+
+The demo tool references a versioned alias of the shared UI resource: `${PANEL_URI}/demo-<first12 SHA256(WIDGET_HTML)>`. Both aliases serve the same HTML and use the same bridge; the canonical entrypoint stays unchanged. ChatGPT caches UI by resource URI, so rebuilding, restarting, refreshing tools and starting a new chat are needed to load a changed demo UI. See the [cache runbook](chatgpt-verification.md#ui-cache-and-resource-versions).
+
+For a direct skill invocation, select **Open Research View** in a host that exposes the installed skill, or say **Use the open-research-view skill to show cards.** That exact request was verified in a fresh ChatGPT Work conversation. The skill maps intent to the same tool, without starting a Socratic session. Installing the source package includes all three skills; connecting an MCP URL alone only exposes tools. The existing private cloud plugin was separately updated with the view-opening skill only, preserving its app connection. See [host verification](chatgpt-verification.md) for the update steps and observed execution.
 
 ## Where your code goes
 
@@ -54,12 +65,13 @@ The integrated build passed web/server typechecks, skill-map checks, 2 MCP proto
 | Snapshot import and compact data | `data/scripts/build_snapshot.ts`, `data/snapshot.json` |
 | Plugin manifests | `plugin/tree-of-intelligence/plugin.json`, `mcp.json`, and compatibility files |
 | Tutor skill source | `plugin/skills/socratic-tutor/` |
+| View-opening skill source | `plugin/skills/open-research-view/` |
 
 `main.tsx` and `bridge.ts` already establish one host connection. Reuse it. Do not add another MCP App instance inside a research view or replace the integrated app with the old standalone prototype.
 
 ## Add a research tool without changing the shell
 
-1. Implement the actual provider/snapshot logic in the server. Keep the existing empty entrypoint working while adding tools incrementally.
+1. Implement the actual provider/snapshot logic in the server. Keep the existing empty entrypoint and explicitly labeled demo tool working while adding research tools incrementally. Do not replace a demo fixture with private data or register mock handlers under the real research-tool names.
 2. Register the tool in `server/src/app.ts` with its input schema, accurate description and read/write annotations. Render tools also need `_meta.ui.resourceUri` pointing to the existing `PANEL_URI`. Data-only tools do not need UI metadata.
 3. Return the existing `WidgetPayload` form in `structuredContent`, plus a useful text result in `content`. For example, after computing a real `Lineage`, a trace result uses `{ view: "trace", lineage }`. Do not wrap it in `{ schemaVersion, data: ... }`; that envelope belongs to the separate empty workspace state.
 4. From the UI, call `await bridge.call("trace_lineage", { paper: query })`. This reroutes a valid render result and returns structured data for data-only results. The existing view components already receive this caller. Raw `app.callServerTool` returns the response but does not automatically switch views.
@@ -94,8 +106,8 @@ The private ChatGPT connection has been verified against a temporary HTTPS tunne
 2. Provide a public HTTPS endpoint for `/mcp`, or configure Secure MCP Tunnel to reach the local stdio/HTTP server. Do not invent an endpoint in a manifest.
 3. In ChatGPT, open **Plugins → + → Add custom MCP server**. Select the endpoint or Tunnel connection, configure authentication appropriately, create the plugin and inspect discovered tools.
 4. Install it, start a new conversation, select the plugin with `@`, and ask it to open the research workspace. Verify native rendering and an actual tool round trip.
-5. After changing tools or UI resources, restart/deploy the server, Refresh the ChatGPT connection metadata, and test in a new conversation.
+5. After changing tools or UI, rebuild and restart/deploy the server, select **Refresh tools** for the existing ChatGPT connection, and test in a new conversation. `open_demo_view` automatically uses a new resource alias when its built HTML changes. The canonical empty entrypoint remains stable; refreshing it alone may retain cached UI.
 
-Public directory submission is a separate step; it is not required to continue local development. Permanent hosting, private-data authorization, production writes and submission are not completed by the template. The cloud custom MCP registration connects the server; it does not upload the local package's tutor skill.
+Public directory submission is a separate step; it is not required to continue local development. Permanent hosting, private-data authorization, production writes and submission are not completed by the template. The cloud custom MCP registration connects the server; it does not upload the local package's skills. Install or update skills through the plugin's supported package workflow, keeping the existing connection and identity intact.
 
 Official references: [Plugin packaging](https://developers.openai.com/plugins/build/plugins), [Connect and test in ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt). Exact local interfaces: [MCP contract](mcp-contract.md).

@@ -1,14 +1,14 @@
 {
   "name": "tree-of-intelligence",
-  "version": "0.1.1",
-  "description": "An empty research workspace with an MCP-connected conversation panel.",
+  "version": "0.1.2",
+  "description": "A research workspace with an MCP-connected side panel and five sample views.",
   "author": {
     "name": "Tree of Intelligence team"
   },
   "interface": {
     "displayName": "Tree of Intelligence",
-    "shortDescription": "An empty research workspace",
-    "longDescription": "A development template with a conversation side panel and a working MCP connection. Add your research views and tools.",
+    "shortDescription": "Research views in a side panel",
+    "longDescription": "Open an ASCII knowledge tree, cards, roadmap, study path, or paper browser in a conversation side panel. Includes explicitly labeled sample data and an open-research-view skill; live research tools are developed separately.",
     "developerName": "Tree of Intelligence team",
     "category": "Productivity",
     "capabilities": [
