@@ -35,7 +35,7 @@ const diagram = z.discriminatedUnion("type", [
   z.object({type:z.literal("steps"),lines:z.array(z.object({expr:label,why:label})).min(1).max(6)}),
 ]);
 const reading = z.strictObject({
-  revision:z.string().min(1),language:z.literal("zh-CN"),sourceUrl:httpsUrl,sourceVersion:z.string().min(1),provenance:z.string().min(1),
+  revision:z.string().min(1),language:z.literal("en"),sourceUrl:httpsUrl,sourceVersion:z.string().min(1),provenance:z.string().min(1),
   sources:z.array(z.strictObject({id:label,label,url:httpsUrl,page:z.number().int().min(1).optional(),section:label})).min(1),
   chapters:z.array(z.strictObject({id:label,title:label,question:label,explanation:z.string().min(1),diagram,caption:z.string().min(1),sourceIds:z.array(label).min(1),kind:z.enum(["paper","worked-example","critical-reading"])})).min(1),
 }).refine(value => {

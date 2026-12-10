@@ -57,7 +57,7 @@ export class LessonVideoService {
   private async cached(): Promise<LessonVideo | null> {
     let raw: string | null;
     try { raw = await this.opts.store.get(this.key); }
-    catch { return this.state("unknown", "视频记录暂时无法读取；为避免重复生成，请稍后检查。"); }
+    catch { return this.state("unknown", "The video record is temporarily unavailable. Check again later; no new generation was submitted."); }
     if (raw === null) return null;
     try {
       const v = JSON.parse(raw) as Saved;
@@ -67,11 +67,11 @@ export class LessonVideoService {
         (v.status === "ready" && !v.url)) throw new Error();
       const { status, message, revision, url, pageUrl, videoId, sessionId } = v;
       return { status, message, revision, ...(url ? { url } : {}), ...(pageUrl ? { pageUrl } : {}), ...(videoId ? { videoId } : {}), ...(sessionId ? { sessionId } : {}) };
-    } catch { return this.state("unknown", "视频记录需要核对；未自动重新生成，请联系服务维护者。"); }
+    } catch { return this.state("unknown", "The video record needs review. Contact the service maintainer; no new generation was submitted."); }
   }
   private async save(value: LessonVideo): Promise<LessonVideo> {
     try { await this.opts.store.put(this.key, JSON.stringify({ ...value, schemaVersion: 1, updatedAt: new Date().toISOString() } satisfies Saved)); }
-    catch { throw new Error("视频状态未能保存；请先检查存储，勿重复提交生成。"); }
+    catch { throw new Error("The video state could not be saved. Check storage before submitting again."); }
     // An operator adoption or a newly submitted job supersedes an old poll result.
     const poll = polls.get(this.opts.store)?.get(this.key);
     if (poll) { poll.value = undefined; poll.expiresAt = 0; }
@@ -90,7 +90,7 @@ export class LessonVideoService {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => { controller.abort(); reject(new ProviderError("HeyGen 请求超时，请稍后检查视频状态。")); }, this.opts.timeoutMs ?? 20000);
+      timer = setTimeout(() => { controller.abort(); reject(new ProviderError("The HeyGen request timed out. Check the video status again shortly.")); }, this.opts.timeoutMs ?? 20000);
     });
     const request = async () => {
       let response: Response;
@@ -100,16 +100,16 @@ export class LessonVideoService {
           headers: { "X-Api-Key": this.opts.apiKey!, ...(body ? { "Content-Type": "application/json" } : {}) },
           ...(body ? { body: JSON.stringify(body) } : {}),
         });
-      } catch { throw new ProviderError("无法确认 HeyGen 请求结果，请稍后检查视频状态。"); }
+      } catch { throw new ProviderError("The HeyGen request outcome is uncertain. Check the video status again shortly."); }
       if (!response.ok) {
-        const message = response.status === 401 || response.status === 403 ? "HeyGen 账号授权不可用，请检查服务端配置。"
-          : response.status === 429 ? "HeyGen 当前繁忙或额度受限，请检查账号后再处理。"
-          : "HeyGen 请求未成功，请在 HeyGen 中检查该任务。";
+        const message = response.status === 401 || response.status === 403 ? "HeyGen authorization is unavailable. Check the server configuration."
+          : response.status === 429 ? "HeyGen is busy or the account has reached a limit. Check the account before continuing."
+          : "The HeyGen request failed. Open the task in HeyGen to check its status.";
         throw new ProviderError(message, response.status >= 400 && response.status < 500 && response.status !== 408);
       }
       let value: any;
-      try { value = await response.json(); } catch { throw new ProviderError("HeyGen 返回了无法识别的任务状态。"); }
-      if (!value?.data || typeof value.data !== "object" || Array.isArray(value.data)) throw new ProviderError("HeyGen 返回了无法识别的任务状态。");
+      try { value = await response.json(); } catch { throw new ProviderError("HeyGen returned an unrecognized task status."); }
+      if (!value?.data || typeof value.data !== "object" || Array.isArray(value.data)) throw new ProviderError("HeyGen returned an unrecognized task status.");
       return value.data as Record<string, unknown>;
     };
     try { return await Promise.race([request(), timeout]); }
@@ -118,8 +118,8 @@ export class LessonVideoService {
 
   async read(): Promise<LessonVideo> {
     return await this.cached() ?? (this.opts.apiKey
-      ? this.state("idle", "视频尚未生成。")
-      : this.state("unavailable", "视频尚未就绪；服务端未配置 HeyGen，仍可阅读下方带出处的讲解。"));
+      ? this.state("idle", "The video has not been generated yet.")
+      : this.state("unavailable", "The video is not ready because HeyGen is not configured on this server. The source-linked reading is available below."));
   }
 
   /** Caller must authorize paid generation; never expose this on shared non-atomic KV. */
@@ -129,7 +129,7 @@ export class LessonVideoService {
       if (existing) return existing;
       if (!this.opts.apiKey) return this.read();
       // Save before POST: a crash or ambiguous timeout must not trigger another paid job.
-      await this.save(this.state("queued", "正在提交视频任务，请勿重复生成。"));
+      await this.save(this.state("queued", "Submitting the video task. Please do not submit another generation."));
       let next: LessonVideo;
       try {
         const data = await this.api("/v3/video-agents", {
@@ -138,16 +138,16 @@ export class LessonVideoService {
         });
         const sessionId = typeof data.session_id === "string" && ID.test(data.session_id) ? data.session_id : undefined;
         const videoId = typeof data.video_id === "string" && ID.test(data.video_id) ? data.video_id : undefined;
-        if (!sessionId && !videoId) throw new ProviderError("任务可能已提交，但未获得任务编号；请在 HeyGen 中核对，勿重复生成。");
+        if (!sessionId && !videoId) throw new ProviderError("The task may have been submitted, but no task ID was received. Check HeyGen before submitting again.");
         const ref = { ...(sessionId ? { sessionId, pageUrl: `https://app.heygen.com/video-agent/${sessionId}` } : {}), ...(videoId ? { videoId } : {}) };
         next = data.status === "failed" || data.status === "cancelled"
-          ? this.state("failed", "HeyGen 未完成该视频，请打开任务检查。", ref)
+          ? this.state("failed", "HeyGen did not complete this video. Open the task to review it.", ref)
           : data.status === "waiting_for_input"
-            ? this.state("unknown", "HeyGen 需要补充信息，请打开任务处理。", ref)
-            : this.state("processing", "HeyGen 正在生成视频，完成后会在这里显示。", ref);
+            ? this.state("unknown", "HeyGen needs more information. Open the task to respond.", ref)
+            : this.state("processing", "HeyGen is generating the video. It will appear here when ready.", ref);
       } catch (error) {
         next = this.state(error instanceof ProviderError && error.definite ? "failed" : "unknown",
-          error instanceof ProviderError ? error.message : "无法确认任务是否提交；请在 HeyGen 中核对，勿重复生成。");
+          error instanceof ProviderError ? error.message : "The submission outcome is uncertain. Check HeyGen before submitting again.");
       }
       return this.save(next);
     });
@@ -182,29 +182,29 @@ export class LessonVideoService {
       if (previous.status === "failed" || previous.status === "unavailable" || previous.status === "idle") return previous;
       if (!previous.sessionId && !previous.videoId) {
         if (previous.status === "ready") return previous; // trusted pre-generated URL
-        return this.save(this.state("unknown", "尚未获得任务编号；请在 HeyGen 中核对，勿重复生成。", previous));
+        return this.save(this.state("unknown", "No task ID is available. Check HeyGen before submitting again.", previous));
       }
       if (!this.opts.apiKey) return previous; // OAuth/plugin videos can be attached without an API key.
       let next = previous;
       try {
         if (!next.videoId) {
           const session = await this.api(`/v3/video-agents/${next.sessionId}`);
-          if (session.status === "failed" || session.status === "cancelled") return this.save(this.state("failed", "HeyGen 未完成该视频，请打开任务检查。", next));
-          if (session.status === "waiting_for_input") return this.save(this.state("unknown", "HeyGen 需要补充信息，请打开任务处理。", next));
+          if (session.status === "failed" || session.status === "cancelled") return this.save(this.state("failed", "HeyGen did not complete this video. Open the task to review it.", next));
+          if (session.status === "waiting_for_input") return this.save(this.state("unknown", "HeyGen needs more information. Open the task to respond.", next));
           if (typeof session.video_id === "string" && ID.test(session.video_id)) next = { ...next, videoId: session.video_id };
-          else return this.save(this.state("processing", "HeyGen 正在编排讲解与图解，请稍候。", next));
+          else return this.save(this.state("processing", "HeyGen is preparing the narration and diagrams. Please wait.", next));
         }
         const video = await this.api(`/v3/videos/${next.videoId}`);
-        if (video.status === "failed" || video.status === "cancelled") next = this.state("failed", "HeyGen 视频生成失败，请打开任务检查；未自动重新生成。", next);
+        if (video.status === "failed" || video.status === "cancelled") next = this.state("failed", "HeyGen could not generate the video. Open the task to review it; no automatic retry was submitted.", next);
         else if (video.status === "completed") {
-          if (typeof video.video_url !== "string" || !isHeyGenMediaUrl(video.video_url)) throw new ProviderError("视频已完成，但播放地址未通过校验，请打开 HeyGen 检查。");
-          next = this.state("ready", "视频已就绪。", { ...next, url: video.video_url,
+          if (typeof video.video_url !== "string" || !isHeyGenMediaUrl(video.video_url)) throw new ProviderError("The video is complete, but its playback URL could not be validated. Open HeyGen to review it.");
+          next = this.state("ready", "The video is ready.", { ...next, url: video.video_url,
             ...(typeof video.video_page_url === "string" && isHeyGenPageUrl(video.video_page_url) ? { pageUrl: video.video_page_url } : {}) });
-        } else next = this.state("processing", "HeyGen 正在渲染视频，请稍候。", next);
+        } else next = this.state("processing", "HeyGen is rendering the video. Please wait.", next);
       } catch (error) {
         // A failed GET cannot justify submitting a new job. Retain IDs for recovery.
         next = this.state(previous.status === "ready" ? "ready" : "unknown",
-          error instanceof ProviderError ? error.message : "暂时无法读取视频状态，请稍后检查。", next);
+          error instanceof ProviderError ? error.message : "The video status is temporarily unavailable. Check again shortly.", next);
       }
       return this.save(next);
     });
@@ -218,6 +218,6 @@ export class LessonVideoService {
       throw new Error("Only verified HeyGen video IDs and HTTPS playback addresses can be attached.");
     }
     return this.serial(() => this.save(this.state(input.url ? "ready" : "processing",
-      input.url ? "视频已就绪。" : "视频任务已关联，等待生成完成。", input)));
+      input.url ? "The video is ready." : "The video task is linked and awaiting completion.", input)));
   }
 }

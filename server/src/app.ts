@@ -33,7 +33,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
   const videos = new LessonVideoService({ store: deps.store, revision: ADAM_REVISION, sourceUrl: ADAM_SOURCE_URL, prompt: ADAM_VIDEO_PROMPT, apiKey: deps.heygenKey });
   const videoState = async () => {
     const state = await videos.read();
-    if (state.status === "idle" && !deps.allowVideoGeneration) return { ...state, status: "unavailable" as const, message: "讲解视频尚未发布；可先阅读下方精读与图解。" };
+    if (state.status === "idle" && !deps.allowVideoGeneration) return { ...state, status: "unavailable" as const, message: "The video lesson has not been published. Explore the reading and diagrams below." };
     return state;
   };
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -126,7 +126,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
 
   server.registerTool("get_micro_lesson", {
     title: "Teach a paper",
-    description: "Use this when the user wants to learn a paper or one of its roots. Returns 4-6 Bruno-style micro-cards (hook, intuition, one running example, definition, check question). Cards introduce ideas; only your follow-up questions should move the learner's level.",
+    description: "Use this when the user wants to learn a paper or one of its roots. Returns 4-6 Bruno-style micro-cards (hook, intuition, one running example, definition, check question). Adam additionally includes a fixed English full-paper reading, source-linked diagrams, an interactive worked example, and video status. Cards introduce ideas; only your follow-up questions should move the learner's level.",
     inputSchema: z.strictObject({ paperId: z.string().regex(/^W\d+$/).describe("OpenAlex id from search_papers or trace_lineage"), level: z.enum(["new", "some", "expert"]).optional(), learnerContext }),
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     _meta: { ...open, ui: { resourceUri: lessonPanelUri }, "openai/toolInvocation/invoking": "Preparing lesson…", "openai/toolInvocation/invoked": "Lesson ready." },
@@ -141,7 +141,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
       const work = (await papers.works([paperId])).get(paperId);
       if (!work) return fail(`Unknown paper ${paperId}. Use search_papers to find its id.`);
       if (paperId === ADAM_PAPER_ID) return {
-        content: [{ type: "text" as const, text: "Opened the curated Adam v9 full-paper reading, source-linked diagrams and Chinese video lesson status. Includes original worked examples and separately attributed supplementary research. Video generation/playback is only available when its displayed status says so. The six introduction cards are fixed for this pilot; they do not adapt to learner level. Keep the check answer hidden until the learner tries." }],
+        content: [{ type: "text" as const, text: "Opened the curated Adam v9 full-paper reading, source-linked diagrams and English video lesson status. Includes original worked examples and separately attributed supplementary research. Video generation/playback is only available when its displayed status says so. The six introduction cards are fixed for this pilot; they do not adapt to learner level. Keep the check answer hidden until the learner tries." }],
         structuredContent: { view: "cards", lesson: adamLesson(work.paper, await videoState()) },
       };
       const hit = await deps.store.get(key);
@@ -169,12 +169,12 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     _meta: { ...signedIn, ui: { resourceUri: lessonPanelUri } },
   }, async () => {
     if (!deps.userId) return needSignIn();
-    if (!deps.allowVideoGeneration) return fail("此服务只播放已发布的视频；请由维护者先生成并关联 Adam 样片。");
+    if (!deps.allowVideoGeneration) return fail("This service plays published videos. An operator must generate and attach the Adam sample first.");
     try {
       const work = (await papers.works([ADAM_PAPER_ID])).get(ADAM_PAPER_ID)!;
       const video = await videos.start();
       return { content: [{ type: "text" as const, text: video.message }], structuredContent: { view: "cards", lesson: adamLesson(work.paper, video) } };
-    } catch { return fail("视频任务暂时无法保存或读取，请检查服务状态；不要重复提交生成。"); }
+    } catch { return fail("The video job could not be saved or read. Check service status before submitting again."); }
   });
   server.registerTool("get_lesson_video", {
     title: "Check paper video status",
@@ -184,7 +184,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     _meta: open,
   }, async () => {
     try { const video = await videos.poll(); return { content: [{ type: "text" as const, text: video.message }], structuredContent: { video } }; }
-    catch { return fail("暂时无法读取视频状态，请稍后检查；未重新生成视频。"); }
+    catch { return fail("Video status could not be read. Check again later; no new video was generated."); }
   });
 
   const level = z.number().int().min(0).max(5);

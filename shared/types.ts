@@ -52,7 +52,7 @@ export interface ReadingChapter {
   kind: "paper" | "worked-example" | "critical-reading";
 }
 export interface PaperReading {
-  revision: string; language: "zh-CN"; sourceUrl: string; sourceVersion: string;
+  revision: string; language: "en"; sourceUrl: string; sourceVersion: string;
   provenance: string; sources: LessonSource[]; chapters: ReadingChapter[];
 }
 export interface LessonVideo {

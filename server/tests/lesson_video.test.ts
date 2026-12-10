@@ -8,7 +8,7 @@ import { fileStore } from "../src/node_store.ts";
 import { LessonVideoService, isHeyGenMediaUrl, type LessonVideoOptions } from "../src/lesson_video.ts";
 
 const options = (extra: Partial<LessonVideoOptions> = {}): LessonVideoOptions => ({
-  store: memoryStore(), revision: "adam-v9-zh-v1", prompt: "Explain Adam with cited diagrams.",
+  store: memoryStore(), revision: "adam-v9-en-v1", prompt: "Explain Adam with cited diagrams.",
   sourceUrl: "https://arxiv.org/pdf/1412.6980v9", ...extra,
 });
 const json = (data: unknown, status = 200) => new Response(JSON.stringify({ data }), { status });
@@ -62,7 +62,7 @@ test("two-stage status polling yields validated playback and preserves version",
   assert.equal(result.status, "ready");
   assert.equal(result.url, media);
   assert.equal(result.videoId, "v1");
-  assert.equal(result.revision, "adam-v9-zh-v1");
+  assert.equal(result.revision, "adam-v9-en-v1");
   assert.equal(calls.length, 3);
   assert.equal((await service.start()).url, media);
   assert.equal(calls.length, 3);
@@ -173,12 +173,12 @@ test("interrupted submission and unavailable storage cannot create another paid 
   const store = memoryStore();
   let calls = 0;
   const service = new LessonVideoService(options({ store, apiKey: "key", fetcher: async () => { calls++; return json({ session_id: "s" }); } }));
-  await store.put(service.key, JSON.stringify({ schemaVersion: 1, revision: "adam-v9-zh-v1", status: "queued", message: "Submitting", updatedAt: new Date().toISOString() }));
+  await store.put(service.key, JSON.stringify({ schemaVersion: 1, revision: "adam-v9-en-v1", status: "queued", message: "Submitting", updatedAt: new Date().toISOString() }));
   assert.equal((await service.start()).status, "queued");
   assert.equal((await service.poll()).status, "unknown");
   assert.equal(calls, 0);
   const broken = new LessonVideoService(options({ apiKey: "key", store: { get: async () => null, put: async () => { throw new Error("storage path private"); } }, fetcher: async () => { calls++; return json({ session_id: "s" }); } }));
-  await assert.rejects(broken.start(), /状态未能保存/);
+  await assert.rejects(broken.start(), /video state could not be saved/);
   assert.equal(calls, 0);
   const unreadable = new LessonVideoService(options({ apiKey: "key", store: { get: async () => { throw new Error("private"); }, put: async () => {} }, fetcher: async () => { calls++; return json({ session_id: "s" }); } }));
   assert.equal((await unreadable.start()).status, "unknown");

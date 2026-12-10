@@ -6,6 +6,8 @@ import { Papers, memoryStore } from "../src/papers.ts";
 import { parsePanelPayload } from "../../web/src/payload.ts";
 
 test("Adam lesson has versioned page citations, distinct supplement sources and valid diagrams", async () => {
+  assert.equal(ADAM_READING.language, "en");
+  assert.doesNotMatch(JSON.stringify([ADAM_READING, ADAM_CARDS, ADAM_VIDEO_PROMPT]), /[\p{Script=Han}]/u);
   const ids = new Set(ADAM_READING.sources.map(s => s.id));
   for (const chapter of ADAM_READING.chapters) {
     assert.ok(chapter.sourceIds.length > 0);
