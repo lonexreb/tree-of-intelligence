@@ -205,6 +205,48 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     } catch (e) { console.error("[whats_new]", e); return fail("arXiv is not answering right now. Try again in a minute."); }
   });
 
+  // Goal words → branch; title matching is only the fallback ("post-training" would otherwise hit "Pre-training" titles).
+  const GOAL_WORDS: Partial<Record<Branch, RegExp>> = {
+    "rl": /\brl\b|reinforcement|policy|reward/, "post-training-alignment": /post-?training|rlhf|dpo|alignment|preference/,
+    "reasoning": /reason|chain[- ]of[- ]thought/, "attention-transformers": /attention|transformer/, "pretraining": /\bpre-?training|language model|llm/,
+    "midtraining": /mid-?training/, "serving-inference": /serving|inference|quantiz|speculative/, "vision": /vision|image|diffusion/,
+    "optimization": /optimi[sz]|adam|sgd/, "probability": /bayes|probab|variational/, "nlp-pre-transformer": /word2vec|embedding|seq2seq|translation/,
+  };
+  // Roots → canopy: the order stages are taught in.
+  const ORDER: Branch[] = ["foundations", "linear-algebra", "probability", "optimization", "nlp-pre-transformer", "vision", "attention-transformers", "pretraining", "midtraining", "rl", "post-training-alignment", "reasoning", "serving-inference"];
+  server.registerTool("build_roadmap", {
+    title: "Build a roadmap",
+    description: "Use this when the learner names a goal (e.g. 'post-training RL') rather than one paper. Returns 3-6 stages from roots to canopy, each with 3-6 of the most-cited papers on that branch. Use the stage papers as the tutor's subskills.",
+    inputSchema: z.strictObject({ goal: z.string().min(2).max(120), branches: z.array(z.enum(BRANCHES)).max(6).optional(), learnerContext }),
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    _meta: { ...open, ui: { resourceUri: PANEL_URI }, "openai/toolInvocation/invoking": "Planting a roadmap…", "openai/toolInvocation/invoked": "Roadmap ready." },
+  }, async ({ goal, branches, learnerContext: note }) => {
+    await learners?.noteContext(note);
+    let picked = (branches as Branch[] | undefined)?.filter((b) => ORDER.includes(b));
+    if (!picked?.length) {
+      const g = ` ${goal.toLowerCase()} `;
+      picked = (Object.entries(GOAL_WORDS) as [Branch, RegExp][]).filter(([, re]) => re.test(g)).map(([b]) => b);
+    }
+    if (!picked.length) {
+      const count = new Map<Branch, number>();
+      for (const p of papers.matchAny(goal, 60)) if (p.branch && p.branch !== "other") count.set(p.branch, (count.get(p.branch) ?? 0) + 1);
+      picked = [...count].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b]) => b);
+    }
+    if (!picked.length) return fail(`No branch matched "${goal}". Name branches, e.g. rl, post-training-alignment.`);
+    // Always start from the roots the picked branches stand on.
+    const want = new Set<Branch>(["foundations", "optimization", ...picked]);
+    const stages = ORDER.filter((b) => want.has(b)).slice(-6).map((b, i, all) => ({
+      label: `${i === 0 ? "Roots" : i === all.length - 1 ? "Canopy" : "Trunk"}: ${b.replace(/-/g, " ")}`,
+      branch: b,
+      papers: papers.topOfBranch(b, 4).sort((x, y) => x.year - y.year),
+    })).filter((s) => s.papers.length);
+    const roadmap = { goal, stages };
+    return {
+      content: [{ type: "text" as const, text: await withNote(`Roadmap for "${goal}": ${stages.map((s) => `${s.label} (${s.papers.map((p) => p.title).join("; ")})`).join(" → ")}`) }],
+      structuredContent: { view: "roadmap", roadmap },
+    };
+  });
+
   server.registerTool("get_profile", {
     title: "Banyan profile",
     description: "Returns the signed-in learner's stable Banyan id.",

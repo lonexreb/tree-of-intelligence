@@ -116,6 +116,17 @@ export class Papers {
       .slice(0, limit).map(fromRow); // rows are already sorted by citedBy desc
   }
 
+  /** Most-cited snapshot papers on one branch. */
+  topOfBranch(branch: Branch, limit: number): Paper[] {
+    return rows.filter((r) => r.branch === branch).slice(0, limit).map(fromRow);
+  }
+
+  /** Snapshot papers matching any goal word (≥4 letters), for picking branches. */
+  matchAny(q: string, limit: number): Paper[] {
+    const words = norm(q).split(" ").filter((w) => w.length >= 4);
+    return rows.filter((r) => { const t = norm(r.title); return words.some((w) => t.includes(w)); }).slice(0, limit).map(fromRow);
+  }
+
   async search(q: string, limit: number): Promise<Paper[]> {
     const local = this.searchSnapshot(q, limit);
     if (local.length >= limit) return local;
