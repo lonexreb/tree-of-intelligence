@@ -20,8 +20,11 @@ const html = `<!DOCTYPE html>
 <style>
 @font-face{font-family:"IBM Plex Mono";src:url(data:font/woff2;base64,${font}) format("woff2");font-display:block}
 html,body{margin:0;background:#111214;color:#d7d2c8;font-family:"IBM Plex Mono",monospace}
-#root{max-height:480px;overflow:hidden}
 canvas{display:block}
+.msg{margin:0;padding:16px;font-size:13px;color:#8d8a85}
+.pop{position:absolute;left:12px;bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 48px);padding:8px 12px;background:#16181b;border:1px dashed #e8c27a;border-radius:6px;font-size:12px}
+.pop span{color:#e8c27a}.pop a{color:#fff0c2}
+.pop button{background:none;border:0;color:#8d8a85;font:inherit;cursor:pointer}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style></head>
 <body><div id="root"></div><script type="module">${js}</script></body></html>`;
