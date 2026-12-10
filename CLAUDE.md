@@ -38,7 +38,7 @@ await app.connect();
 - `time.ts`: import the year→height map from `shared/` (ground = 1940; roots 1760–1940; trunk 1940–2010; canopy 2010–now, expanded).
 - `layout.ts`: place each `Lineage` node at the height for its year. Place it horizontally by branch (snapshot `branch` → a fixed limb). Snap to the nearest wood/leaf cell. Route edges along wood cells (a simple BFS over cells), not straight lines.
 - `trace.ts`: animate the `mainLine` first (canopy → trunk → roots), then the side edges, dimmer. Edge glow ∝ `weight`. The year counter top-left shows the year of the cell currently lit (real node years only).
-- Chars: foliage `*` `+` `.` deep green (#2E7D32 → #66BB6A by density), wood `#` `|` `/` `\` brown (#6D4C41 → #A1887F), trace amber-white (#FFD180 with a canvas shadowBlur glow), background `#111214`.
+- Chars: foliage `*` `+` `.` deep green (#2E7D32 → #66BB6A by density), wood `#` `|` `/` `\` `_` (near-flat limbs) brown (#6D4C41 → #A1887F), trace amber-white (#FFD180 with a canvas shadowBlur glow), background `#111214`.
 - `prefers-reduced-motion`: skip animation and draw the final state.
 - Performance: ≤16 ms per frame on a laptop, and the hero animation is ≤2.5 s. Inline is ≤480 px tall.
 
@@ -55,7 +55,7 @@ Every view also renders a plain-text **fallback list** (hidden visually, readabl
 UI copy rule: no paragraphs. Labels ≤6 words, tooltips ≤20 words.
 
 ### 4. Build (`web/build.mjs`)
-- `esbuild src/main.tsx --bundle --format=esm --jsx=automatic --minify` → read the output → escape `</script` as `<\/script` → wrap in a full HTML doc with `<script type="module">` and the inlined font → write `server/src/widget_html.ts` as `export const WIDGET_HTML = \`…\`;` (escape backticks and `${`).
+- `esbuild src/main.tsx --bundle --format=esm --jsx=automatic --minify` → read the output → escape `</script` as `<\/script` → wrap in a full HTML doc with `<script type="module">` and the inlined font → write `server/src/widget_html.ts` as `export const WIDGET_HTML = <JSON.stringify(html)>;` (no manual escaping).
 - Keep the bundle small (target <400 KB): React 19 + your code. No chart libraries.
 - `npm run dev` serves `web/` with a fake host that replays `fixtures/*.json` as tool results, so you can iterate without ChatGPT.
 
