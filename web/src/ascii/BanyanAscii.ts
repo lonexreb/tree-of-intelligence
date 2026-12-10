@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { animate } from "motion";
 // Ported from web/prototype/banyan-ascii.html. ponytail: untyped internals; add strict types when tsc is wired in.
 const PAL = {
   bg: "#111214",
@@ -27,15 +28,26 @@ export class BanyanAscii {
   constructor(canvas, opts = {}) {
     this.c = canvas; this.ctx = canvas.getContext("2d");
     this.opts = { mode: "inline", seed: 7, captions: false, onSelect: null, ...opts };
-    this.raf = 0; this.model = null; this.t0 = 0; this.hits = [];
-    this.reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.animation = null; this.model = null; this.progress = 1; this.hits = [];
+    this.motionPreference = typeof matchMedia !== "undefined" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+    this.reduced = !!this.motionPreference?.matches;
+    this._onMotionPreference = (event) => {
+      this.reduced = event.matches;
+      if (this.reduced && this.model) this.showFinal(this.model);
+    };
+    this.motionPreference?.addEventListener("change", this._onMotionPreference);
     this._onClick = (e) => this._click(e);
     this._onMove = (e) => { this.c.style.cursor = this._hit(e) ? "pointer" : "default"; };
     canvas.addEventListener("click", this._onClick);
     canvas.addEventListener("mousemove", this._onMove);
     this.resize();
   }
-  destroy() { cancelAnimationFrame(this.raf); this.c.removeEventListener("click", this._onClick); this.c.removeEventListener("mousemove", this._onMove); }
+  destroy() {
+    this.animation?.stop(); this.animation = null;
+    this.motionPreference?.removeEventListener("change", this._onMotionPreference);
+    this.c.removeEventListener("click", this._onClick);
+    this.c.removeEventListener("mousemove", this._onMove);
+  }
 
   /* ---------- geometry ---------- */
   resize() {
@@ -50,7 +62,11 @@ export class BanyanAscii {
     this.cols = Math.floor(W / this.cw); this.rows = Math.floor(H / this.chh);
     this.ox = (W - this.cols * this.cw) / 2;
     this._build(); this._treeCache = null;
-    if (this.model && !this.raf) this.showFinal(this.model);
+    if (this.model) {
+      // Recompute geometry without restarting or completing an in-flight trace.
+      this.route = this._route(this.model);
+      this._draw(this.progress * this.timeline().final[1]);
+    }
   }
   rowOf(year) { // year → grid row; recent years get more height (most papers live there)
     const A = this.anchors;
@@ -197,18 +213,26 @@ export class BanyanAscii {
   }
 
   play(model) {
+    this.animation?.stop(); this.animation = null;
     this.model = model; this.route = this._route(model);
-    cancelAnimationFrame(this.raf);
     if (this.reduced) return this.showFinal(model);
-    this.t0 = performance.now();
-    const tick = () => {
-      const t = (performance.now() - this.t0) / 1000;
-      this._draw(t);
-      if (t < this.timeline().final[1] + 0.1) this.raf = requestAnimationFrame(tick); else this.raf = 0;
-    };
-    this.raf = requestAnimationFrame(tick);
+    this.progress = 0;
+    this._draw(0);
+    // Motion owns the finite frame loop; the renderer retains its staged easing.
+    this.animation = animate(0, 1, {
+      duration: this.timeline().final[1], ease: "linear",
+      onUpdate: (progress) => {
+        this.progress = progress;
+        this._draw(progress * this.timeline().final[1]);
+      },
+      onComplete: () => { this.animation = null; this.progress = 1; },
+    });
   }
-  showFinal(model) { this.model = model; this.route = this._route(model); cancelAnimationFrame(this.raf); this.raf = 0; this._draw(1e9); }
+  showFinal(model) {
+    this.animation?.stop(); this.animation = null;
+    this.model = model; this.route = this._route(model); this.progress = 1;
+    this._draw(this.timeline().final[1]);
+  }
 
   /* ---------- drawing ---------- */
   _draw(t) {
@@ -310,11 +334,21 @@ export class BanyanAscii {
 
     // lit trace cells + moving head
     const drawPath = (cells, p) => {
-      const n = Math.floor(cells.length * p);
+      const progress = cells.length * p, n = Math.floor(progress), fraction = progress - n;
       ctx.font = `bold ${this.fs}px ${MONO}`; ctx.shadowColor = PAL.glow; ctx.shadowBlur = 8; ctx.fillStyle = PAL.trace;
       for (let i = 0; i < n; i++) { const c = cells[i]; ctx.fillText(c.ch, X(c.x), Y(c.y)); ctx.fillText(c.ch, X(c.x + 1), Y(c.y)); }
+      // Fade the next character and interpolate the leading glow between grid cells.
+      // This preserves the ASCII route while avoiding a whole-cell jump each frame.
+      if (n < cells.length) {
+        const next = cells[n];
+        ctx.globalAlpha = fraction;
+        ctx.fillText(next.ch, X(next.x), Y(next.y)); ctx.fillText(next.ch, X(next.x + 1), Y(next.y));
+        ctx.globalAlpha = 1;
+      }
       ctx.shadowBlur = 0;
-      return n > 0 && n < cells.length ? cells[n - 1] : null;
+      if (!cells.length || n >= cells.length) return null;
+      const previous = cells[Math.max(0, n - 1)], next = cells[n];
+      return { x: lerp(previous.x, next.x, fraction), y: lerp(previous.y, next.y, fraction) };
     };
     let head = null;
     if (tracing) head = drawPath(R.backPath, backP) || head;
