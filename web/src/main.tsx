@@ -3,7 +3,11 @@ import { createRoot } from "react-dom/client";
 import { App } from "@modelcontextprotocol/ext-apps";
 import type { Lineage, Paper, WidgetPayload } from "../../shared/types";
 import { BanyanAscii, toTraceModel } from "./ascii/BanyanAscii";
-import demo from "../fixtures/trace_attention.json";
+import { CardsView, PathView, RoadmapView, TreeView, saveToPath, setSendMessage, type Call } from "./views";
+import trace from "../fixtures/trace_attention.json";
+import path from "../fixtures/path_skillmap.json";
+import cards from "../fixtures/cards_attention.json";
+import roadmap from "../fixtures/roadmap_rl.json";
 
 declare global {
   interface Window { openai?: { widgetState?: any; setWidgetState?: (s: any) => void } }
@@ -33,16 +37,39 @@ app.ontoolresult = (r) => {
   emit({ kind: "payload", payload: r.structuredContent as WidgetPayload, query: lastQuery, fresh: true });
 };
 
-if (window.parent === window) {
-  // Opened directly (local preview): replay the fixture.
-  emit({ kind: "payload", payload: demo as unknown as WidgetPayload, fresh: true });
+// Local preview (opened directly): a fake host that replays fixtures. ?fixture=path|cards|roadmap|tree
+const preview = window.parent === window;
+const FIX: Record<string, any> = { trace, path, cards, roadmap, tree: { view: "tree" } };
+const TOOL_FIX: Record<string, string> = { trace_lineage: "trace", get_micro_lesson: "cards", build_roadmap: "roadmap", get_study_path: "path", open_banyan: "tree" };
+
+// Calls a server tool. Render-tool results re-route the widget (no remount); data results are returned.
+const call: Call = async (name, args) => {
+  const r: any = preview
+    ? { structuredContent: name === "search_papers" ? { papers: (trace as any).lineage.nodes } : name === "save_to_path" ? { path: (path as any).path } : FIX[TOOL_FIX[name]] }
+    : await app.callServerTool({ name, arguments: args });
+  if (r.isError) throw new Error((r.content ?? []).map((c: any) => c.text).join(" ") || "Tool failed");
+  const sc = r.structuredContent;
+  if (sc?.view) emit({ kind: "payload", payload: sc, query: (args as any).paper, fresh: true });
+  if (sc?.path?.pathId) window.openai?.setWidgetState?.({ ...(window.openai.widgetState ?? {}), pathId: sc.path.pathId });
+  return sc;
+};
+const pathId = () => window.openai?.widgetState?.pathId as string | undefined;
+
+if (preview) {
+  const f = new URLSearchParams(location.search).get("fixture") ?? "trace";
+  setSendMessage(async (t) => console.log("[banyan] ui/message:", t));
+  emit({ kind: "payload", payload: (FIX[f] ?? trace) as WidgetPayload, fresh: true });
 } else {
-  app.connect().catch((e) => console.error("[banyan] connect failed", e));
+  app.connect().then(() => {
+    if (app.getHostCapabilities()?.message) setSendMessage((text) => app.sendMessage({ role: "user", content: [{ type: "text", text }] }));
+  }).catch((e) => console.error("[banyan] connect failed", e));
 }
 
 function TraceView({ lineage, query, fresh }: { lineage: Lineage; query?: string; fresh: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [sel, setSel] = useState<Paper | null>(null);
+  const [note, setNote] = useState("");
+  const act = (f: () => Promise<unknown>, done?: string) => f().then(() => done && setNote(done), () => setNote("That failed. Try again."));
   const byId = new Map(lineage.nodes.map((p) => [p.id, p]));
   const main = lineage.mainLine.map((id) => byId.get(id)).filter(Boolean) as Paper[];
 
@@ -93,7 +120,11 @@ function TraceView({ lineage, query, fresh }: { lineage: Lineage; query?: string
           <b>{sel.title}</b>
           <span>{sel.year} · {sel.citedBy.toLocaleString()} citations</span>
           <a href={sel.url} target="_blank" rel="noreferrer">Source</a>
-          <button onClick={() => setSel(null)} aria-label="Close">×</button>
+          <button className="act" onClick={() => act(() => call("get_micro_lesson", { paperId: sel.id }))}>Teach me</button>
+          <button className="act" onClick={() => act(() => saveToPath(call, sel.id, pathId()), "Saved")}>Save</button>
+          {sel.id !== lineage.seed && <button className="act" onClick={() => act(() => call("trace_lineage", { paper: sel.id }))}>Trace this</button>}
+          {note && <span role="status">{note}</span>}
+          <button onClick={() => { setSel(null); setNote(""); }} aria-label="Close">×</button>
         </div>
       )}
     </div>
@@ -107,7 +138,10 @@ function Root() {
   if (s.kind === "error") return <p className="msg" role="alert">{s.message}</p>;
   const p = s.payload;
   if (p.view === "trace") return <TraceView lineage={p.lineage} query={s.query} fresh={s.fresh} />;
-  return <p className="msg">The {p.view} view is coming soon.</p>;
+  if (p.view === "path") return <PathView path={p.path} call={call} />;
+  if (p.view === "cards") return <CardsView lesson={p.lesson} call={call} pathId={pathId()} />;
+  if (p.view === "roadmap") return <RoadmapView roadmap={p.roadmap} call={call} />;
+  return <TreeView call={call} />;
 }
 
 createRoot(document.getElementById("root")!).render(<Root />);

@@ -1,0 +1,10 @@
+import { bar, orderItems, focusOf } from "./views";
+import fx from "../fixtures/path_skillmap.json";
+const now = Date.parse("2026-12-10T00:00:00Z");
+const assert = (c: any, m: string) => { if (!c) throw new Error(m); };
+assert(bar(8) === "████████░░", "bar");
+const o = orderItems(fx.path.items as any, now);
+assert(o[0].paper.id === "pg", "due first");
+assert(o.slice(1).every((x, k, a) => k === 0 || a[k - 1].level <= x.level), "then by level");
+assert(focusOf(o, 4, now)!.paper.id === "gae", "focus skips due");
+console.log("ok");

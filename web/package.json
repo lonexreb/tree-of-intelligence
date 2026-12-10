@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "check": "esbuild src/views.check.ts --bundle --platform=node --format=esm --jsx=automatic --log-level=error | node --input-type=module"
   },
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "^1.7.5",
