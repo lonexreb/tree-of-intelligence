@@ -59,3 +59,49 @@ test("ASCII trace animation runs without replacing the teammate renderer", async
   await page.screenshot({path:"test-results/merged-ascii-preview.png"});
   expect(errors).toEqual([]);
 });
+
+test("Motion tree draws branches, reveals children in order, and replays", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  const panel = page.frameLocator("iframe");
+  await panel.getByRole("button", { name: "Tree demo" }).click();
+  const root = panel.getByRole("button", { name: "Video World Models" });
+  const branches = panel.locator(".motion-demo-branches");
+  const children = branches.locator("li > span");
+  await expect(branches).toBeHidden();
+
+  const animation = await root.evaluate((button: HTMLButtonElement) => new Promise(resolve => {
+    const branchList = document.getElementById(button.getAttribute("aria-controls")!)!;
+    const revealed: string[] = [];
+    let drewPartialEdge = false;
+    const start = performance.now();
+    const sample = () => {
+      const edge = branchList.querySelector("path");
+      const dash = edge ? getComputedStyle(edge).strokeDasharray : "";
+      const progress = Number.parseFloat(dash);
+      drewPartialEdge ||= progress > 0 && progress < 1;
+      const cards = Array.from(branchList.querySelectorAll("li > span"));
+      for (const card of cards) {
+        const text = card.textContent!;
+        if (Number(getComputedStyle(card).opacity) > 0.1 && !revealed.includes(text)) revealed.push(text);
+      }
+      if (revealed.length === 3 || performance.now() - start > 3000) {
+        resolve({ drewPartialEdge, revealed });
+      } else {
+        requestAnimationFrame(sample);
+      }
+    };
+    button.click();
+    requestAnimationFrame(sample);
+  }));
+  expect(animation).toEqual({
+    drewPartialEdge: true,
+    revealed: ["Video diffusion", "Autoregressive video", "Interactive simulation"],
+  });
+
+  await root.click();
+  await expect(branches).toBeHidden();
+  await root.click();
+  await expect(children.last()).toHaveCSS("opacity", /^0(?:\.00[0-9]+)?$/);
+  await expect(children.last()).toHaveCSS("opacity", "1");
+});
