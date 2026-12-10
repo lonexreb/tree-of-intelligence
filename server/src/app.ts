@@ -4,14 +4,16 @@ import { PANEL_URI } from "../../shared/types.ts";
 import { WIDGET_HTML } from "./widget_html.ts";
 import { getWorkspace } from "./workspace.ts";
 import { Papers, memoryStore, type Store } from "./papers.ts";
-import { trace } from "./lineage.ts";
+import { trace, rankedRefs } from "./lineage.ts";
+import { generateLesson, type Depth } from "./cards.ts";
+import BRUNO_SKILL from "../../plugin/skills/bruno-micro-lesson/SKILL.md";
 
 /** What a server instance needs; the Worker passes KV + secrets, local Node gets in-memory defaults. */
-export interface Deps { store: Store; openalexKey?: string; userId?: string }
+export interface Deps { store: Store; openalexKey?: string; openaiKey?: string; openaiModel?: string; userId?: string }
 const localStore = memoryStore();
 const env = (k: string) => (globalThis as any).process?.env?.[k] as string | undefined;
 
-export function createServer(deps: Deps = { store: localStore, openalexKey: env("OPENALEX_API_KEY") }) {
+export function createServer(deps: Deps = { store: localStore, openalexKey: env("OPENALEX_API_KEY"), openaiKey: env("OPENAI_API_KEY"), openaiModel: env("OPENAI_MODEL") }) {
   const server = new McpServer({ name: "tree-of-intelligence", version: "0.1.0" });
   const papers = new Papers(deps.store, deps.openalexKey);
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -79,6 +81,35 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
         structuredContent: { view: "trace", lineage },
       };
     } catch (e) { console.error("[trace_lineage]", e); return fail("The trace failed partway. Try again, or trace one of its references."); }
+  });
+
+  server.registerTool("get_micro_lesson", {
+    title: "Teach a paper",
+    description: "Use this when the user wants to learn a paper or one of its roots. Returns 4-6 Bruno-style micro-cards (hook, intuition, one running example, definition, check question). Cards introduce ideas; only your follow-up questions should move the learner's level.",
+    inputSchema: z.strictObject({ paperId: z.string().regex(/^W\d+$/).describe("OpenAlex id from search_papers or trace_lineage"), level: z.enum(["new", "some", "expert"]).optional(), learnerContext }),
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    _meta: { ...open, ui: { resourceUri: PANEL_URI }, "openai/toolInvocation/invoking": "Writing cards…", "openai/toolInvocation/invoked": "Cards ready." },
+  }, async ({ paperId, level, learnerContext: note }) => {
+    const depth: Depth = level ?? "some";
+    const key = `lesson:${paperId}:${depth}`;
+    try {
+      const work = (await papers.works([paperId])).get(paperId);
+      if (!work) return fail(`Unknown paper ${paperId}. Use search_papers to find its id.`);
+      const hit = await deps.store.get(key);
+      let cards = hit ? JSON.parse(hit) : null, cached = !!cards;
+      const model = deps.openaiModel ?? "gpt-6.2-sol";
+      if (!cards) {
+        if (!deps.openaiKey) return fail("Lessons are not configured on this server (missing OpenAI key).");
+        const [abstract, refs] = await Promise.all([papers.abstract(paperId).catch(() => undefined), rankedRefs(papers, work).then((r) => r.slice(0, 3))]);
+        cards = await generateLesson({ paper: work.paper, abstract, refs, depth, learnerNote: note }, { apiKey: deps.openaiKey, model, skill: BRUNO_SKILL });
+        await deps.store.put(key, JSON.stringify(cards)); // ponytail: cached forever per paper+depth; personalised cards come with the learner profile
+      }
+      const check = cards.find((c: any) => c.question);
+      return {
+        content: [{ type: "text" as const, text: `${cards.length} cards on "${work.paper.title}". ${check ? `The check question is: ${check.question.ask} (do not reveal the answer; let the learner try).` : ""}` }],
+        structuredContent: { view: "cards", lesson: { paper: work.paper, cards, model, cached } },
+      };
+    } catch (e) { console.error("[get_micro_lesson]", e); return fail("Could not write cards right now. Try again shortly."); }
   });
   return server;
 }

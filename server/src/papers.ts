@@ -93,6 +93,18 @@ export class Papers {
     return r.results[0] ? this.toWork(r.results[0]) : null;
   }
 
+  /** The abstract, rebuilt from OpenAlex's inverted index (cached). Undefined when OpenAlex has none. */
+  async abstract(id: WorkId): Promise<string | undefined> {
+    const key = `abstract:${id}`, hit = await this.store.get(key);
+    if (hit !== null) return hit || undefined;
+    const inv: Record<string, number[]> | null = (await this.api(`/works/${id}`, { select: "abstract_inverted_index" })).abstract_inverted_index;
+    const words: string[] = [];
+    for (const [w, at] of Object.entries(inv ?? {})) for (const i of at) words[i] = w;
+    const text = words.filter(Boolean).join(" ");
+    await this.store.put(key, text, { expirationTtl: 30 * 86400 });
+    return text || undefined;
+  }
+
   /** Snapshot rows whose title contains every query word, most-cited first. */
   searchSnapshot(q: string, limit: number): Paper[] {
     const words = norm(q).split(" ").filter(Boolean);
