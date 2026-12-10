@@ -3,18 +3,26 @@ import { join } from "node:path";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createMcpExpressApp } from "@modelcontextprotocol/sdk/server/express.js";
-import { createServer } from "./app.ts";
+import { createServer, type Deps } from "./app.ts";
+import { fileStore } from "./node_store.ts";
+
+// Local plugin: one learner on this machine, progress kept in ~/.banyan-tree/store.json. Keys come from the environment.
+const store = fileStore();
+const deps = (stdio: boolean): Deps => ({
+  store, openalexKey: process.env.OPENALEX_API_KEY, openaiKey: process.env.OPENAI_API_KEY, openaiModel: process.env.OPENAI_MODEL,
+  userId: process.env.BANYAN_LOCAL_USER ?? (stdio ? "local" : undefined), // HTTP (tunnel) stays signed out unless set
+});
 
 async function main() {
   if (!process.argv.includes("--http")) {
-    await createServer().connect(new StdioServerTransport());
+    await createServer(deps(true)).connect(new StdioServerTransport());
     return;
   }
   const host = process.env.HOST ?? "127.0.0.1";
   const port = Number(process.env.PORT ?? 3001);
   const app = createMcpExpressApp({ host });
   app.post("/mcp", async (req, res) => {
-    const server = createServer();
+    const server = createServer(deps(false));
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => { void transport.close(); void server.close(); });
     try {

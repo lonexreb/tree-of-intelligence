@@ -8,7 +8,7 @@ This is an implementation handoff, not a new proposal or approval gate. The team
 
 The integration from **`tommy-frontend`**, [PR #10](https://github.com/lonexreb/tree-of-intelligence/pull/10), is merged into **`main`** (`4a1b7fb`). Use the team's normal main-based workflow and preserve uncommitted changes when updating your checkout.
 
-The current demo-view delivery branch is **`codex/mcp-demo-views`**, incorporating main through `57feb78`. This task leaves `main` unchanged and delivers its changes for review.
+The current demo-view delivery branch is **`codex/mcp-demo-views`**, incorporating main through `10777e6`. Real ChatGPT visual acceptance was recorded for the earlier `57feb78` integration; the final remote protocol recheck confirmed all 12 tools, all five demos and the same UI hash. This task leaves `main` unchanged and delivers its changes for review.
 
 From the repository root, with Node 24+:
 
@@ -30,24 +30,24 @@ npm run dev
 | --- | --- |
 | MCP transport | Working local stdio and stateless Streamable HTTP POST `/mcp` |
 | Shell/demo tools | `open_research_panel({})`, `get_workspace({})`, and `open_demo_view({view})` |
-| Research/profile tools | Source implements `search_papers`, `trace_lineage`, `get_micro_lesson`, `save_to_path`, `get_study_path`, `log_interaction`, and `get_profile` |
+| Research/profile tools | Nine handlers: `search_papers`, `trace_lineage`, `get_micro_lesson`, `save_to_path`, `get_study_path`, `log_interaction`, `get_profile`, `whats_new`, and `build_roadmap`; 12 total including shell/demo tools |
 | UI resources | Stable `PANEL_URI` for the empty entrypoint; `open_demo_view` uses a `/demo-<12-character HTML hash>` alias serving the same self-contained HTML |
 | Conversation entrypoint | `thread` metadata registered; actual layout is host-controlled |
-| Plugin package | Source package v0.1.2; rebuild and reinstall to load the new skill and tool; prior local installation was v0.1.1 |
+| Plugin package | Source/server v0.2.0; preserves main's research-oriented metadata and default prompt, with demo support alongside it |
 | Private cloud plugin | Existing connection updated in place to v1.1.0 with Open Research View; one skill and one existing app |
 | Research UI | Trace animation, cards, roadmap, path skill map and tree search/list integrated |
 | Whole-tree layout | Full labeled snapshot tree is still pending |
-| Remaining tools | `build_roadmap` and `open_banyan` are not registered |
-| Data | The `Papers` adapter uses the 192-work snapshot and OpenAlex; the 5,000-work import remains outstanding |
+| Remaining tools | `open_banyan` is not registered; `build_roadmap` is implemented |
+| Data | The `Papers` adapter uses 4,876 distinct snapshot works and OpenAlex; report the exact count rather than 5,000 |
 | Auth/storage | Worker source implements OAuth 2.1/GitHub and KV storage; KV provisioning, secrets, deployment and authenticated acceptance are unverified |
 | Skills | `open-research-view` is installed and verified in the cloud plugin; local source packages all three skills, including Bruno and the MIT-licensed Socratic tutor |
-| ChatGPT acceptance | All five demos and explicit skill invocation verified; latest merged alias recheck passed for six-card UI/diagrams, disabled answer/save/quiz controls, answer reveal, Cards Refresh and ASCII learner markers |
+| ChatGPT acceptance | Through the `57feb78` integration: all five demos, explicit skill invocation, six-card/diagram UI, disabled demo controls, reveal/Refresh and ASCII learner markers; `10777e6` remote protocol check passed with the same UI hash; no new visual check claimed |
 
-The final merged `npm test` run passed the build, typechecks, skill-map checks, **10 server tests** and **24 browser tests**, including telemetry during rendering and both local-response completion orders. The Worker passed `wrangler deploy --dry-run`; no deployment occurred. The upstream ASCII renderer still has `@ts-nocheck`; this does not establish strict typing of its internals.
+The final `10777e6` integration passed build/typechecks/skill-map checks, **12 server tests** and **24 browser tests**, plus Worker `wrangler deploy --dry-run` without deployment. Protocol tests isolate `BANYAN_STORE` for both transports. The remote SDK check confirmed 12 tools, all five demo payloads, signed-out profile behavior and the unchanged previously inspected UI hash. The upstream renderer retains `@ts-nocheck`.
 
 ## Research backend source and deployment boundary
 
-The source implementations from main through `57feb78` are:
+The source implementations from main through `10777e6` are:
 
 | Tool | Behavior in source | Configuration/access |
 | --- | --- | --- |
@@ -58,10 +58,14 @@ The source implementations from main through `57feb78` are:
 | `get_study_path` | Returns `view: "path"` with stored progress and review information | Requires an authenticated learner |
 | `log_interaction` | Records card/check usage; app-only tool | Requires an authenticated learner |
 | `get_profile` | Returns the learner's stable id | Requires an authenticated learner |
+| `whats_new` | Up to five recent arXiv papers for chosen/learner/default branches; cached for one hour | Signed-out access supported; no arXiv API key |
+| `build_roadmap` | Selects ordered stages from snapshot branches and returns `view: "roadmap"` | Signed-out access supported; no provider key needed for snapshot selection |
 
 `server/src/worker.ts` supplies the HTTP/OAuth entry, GitHub authorization flow, token validation and protected-resource metadata. Its `OAUTH_KV` binding stores OAuth data, paper/lesson caches, paths and learner profiles. `server/wrangler.jsonc` still has `REPLACE_WITH_KV_ID`; this merge does not provision the namespace or deploy the Worker. Configure the actual KV binding, GitHub OAuth client/callback, and provider secrets through the intended deployment workflow. Secret names are `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `OPENAI_API_KEY` and optional `OPENALEX_API_KEY`; `PUBLIC_ORIGIN` and `OPENAI_MODEL` are optional settings. Never place secret values in this repository.
 
-The Node entry defaults to a process-local in-memory store and reads server-side environment configuration. `BANYAN_LOCAL_USER` is a local-development identity override, not public shared authentication. Final demo acceptance explicitly unset `OPENAI_API_KEY`, `OPENALEX_API_KEY` and `BANYAN_LOCAL_USER` on the remote Node process. That temporary tunnel and the Worker dry run do not establish that GitHub OAuth, durable KV state, provider calls or authenticated tutoring work in production. Those require their own deployed-host checks. `build_roadmap` and `open_banyan` remain unimplemented; their demo views do not imply working backend tools.
+The Node entry now injects a file store at `~/.banyan-tree/store.json`; override it with `BANYAN_STORE`. Stdio uses learner id `local` unless `BANYAN_LOCAL_USER` overrides it. HTTP has no learner unless that variable is explicitly set. The low-level `createServer()` helper still has an in-memory fallback, but that is not the normal Node entry's persistence behavior.
+
+For a public demo tunnel, use a fresh dedicated `BANYAN_STORE` file as well as unsetting `OPENAI_API_KEY`, `OPENALEX_API_KEY` and `BANYAN_LOCAL_USER`. Signed-out HTTP still reads its configured store, so it must not reuse a developer's existing personal lesson/cache file. The [tested runbook](chatgpt-verification.md#reconnect-or-reproduce) shows the isolated launch. The temporary tunnel and Worker dry run do not establish GitHub OAuth, durable KV state or live provider acceptance. `open_banyan` remains unimplemented; `build_roadmap` now has a real snapshot-backed handler.
 
 ## Open and switch demo views
 
@@ -78,6 +82,7 @@ For a direct skill invocation, select **Open Research View** in a host that expo
 | Change | Source location |
 | --- | --- |
 | Research backend / register tools | `server/src/app.ts`; implementations in `papers.ts`, `lineage.ts`, `cards.ts`, `paths.ts` |
+| arXiv updates / local persistence | `server/src/arxiv.ts`, `server/src/node_store.ts` |
 | Worker OAuth / deployment config | `server/src/worker.ts`, `server/wrangler.jsonc` |
 | Initial workspace data | `server/src/workspace.ts` |
 | View routing and trace interaction | `web/src/ResearchContent.tsx` |
@@ -100,7 +105,7 @@ For a direct skill invocation, select **Open Research View** in a host that expo
 4. From the UI, call `await bridge.call("trace_lineage", { paper: query })`. This reroutes a valid render result and returns structured data for data-only results. The existing view components already receive this caller. Raw `app.callServerTool` returns the response but does not automatically switch views.
 5. Keep `shared/types.ts` and `web/src/payload.ts` aligned if you extend the payload, then update fixtures and relevant checks. The old contract excerpt in the product reference is not a replacement for these files.
 
-Current view calls include `trace_lineage`, `get_micro_lesson`, `search_papers`, and `save_to_path`, and the tutor uses study-path and learner features. Confirm actual schemas in `server/src/app.ts` and callers in `ResearchContent.tsx` / `views.tsx`; historical product-reference contracts are not a replacement for the implementation. In particular, `save_to_path` requires `attemptId`, and the tutor's concept-to-roadmap route still depends on the unimplemented `build_roadmap` tool.
+Current view calls include `trace_lineage`, `get_micro_lesson`, `search_papers`, and `save_to_path`, and the tutor uses study-path and learner features. Confirm actual schemas in `server/src/app.ts` and callers in `ResearchContent.tsx` / `views.tsx`; historical product-reference contracts are not a replacement for the implementation. In particular, `save_to_path` requires `attemptId`. The tutor's concept-to-roadmap route can now use `build_roadmap({goal, branches?, learnerContext?})`.
 
 If you want the entrypoint itself to return research content, change `getWorkspace()`'s return annotation from `WorkspacePayload` to `PanelPayload`, return a supported research shape, and update the server's empty-workspace text and protocol tests. It is also valid to leave the entrypoint empty and open research through separate render tools.
 

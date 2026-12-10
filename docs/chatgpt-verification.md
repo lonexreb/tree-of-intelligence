@@ -1,6 +1,10 @@
 # ChatGPT side-panel and skill verification
 
-The final bundle on `codex/mcp-demo-views`, incorporating main through `57feb78`, passed the merged checks and a fresh ChatGPT UI recheck on 2026-12-10. This log retains the initial five-view acceptance and separately records the latest merged Cards/ASCII acceptance. Main was not changed by this task. Demo acceptance does not establish provider, authentication, durable storage or production readiness.
+The current bundle on `codex/mcp-demo-views` incorporates main through `10777e6`. It passed the final automated suite, Worker dry run and remote MCP protocol recheck. The real ChatGPT visual check below was performed on the earlier `57feb78` integration; the current bundle serves the same verified UI hash. No new visual acceptance is claimed for the second merge. Main was not changed by this task. Demo acceptance does not establish provider, authentication, deployed storage or production readiness.
+
+## Final remote protocol recheck — 2026-12-10
+
+After the `10777e6` merge, the existing tunnel's Node process was restarted with a fresh dedicated temporary `BANYAN_STORE` and with provider keys and `BANYAN_LOCAL_USER` unset. An MCP SDK client verified **12 registered tools**, successful `open_demo_view` calls for all five views with their matching `view` and `bundled-fixture` marker, and an error from `get_profile` confirming signed-out access. The resource alias was `demo-4bcf1c85ff7f`, matching the built HTML and the UI already inspected in ChatGPT. No personal store was reused, and no live provider or OAuth flow was exercised.
 
 ## Latest merged UI check — 2026-12-10
 
@@ -43,17 +47,17 @@ The existing private cloud plugin was updated in place through **Edit → Add sk
 
 In a fresh conversation, the request **“Use the open-research-view skill to show cards.”** invoked the tool and displayed the actual Cards panel. Expanded work showed the skill-use announcement, “I’ll use the open-research-view skill…”. This verifies explicit skill invocation as well as natural-language tool selection.
 
-The local source package is separately versioned as **v0.1.2** and includes all three skills: `open-research-view`, `bruno-micro-lesson`, and `socratic-tutor`. Only the view-opening skill was installed into this cloud plugin. This check does not establish that the full Bruno/Socratic tutoring workflow is available in ChatGPT.
+The local source package is separately versioned as **v0.2.0** and includes all three skills: `open-research-view`, `bruno-micro-lesson`, and `socratic-tutor`. Only the view-opening skill was installed into this cloud plugin. This check does not establish that the full Bruno/Socratic tutoring workflow is available in ChatGPT.
 
 Plugin Creator's source connector returned 404 for this custom MCP registration, so the existing plugin's supported browser editor was used for the skill update. The server, plugin identity, connection, and audience were preserved.
 
 ## Automated checks
 
-The final merged `npm test` run passed the build, web/server typechecks, skill-map checks, **10 server tests**, and **24 browser tests**. Server checks cover the MCP protocols plus cards, lineage and path behavior. Browser coverage includes all five tool-backed demo views, Refresh/recovery, overlapping requests, telemetry during rendering, both local-response completion orders, disabled backend controls, and working card navigation/answer reveal. These checks supplement native ChatGPT observations; they do not validate live providers or deployed persistence.
+The final `10777e6` integration's `npm test` run passed build, web/server typechecks, skill-map checks, **12 server tests** and **24 browser tests**. The stdio and HTTP protocol tests use isolated temporary `BANYAN_STORE` files. Browser coverage includes all five demos, Refresh/recovery, overlapping requests, telemetry during rendering, both local-response completion orders, disabled backend controls and working answer reveal. These checks supplement the earlier native ChatGPT observations; they do not validate live providers or deployed persistence.
 
 ## Worker packaging check
 
-`wrangler deploy --dry-run` passed for the merged Worker. This checked its deployment bundle without deploying a Worker. Actual KV provisioning, secrets, GitHub OAuth configuration and deployed-host acceptance remain separate tasks.
+`wrangler deploy --dry-run` passed again for the final `10777e6` integration. This checked the deployment bundle without deploying a Worker. Actual KV provisioning, secrets, GitHub OAuth configuration and deployed-host acceptance remain separate tasks.
 
 ## Reconnect or reproduce
 
@@ -61,7 +65,8 @@ The verification used the built server and official Homebrew `cloudflared` 2026.
 
 ```sh
 npm run build
-env -u OPENAI_API_KEY -u OPENALEX_API_KEY -u BANYAN_LOCAL_USER NODE_ENV=production PORT=3004 node plugin/tree-of-intelligence/dist/server.cjs --http
+DEMO_STORE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/tree-of-intelligence-demo.XXXXXX")"
+env -u OPENAI_API_KEY -u OPENALEX_API_KEY -u BANYAN_LOCAL_USER BANYAN_STORE="$DEMO_STORE_DIR/store.json" NODE_ENV=production PORT=3004 node plugin/tree-of-intelligence/dist/server.cjs --http
 ```
 
 In another terminal:
@@ -101,16 +106,16 @@ The initial alias revision passed native ChatGPT acceptance with working Cards n
 
 ## Backend source and remaining deployment work
 
-Main through `57feb78` implements `search_papers`, `trace_lineage`, `get_micro_lesson`, `save_to_path`, `get_study_path`, `log_interaction`, and `get_profile`, with a `Papers` adapter using the committed snapshot and OpenAlex. `server/src/worker.ts` implements OAuth 2.1 with GitHub login and uses `OAUTH_KV` for OAuth, caches, paths and learner state. These are source implementations, not evidence that a configured Worker is deployed.
+Main through `10777e6` implements nine research/profile handlers: `search_papers`, `trace_lineage`, `get_micro_lesson`, `save_to_path`, `get_study_path`, `log_interaction`, `get_profile`, `whats_new` and `build_roadmap`. The `Papers` adapter uses 4,876 distinct snapshot works and OpenAlex; roadmaps select snapshot branches, while arXiv updates need no key and are cached for one hour. The Worker implements OAuth 2.1/GitHub and `OAUTH_KV`. These source implementations and the dry run do not mean a configured Worker is deployed.
 
-The committed Worker config still needs a real KV namespace; provider keys, GitHub OAuth client/callback, secrets and deployment must be configured and verified separately. Node defaults to an in-memory store, and the temporary Node tunnel used here is not an OAuth-enabled Worker deployment. Live generation, authenticated saving, learner profiles and durable progress were not exercised by the demo acceptance. `build_roadmap` and `open_banyan` remain unimplemented. See the [backend handoff](developer-handoff.md#research-backend-source-and-deployment-boundary).
+The committed Worker config still needs a real KV namespace; provider keys, GitHub OAuth client/callback, secrets and deployment must be configured and verified separately. The Node entry now defaults to `~/.banyan-tree/store.json` (`BANYAN_STORE` overrides it), with learner `local` for stdio and no learner for HTTP unless explicitly set. Signed-out HTTP still reads its store, so the public demo uses a fresh isolated file rather than personal cached lessons. The Node tunnel is not an OAuth-enabled Worker deployment. Live generation, authenticated saving and deployed progress were not exercised by demo acceptance. `open_banyan` remains unimplemented; `build_roadmap` is implemented. See the [backend handoff](developer-handoff.md#research-backend-source-and-deployment-boundary).
 
 `open_demo_view` stays fixed sample data. Its backend-dependent controls remain disabled even after the real handlers are added; no demo should silently execute a research lookup, save or learner event. Only Open Research View is installed in the private cloud plugin; the new tutor-source changes are not a cloud skill installation.
 
 ## Scope and remaining work
 
-The local stdio package is **v0.1.2**; the existing private cloud plugin with the added view-opening skill is **v1.1.0**. They have separate release histories. Nothing was published to the public plugin directory, and the temporary tunnel is not permanent hosting. Both the server and tunnel processes must remain running for this connection to work.
+The local stdio package is **v0.2.0**; the existing private cloud plugin with the added view-opening skill is **v1.1.0**. They have separate release histories. Nothing was published to the public plugin directory, and the temporary tunnel is not permanent hosting. Both the server and tunnel processes must remain running for this connection to work.
 
-Verified scope includes the initial empty panel/Refresh, all five sample views through natural language, view-button switching, and explicit skill invocation. The final merged bundle additionally passed the fresh six-card/ASCII checks, disabled demo interactions, answer reveal and Refresh preserving Cards/Connected. Deployed live search/lineage/lessons, authenticated saves and personal progress, native desktop rendering, separate manual thread-entrypoint-menu launch, and the complete tutoring workflow remain unverified. Real handlers now exist in source; `build_roadmap` and `open_banyan` remain pending. The paper-browser demo exposes the search interface without executing live search. Continue using the existing shell and [MCP contract](mcp-contract.md).
+Verified scope includes the initial five natural-language views and explicit skill invocation, the `57feb78` six-card/ASCII visual checks, and the final `10777e6` protocol recheck with the unchanged UI hash. Deployed live research, authenticated saves and personal progress, native desktop rendering, separate manual thread-entrypoint-menu launch and the complete tutor remain unverified. `build_roadmap` now exists; `open_banyan` remains pending. The paper-browser demo shows its interface without executing live search. Continue using the existing shell and [MCP contract](mcp-contract.md).
 
 References: [Connect and test in ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt), [Cloudflare quick tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).

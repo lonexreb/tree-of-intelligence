@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { spawn } from "node:child_process";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -13,7 +15,7 @@ const demoViews = ["trace", "cards", "roadmap", "path", "tree"] as const;
 const demoLabel = "Demo · sample data, not live research";
 async function verify(client: Client) {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(tool => tool.name).sort(), ["get_micro_lesson", "get_profile", "get_study_path", "get_workspace", "log_interaction", "open_demo_view", "open_research_panel", "save_to_path", "search_papers", "trace_lineage"]);
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ["build_roadmap", "get_micro_lesson", "get_profile", "get_study_path", "get_workspace", "log_interaction", "open_demo_view", "open_research_panel", "save_to_path", "search_papers", "trace_lineage", "whats_new"]);
   const entry = tools.find(tool => tool.name === "open_research_panel")!;
   assert.deepEqual(entry._meta?.["openai/ui"], { entrypoints: [{ type: "thread" }] });
   assert.equal((entry._meta?.ui as {resourceUri:string}).resourceUri, PANEL_URI);
@@ -60,12 +62,14 @@ async function verify(client: Client) {
   await assert.rejects(client.readResource({uri:"ui://unknown"}));
 }
 test("installed stdio bundle serves the empty panel and validated demo views", async () => {
+  const storeDir = await mkdtemp(join(tmpdir(), "toi-protocol-"));
   const client = new Client({name:"test",version:"1"});
-  try { await client.connect(new StdioClientTransport({command:process.execPath,args:[executable,"--stdio"]})); await verify(client); }
-  finally { await client.close(); }
+  try { await client.connect(new StdioClientTransport({command:process.execPath,args:[executable,"--stdio"],env:{BANYAN_STORE:join(storeDir,"store.json")}})); await verify(client); }
+  finally { await client.close(); await rm(storeDir,{recursive:true,force:true}); }
 });
 test("HTTP transport supports the same MCP contract", async () => {
-  const server = spawn(process.execPath,[executable,"--http"],{env:{...process.env,PORT:"0"},stdio:["ignore","ignore","pipe"]});
+  const storeDir = await mkdtemp(join(tmpdir(), "toi-protocol-"));
+  const server = spawn(process.execPath,[executable,"--http"],{env:{...process.env,PORT:"0",BANYAN_STORE:join(storeDir,"store.json")},stdio:["ignore","ignore","pipe"]});
   try {
     // Port 0 gets an ephemeral listener; server logs its actual bound address.
     const url = await new Promise<string>((resolve,reject) => {
@@ -78,5 +82,5 @@ test("HTTP transport supports the same MCP contract", async () => {
     try { await client.connect(new StreamableHTTPClientTransport(new URL(url))); await verify(client); }
     finally { await client.close(); }
     assert.equal((await fetch(url)).status,405);
-  } finally { server.kill(); }
+  } finally { server.kill(); await rm(storeDir,{recursive:true,force:true}); }
 });

@@ -12,6 +12,8 @@ import { trace, rankedRefs } from "./lineage.ts";
 import { generateLesson, type Depth } from "./cards.ts";
 import BRUNO_SKILL from "../../plugin/skills/bruno-micro-lesson/SKILL.md";
 import { Learners } from "./paths.ts";
+import { whatsNew, DEFAULT_BRANCHES } from "./arxiv.ts";
+import type { Branch } from "../../shared/types.ts";
 
 // ChatGPT caches HTML by resource URI. Keep the original entrypoint alias stable,
 // while every changed demo UI gets a deterministic new cache key.
@@ -23,7 +25,7 @@ const localStore = memoryStore();
 const env = (k: string) => (globalThis as any).process?.env?.[k] as string | undefined;
 
 export function createServer(deps: Deps = { store: localStore, openalexKey: env("OPENALEX_API_KEY"), openaiKey: env("OPENAI_API_KEY"), openaiModel: env("OPENAI_MODEL"), userId: env("BANYAN_LOCAL_USER") }) {
-  const server = new McpServer({ name: "tree-of-intelligence", version: "0.1.2" });
+  const server = new McpServer({ name: "tree-of-intelligence", version: "0.2.0" });
   const papers = new Papers(deps.store, deps.openalexKey);
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
   const result = async () => ({
@@ -201,6 +203,68 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     if (!learners) return needSignIn();
     await learners.log(attemptId, event, correct);
     return { content: [{ type: "text" as const, text: "ok" }], structuredContent: { ok: true } };
+  });
+
+  const BRANCHES = ["foundations", "linear-algebra", "probability", "optimization", "nlp-pre-transformer", "attention-transformers", "pretraining", "midtraining", "post-training-alignment", "rl", "reasoning", "serving-inference", "vision", "other"] as const;
+  server.registerTool("whats_new", {
+    title: "What's new",
+    description: "Use this when the learner asks what is new on their branch or in an area of AI. Returns up to 5 recent arXiv papers, each with a one-line reason. If no branches are given, uses the signed-in learner's study-path branches.",
+    inputSchema: z.strictObject({ branches: z.array(z.enum(BRANCHES)).max(4).optional(), days: z.number().int().min(1).max(14).optional() }),
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    _meta: open,
+  }, async ({ branches, days }) => {
+    let use = branches as Branch[] | undefined;
+    if (!use?.length && learners) use = [...new Set((await Promise.all((await learners.pathIds()).map((id) => learners.path(id)))).flatMap((p) => p?.branches ?? []))].slice(0, 4);
+    if (!use?.length) use = DEFAULT_BRANCHES;
+    try {
+      const papers = await whatsNew(deps.store, use, days ?? 7);
+      return {
+        content: [{ type: "text" as const, text: papers.length ? papers.map((p) => `${p.title} (arXiv ${p.arxivId}). ${p.why}`).join("\n") : `Nothing new in the last ${days ?? 7} days on: ${use.join(", ")}.` }],
+        structuredContent: { papers },
+      };
+    } catch (e) { console.error("[whats_new]", e); return fail("arXiv is not answering right now. Try again in a minute."); }
+  });
+
+  // Goal words → branch; title matching is only the fallback ("post-training" would otherwise hit "Pre-training" titles).
+  const GOAL_WORDS: Partial<Record<Branch, RegExp>> = {
+    "rl": /\brl\b|reinforcement|policy|reward/, "post-training-alignment": /post-?training|rlhf|dpo|alignment|preference/,
+    "reasoning": /reason|chain[- ]of[- ]thought/, "attention-transformers": /attention|transformer/, "pretraining": /\bpre-?training|language model|llm/,
+    "midtraining": /mid-?training/, "serving-inference": /serving|inference|quantiz|speculative/, "vision": /vision|image|diffusion/,
+    "optimization": /optimi[sz]|adam|sgd/, "probability": /bayes|probab|variational/, "nlp-pre-transformer": /word2vec|embedding|seq2seq|translation/,
+  };
+  // Roots → canopy: the order stages are taught in.
+  const ORDER: Branch[] = ["foundations", "linear-algebra", "probability", "optimization", "nlp-pre-transformer", "vision", "attention-transformers", "pretraining", "midtraining", "rl", "post-training-alignment", "reasoning", "serving-inference"];
+  server.registerTool("build_roadmap", {
+    title: "Build a roadmap",
+    description: "Use this when the learner names a goal (e.g. 'post-training RL') rather than one paper. Returns 3-6 stages from roots to canopy, each with 3-6 of the most-cited papers on that branch. Use the stage papers as the tutor's subskills.",
+    inputSchema: z.strictObject({ goal: z.string().min(2).max(120), branches: z.array(z.enum(BRANCHES)).max(6).optional(), learnerContext }),
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    _meta: { ...open, ui: { resourceUri: PANEL_URI }, "openai/toolInvocation/invoking": "Planting a roadmap…", "openai/toolInvocation/invoked": "Roadmap ready." },
+  }, async ({ goal, branches, learnerContext: note }) => {
+    await learners?.noteContext(note);
+    let picked = (branches as Branch[] | undefined)?.filter((b) => ORDER.includes(b));
+    if (!picked?.length) {
+      const g = ` ${goal.toLowerCase()} `;
+      picked = (Object.entries(GOAL_WORDS) as [Branch, RegExp][]).filter(([, re]) => re.test(g)).map(([b]) => b);
+    }
+    if (!picked.length) {
+      const count = new Map<Branch, number>();
+      for (const p of papers.matchAny(goal, 60)) if (p.branch && p.branch !== "other") count.set(p.branch, (count.get(p.branch) ?? 0) + 1);
+      picked = [...count].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b]) => b);
+    }
+    if (!picked.length) return fail(`No branch matched "${goal}". Name branches, e.g. rl, post-training-alignment.`);
+    // Always start from the roots the picked branches stand on.
+    const want = new Set<Branch>(["foundations", "optimization", ...picked]);
+    const stages = ORDER.filter((b) => want.has(b)).slice(-6).map((b, i, all) => ({
+      label: `${i === 0 ? "Roots" : i === all.length - 1 ? "Canopy" : "Trunk"}: ${b.replace(/-/g, " ")}`,
+      branch: b,
+      papers: papers.topOfBranch(b, 4).sort((x, y) => x.year - y.year),
+    })).filter((s) => s.papers.length);
+    const roadmap = { goal, stages };
+    return {
+      content: [{ type: "text" as const, text: await withNote(`Roadmap for "${goal}": ${stages.map((s) => `${s.label} (${s.papers.map((p) => p.title).join("; ")})`).join(" → ")}`) }],
+      structuredContent: { view: "roadmap", roadmap },
+    };
   });
 
   server.registerTool("get_profile", {
