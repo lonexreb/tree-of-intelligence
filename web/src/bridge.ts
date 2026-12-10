@@ -9,16 +9,22 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
   const extensions = new OpenAIExtensions(app);
   let query: string | undefined;
   let demoView: DemoView | undefined;
+  let traceArgs: Record<string, unknown> | undefined;
+  let hostArgs: Record<string, unknown> | undefined;
   let hostGeneration = 0;
   let nextRequest = 0;
   let latestRenderedRequest = 0;
   const isCurrent = (request: number, host: number) =>
     host === hostGeneration && request >= latestRenderedRequest;
-  app.ontoolinput = input => { query = typeof input.arguments?.paper === "string" ? input.arguments.paper : undefined; };
-  const receive = (result: { isError?: boolean; structuredContent?: unknown }) => {
+  app.ontoolinput = input => { hostArgs = input.arguments; };
+  const receive = (result: { isError?: boolean; structuredContent?: unknown }, args?: Record<string, unknown>) => {
     if (result.isError) throw new Error("Workspace request failed. Try again.");
     const payload = parsePanelPayload(result.structuredContent);
     demoView = payload.view !== "empty" && payload.demo ? payload.view : undefined;
+    query = typeof args?.paper === "string" ? args.paper : undefined;
+    traceArgs = payload.view === "trace" && !demoView && query
+      ? { paper: payload.lineage.seed, ...(typeof args?.depth === "number" ? { depth: args.depth } : {}) }
+      : undefined;
     onPayload(payload);
   };
   const styles = () => {
@@ -29,7 +35,7 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
     if (inset) document.body.style.padding = `${inset.top}px ${inset.right}px ${inset.bottom}px ${inset.left}px`;
   };
   app.ontoolresult = result => {
-    try { receive(result); hostGeneration += 1; }
+    try { receive(result, hostArgs); hostGeneration += 1; }
     catch (error) { onStatus((error as Error).message); }
   };
   app.onclose = () => onStatus("Disconnected");
@@ -45,7 +51,7 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
       const host = hostGeneration;
       let result;
       try {
-        result = await app.callServerTool({ name, arguments: args }, { timeout: 10000 });
+        result = await app.callServerTool({ name, arguments: args }, { timeout: name === "trace_lineage" ? 30000 : 10000 });
       } catch (error) {
         if (!isCurrent(started, host) && (name === "open_demo_view" || name === "get_workspace")) return;
         throw error;
@@ -55,8 +61,7 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
       if (result.isError) throw new Error(result.content?.filter(c => c.type === "text").map(c => c.text).join(" ") || "Tool failed");
       const data = result.structuredContent;
       if (data && "view" in data && isCurrent(started, host)) {
-        query = typeof args.paper === "string" ? args.paper : undefined;
-        receive(result);
+        receive(result, args);
         // Data-only calls (including card telemetry) never cancel a render.
         latestRenderedRequest = started;
       }
@@ -73,11 +78,12 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
       const host = hostGeneration;
       const request = demoView
         ? { name: "open_demo_view", arguments: { view: demoView } }
-        : { name: "get_workspace", arguments: {} };
+        : traceArgs ? { name: "trace_lineage", arguments: traceArgs } : { name: "get_workspace", arguments: {} };
+      const renderArgs = request.name === "trace_lineage" ? { ...request.arguments, paper: query } : undefined;
       try {
-        const result = await app.callServerTool(request, { timeout: 10000 });
+        const result = await app.callServerTool(request, { timeout: request.name === "trace_lineage" ? 30000 : 10000 });
         if (isCurrent(started, host)) {
-          receive(result);
+          receive(result, renderArgs);
           latestRenderedRequest = started;
         }
       } catch (error) {

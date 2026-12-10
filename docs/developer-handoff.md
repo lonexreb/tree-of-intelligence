@@ -1,5 +1,9 @@
 # Developer handoff: continue inside the MCP plugin
 
+Local v0.3.0 opens on one animated tree. Ask the installed plugin to trace an
+exact title or arXiv ID, or enter it in the panel. See the [v0.3.0 verification
+and debugging steps](chatgpt-verification.md#local-live-tree-package-v030).
+
 The **local development template is complete**. It provides a runnable MCP server, an installable local plugin, one host-connected React shell and the teammate's five research view routes. `open_demo_view` exposes those views through MCP using labeled fixtures, with an `open-research-view` skill for explicit or natural-language invocation. **All five demo views and explicit skill invocation were verified in ChatGPT Work web (Chrome)** on 2026-12-10. After merging main through `57feb78`, a fresh check also verified the updated six-card UI, disabled demo controls, answer reveal, Cards Refresh and ASCII trace with sample learner markers. See [exact prompts, observations, and reconnection](chatgpt-verification.md). Main adds research-tool, learner-state and Worker OAuth source; those live workflows require separate configuration and acceptance.
 
 This is an implementation handoff, not a new proposal or approval gate. The team will coordinate hackathon tasks directly.
@@ -17,7 +21,7 @@ npm run setup
 npm run dev
 ```
 
-- `http://127.0.0.1:3001/`: empty workspace through the real MCP test host.
+- `http://127.0.0.1:3001/` opens the starter tree through the real MCP test host.
 - `http://127.0.0.1:3001/?fixture=trace`: the teammate's ASCII animation.
 - Other fixture values: `cards`, `roadmap`, `path`, `tree`.
 - The fixture banner identifies sample data. Legacy fixture-preview actions call real MCP handlers and depend on their provider/auth configuration. Marked `open_demo_view` payloads disable backend-dependent actions even when handlers exist.
@@ -31,9 +35,9 @@ npm run dev
 | MCP transport | Working local stdio and stateless Streamable HTTP POST `/mcp` |
 | Shell/demo tools | `open_research_panel({})`, `get_workspace({})`, and `open_demo_view({view})` |
 | Research/profile tools | Nine handlers: `search_papers`, `trace_lineage`, `get_micro_lesson`, `save_to_path`, `get_study_path`, `log_interaction`, `get_profile`, `whats_new`, and `build_roadmap`; 12 total including shell/demo tools |
-| UI resources | Stable `PANEL_URI` for the empty entrypoint; `open_demo_view` uses a `/demo-<12-character HTML hash>` alias serving the same self-contained HTML |
+| UI resources | Stable `PANEL_URI` for the thread entrypoint; trace and demo aliases include the compiled HTML hash |
 | Conversation entrypoint | `thread` metadata registered; actual layout is host-controlled |
-| Plugin package | Source/server v0.2.0; preserves main's research-oriented metadata and default prompt, with demo support alongside it |
+| Plugin package | Source/server v0.3.0; the starter prompt traces Attention |
 | Private cloud plugin | Existing connection updated in place to v1.1.0 with Open Research View; one skill and one existing app |
 | Research UI | Trace animation, cards, roadmap, path skill map and tree search/list integrated |
 | Whole-tree layout | Full labeled snapshot tree is still pending |

@@ -8,33 +8,38 @@ import { getDemoView } from "./demo.ts";
 import { DEMO_VIEWS, DEMO_VIEW_LABELS, DEMO_LABEL } from "../../shared/demo.ts";
 
 import { Papers, memoryStore, type Store } from "./papers.ts";
-import { trace, rankedRefs } from "./lineage.ts";
+import { rankedRefs } from "./lineage.ts";
+import { traceCached } from "./trace_cache.ts";
 import { cardSchema, checkLesson, lessonBrief, type Depth } from "./cards.ts";
 import BRUNO_SKILL from "../../plugin/skills/bruno-micro-lesson/SKILL.md";
 import { Learners } from "./paths.ts";
 import { whatsNew, DEFAULT_BRANCHES } from "./arxiv.ts";
 import type { Branch } from "../../shared/types.ts";
 
-// ChatGPT caches HTML by resource URI. Keep the original entrypoint alias stable,
-// while every changed demo UI gets a deterministic new cache key.
-const demoPanelUri = `${PANEL_URI}/demo-${createHash("sha256").update(WIDGET_HTML).digest("hex").slice(0, 12)}`;
+// Preserve the thread entrypoint URI; traces and demos can address the latest compiled UI directly.
+const widgetHash = createHash("sha256").update(WIDGET_HTML).digest("hex").slice(0, 12);
+const demoPanelUri = `${PANEL_URI}/demo-${widgetHash}`;
+const tracePanelUri = `${PANEL_URI}/trace-${widgetHash}`;
 
 /** What a server instance needs; the Worker passes KV + secrets, local Node gets in-memory defaults. */
-export interface Deps { store: Store; openalexKey?: string; userId?: string; resourceMetadataUrl?: string }
+export interface Deps { store: Store; cache?: Store; openalexKey?: string; userId?: string; resourceMetadataUrl?: string }
 const localStore = memoryStore();
 const env = (k: string) => (globalThis as any).process?.env?.[k] as string | undefined;
 
 export function createServer(deps: Deps = { store: localStore, openalexKey: env("OPENALEX_API_KEY"), userId: env("BANYAN_LOCAL_USER") }) {
-  const server = new McpServer({ name: "tree-of-intelligence", version: "0.2.0" });
-  const papers = new Papers(deps.store, deps.openalexKey);
+  const server = new McpServer({ name: "tree-of-intelligence", version: "0.3.0" }, {
+    instructions: "For a named research paper or identifier, call trace_lineage to return its real citation tree. For a request to open the tree without naming a paper, call open_research_panel. Use open_demo_view only when a fixed sample is explicitly requested.",
+  });
+  const cache = deps.cache ?? deps.store;
+  const papers = new Papers(cache, deps.openalexKey);
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-  const result = async () => ({
-    content: [{ type: "text" as const, text: "Tree of Intelligence workspace is ready. No research content has been added." }],
-    structuredContent: { ...await getWorkspace() },
+  const result = () => ({
+    content: [{ type: "text" as const, text: "Opened the Tree of Intelligence on a saved citation trace for Attention Is All You Need. Call trace_lineage to draw a different paper." }],
+    structuredContent: getWorkspace(),
   });
   server.registerTool("open_research_panel", {
     title: "Tree of Intelligence",
-    description: "Open the Tree of Intelligence research workspace. The starter workspace is empty.",
+    description: "Use this when the user wants to open the interactive research tree without naming a paper. Starts with Attention Is All You Need and lets the user trace another paper.",
     inputSchema: z.strictObject({}), annotations: readOnly,
     _meta: { ui: { resourceUri: PANEL_URI }, "openai/ui": { entrypoints: [{ type: "thread" }] } },
   }, result);
@@ -44,7 +49,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
   }, result);
   server.registerTool("open_demo_view", {
     title: "Open research demo view",
-    description: "Open or switch the Tree of Intelligence side panel to a labeled, fixed sample view. Use for requests to show the knowledge tree / ASCII animation (trace), learning cards (cards), a learning roadmap (roadmap), study progress / skill map (path), or paper browser / search UI (tree). These are bundled demos, not live analysis or the user's saved progress. The tree view is a search shell; search and saving are not connected. No paper/topic argument: samples cannot analyze arbitrary papers.",
+    description: "Use only for an explicitly requested fixed sample of the ASCII trace, cards, roadmap, path or paper browser. Use trace_lineage for a named paper or open_research_panel for the interactive tree.",
     inputSchema: z.strictObject({ view: z.enum(DEMO_VIEWS).describe("trace = animated ASCII knowledge tree; cards = sample lesson; roadmap = sample learning roadmap; path = sample study progress; tree = paper browser shell") }),
     annotations: readOnly,
     _meta: { ui: { resourceUri: demoPanelUri } },
@@ -52,7 +57,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     content: [{ type: "text" as const, text: `${DEMO_LABEL}. Opened ${DEMO_VIEW_LABELS[view]}. These fixed samples do not represent live research or your saved progress. Search, saving and research actions are not connected.` }],
     structuredContent: { ...getDemoView(view) },
   }));
-  for (const [name, uri] of [["research-panel", PANEL_URI], ["research-demo-panel", demoPanelUri]]) {
+  for (const [name, uri] of [["research-panel", PANEL_URI], ["research-demo-panel", demoPanelUri], ["research-trace-panel", tracePanelUri]]) {
     server.registerResource(name, uri, { mimeType: "text/html;profile=mcp-app" }, async () => ({
       contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: WIDGET_HTML,
         _meta: {
@@ -95,16 +100,16 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
   server.registerTool("trace_lineage", {
     title: "Trace lineage",
     description: "Use this when the user names an AI paper and wants to see where it came from. Traces its most-cited references back toward the oldest roots and draws them on the Banyan tree.",
-    inputSchema: z.strictObject({ paper: z.string().min(1).describe("Title, arXiv id, DOI or OpenAlex id"), depth: z.number().int().min(1).max(14).optional(), learnerContext }),
+    inputSchema: z.strictObject({ paper: z.string().trim().min(1).describe("Title, arXiv id, DOI or OpenAlex id"), depth: z.number().int().min(1).max(14).optional(), learnerContext }),
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
-    _meta: { ...open, ui: { resourceUri: PANEL_URI }, "openai/toolInvocation/invoking": "Tracing roots…", "openai/toolInvocation/invoked": "Roots traced." },
+    _meta: { ...open, ui: { resourceUri: tracePanelUri }, "openai/toolInvocation/invoking": "Tracing roots…", "openai/toolInvocation/invoked": "Roots traced." },
   }, async ({ paper, depth, learnerContext: note }) => {
     await learners?.noteContext(note);
     let seed;
     try { seed = await papers.resolve(paper); } catch (e) { console.error("[trace_lineage] resolve", e); return fail("Paper lookup is unavailable right now. Try again shortly."); }
     if (!seed) return fail(`No paper matched "${paper}". Try its arXiv id or exact title.`);
     try {
-      const lineage = await trace(papers, seed, { beam: 3, fullDepth: 2, maxDepth: depth ?? 14, maxNodes: 60, yearFloor: 1760 });
+      const lineage = await traceCached(cache, papers, seed, depth);
       const byId = new Map(lineage.nodes.map((p) => [p.id, p]));
       const oldest = byId.get(lineage.mainLine[lineage.mainLine.length - 1])!;
       const why = { "no-references": "the data has no older references", "year-floor": "it reached the year floor", "max-depth": "it reached the depth limit", "max-nodes": "it reached the node limit" }[lineage.stoppedBecause];

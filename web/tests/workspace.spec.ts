@@ -7,7 +7,7 @@ for (const width of [360, 900]) {
     await page.goto("/");
     await expect(page.locator("#host-status")).toContainText("MCP connected");
     const panel=page.frameLocator("iframe");
-    await expect(panel.getByRole("heading",{name:"Your workspace starts here"})).toBeVisible();
+    await expect(panel.getByRole("heading",{name:"Attention Is All You Need"})).toBeVisible();
     await expect(panel.getByRole("status")).toHaveText("Connected");
     await panel.getByRole("button",{name:"Refresh workspace"}).click();
     await expect(panel.getByRole("button",{name:"Refresh workspace"})).toBeEnabled();
@@ -15,7 +15,7 @@ for (const width of [360, 900]) {
     const frame=page.frames()[1];
     expect(await frame.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     expect(errors).toEqual([]);
-    if(width===900) await page.screenshot({path:"test-results/empty-mcp-panel.png"});
+    if(width===900) await page.screenshot({path:"test-results/live-mcp-tree.png"});
   });
 }
 test("failed refresh is recoverable and keeps content",async({page})=>{
@@ -24,10 +24,33 @@ test("failed refresh is recoverable and keeps content",async({page})=>{
   await page.route("**/mcp",route=>route.fulfill({status:503,body:"Unavailable"}));
   await panel.getByRole("button",{name:"Refresh workspace"}).click();
   await expect(panel.getByRole("alert")).toBeVisible();
-  await expect(panel.getByRole("heading",{name:"Your workspace starts here"})).toBeVisible();
+  await expect(panel.getByRole("heading",{name:"Attention Is All You Need"})).toBeVisible();
   await page.unroute("**/mcp");
   await panel.getByRole("button",{name:"Refresh workspace"}).click();
   await expect(panel.getByRole("alert")).toHaveCount(0);
+});
+
+test("one live tree traces another paper, animates it and preserves it on refresh", async ({page}) => {
+  await page.goto("/");
+  const panel = page.frameLocator("iframe");
+  await expect(panel.getByRole("heading",{name:"Attention Is All You Need"})).toBeVisible();
+  await expect(panel.getByRole("navigation",{name:"Demo views"})).toHaveCount(0);
+  const input = panel.getByRole("searchbox",{name:"Paper title, arXiv ID or DOI"});
+  await input.fill("1512.03385");
+  await page.route("**/mcp", route => route.fulfill({status:503,body:"Unavailable"}), {times:1});
+  await input.press("Enter");
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(panel.getByRole("heading",{name:"Attention Is All You Need"})).toBeVisible();
+  await input.press("Enter");
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+  const canvas = panel.getByRole("img",{name:"Lineage of Deep Residual Learning for Image Recognition"});
+  await expect(canvas).toBeVisible();
+  const before = await canvas.evaluate((node:HTMLCanvasElement) => node.toDataURL());
+  await expect.poll(() => canvas.evaluate((node:HTMLCanvasElement) => node.toDataURL())).not.toBe(before);
+  await expect(panel.getByRole("link",{name:"Source paper"})).toHaveAttribute("href", "https://arxiv.org/abs/1512.03385");
+  await panel.getByRole("button",{name:"Refresh workspace"}).click();
+  await expect(panel.getByRole("button",{name:"Refresh workspace"})).toBeEnabled();
+  await expect(canvas).toBeVisible();
 });
 
 for (const fixture of ["trace", "cards", "roadmap", "path", "tree"]) {
@@ -61,14 +84,8 @@ test("ASCII trace animation runs without replacing the teammate renderer", async
   expect(errors).toEqual([]);
 });
 
-const demoCases = [
-  {view:"trace",button:"ASCII tree"},
-  {view:"cards",button:"Cards"},
-  {view:"roadmap",button:"Roadmap"},
-  {view:"path",button:"Study path"},
-  {view:"tree",button:"Paper browser"},
-] as const;
-type DemoView = typeof demoCases[number]["view"];
+const demoCases = ["trace", "cards", "roadmap", "path", "tree"] as const;
+type DemoView = typeof demoCases[number];
 
 async function expectDemoView(panel: FrameLocator, view: DemoView) {
   await expect(panel.getByText("Demo · sample data, not live research", {exact:true})).toBeVisible();
@@ -80,7 +97,7 @@ async function expectDemoView(panel: FrameLocator, view: DemoView) {
   if (view === "tree") await expect(panel.getByRole("textbox",{name:"Search papers"})).toBeVisible();
 }
 
-for (const {view,button} of demoCases) {
+for (const view of demoCases) {
   test(`the real MCP tool opens and refreshes the ${view} demo`, async ({page}) => {
     const calls: unknown[] = [];
     const errors: string[] = [];
@@ -91,13 +108,10 @@ for (const {view,button} of demoCases) {
       if (message?.method === "tools/call" && message.params?.name === "open_demo_view") calls.push(message.params.arguments);
     });
     await page.emulateMedia({reducedMotion:"reduce"});
-    await page.goto("/");
+    await page.goto(`/?demo=${view}`);
     await expect(page.locator("#host-status")).toContainText("MCP connected");
-    await expect(page.locator("#host-status")).not.toContainText("Sample fixture");
     const panel = page.frameLocator("iframe");
-    await expect(panel.getByRole("heading",{name:"Your workspace starts here"})).toBeVisible();
-
-    await panel.getByRole("navigation",{name:"Demo views"}).getByRole("button",{name:button,exact:true}).click();
+    await expect(panel.getByRole("navigation",{name:"Demo views"})).toHaveCount(0);
     await expectDemoView(panel,view);
     expect(calls).toEqual([{view}]);
     if (view === "cards") {
@@ -115,28 +129,9 @@ for (const {view,button} of demoCases) {
   });
 }
 
-test("a failed demo switch retains the active view and can be retried", async ({page}) => {
-  await page.goto("/");
-  const panel = page.frameLocator("iframe");
-  const views = panel.getByRole("navigation",{name:"Demo views"});
-  await views.getByRole("button",{name:"Cards",exact:true}).click();
-  await expectDemoView(panel,"cards");
-
-  await page.route("**/mcp",route=>route.fulfill({status:503,body:"Unavailable"}));
-  await views.getByRole("button",{name:"Roadmap",exact:true}).click();
-  await expect(panel.getByRole("alert")).toBeVisible();
-  await expectDemoView(panel,"cards");
-
-  await page.unroute("**/mcp");
-  await views.getByRole("button",{name:"Roadmap",exact:true}).click();
-  await expectDemoView(panel,"roadmap");
-  await expect(panel.getByRole("alert")).toHaveCount(0);
-});
-
 test("failed demo refresh retains the selected view and recovers", async ({page}) => {
-  await page.goto("/");
+  await page.goto("/?demo=cards");
   const panel = page.frameLocator("iframe");
-  await panel.getByRole("navigation",{name:"Demo views"}).getByRole("button",{name:"Cards",exact:true}).click();
   await expectDemoView(panel,"cards");
 
   await page.route("**/mcp",route=>route.fulfill({status:503,body:"Unavailable"}));
@@ -155,16 +150,13 @@ test("demo backend controls are disabled while card navigation and reveal remain
   const calls: string[] = [];
   const errors: string[] = [];
   page.on("pageerror",error => errors.push(error.message));
-  await page.goto("/");
-  const panel = page.frameLocator("iframe");
-  await expect(panel.getByRole("status")).toHaveText("Connected");
   page.on("request", request => {
     if (!request.url().endsWith("/mcp") || request.method() !== "POST") return;
     const message = request.postDataJSON();
     if (message?.method === "tools/call") calls.push(message.params.name);
   });
-  const views = panel.getByRole("navigation",{name:"Demo views"});
-  await views.getByRole("button",{name:"Cards",exact:true}).click();
+  await page.goto("/?demo=cards");
+  const panel = page.frameLocator("iframe");
   await expectDemoView(panel,"cards");
   await expect(panel.getByRole("button",{name:"Save to path",exact:true})).toHaveCount(0);
   await expect(panel.getByRole("button",{name:"Next card"})).toBeEnabled();
@@ -186,14 +178,14 @@ test("demo backend controls are disabled while card navigation and reveal remain
   await expect(panel.locator(".card .ans")).toHaveText("No. Dividing every score by the same positive number keeps their order; it only softens the softmax.");
   await expect(panel.getByRole("button",{name:"Saved",exact:true})).toHaveCount(0);
 
-  await views.getByRole("button",{name:"Roadmap",exact:true}).click();
+  await page.goto("/?demo=roadmap");
   await expectDemoView(panel,"roadmap");
   for (const action of ["Trace","Teach me"]) {
     const controls = panel.getByRole("button",{name:action,exact:true});
     expect(await controls.count()).toBeGreaterThan(0);
     for (const control of await controls.all()) await expect(control).toBeDisabled();
   }
-  await views.getByRole("button",{name:"Study path",exact:true}).click();
+  await page.goto("/?demo=path");
   await expectDemoView(panel,"path");
   const pathRows = panel.locator(".research-content button.row");
   expect(await pathRows.count()).toBeGreaterThan(0);
@@ -201,7 +193,7 @@ test("demo backend controls are disabled while card navigation and reveal remain
   // The local test host has no ui/message capability; capable hosts expose this disabled.
   const quiz = panel.getByRole("button",{name:"Quiz me",exact:true});
   if (await quiz.count()) await expect(quiz).toBeDisabled();
-  await views.getByRole("button",{name:"Paper browser",exact:true}).click();
+  await page.goto("/?demo=tree");
   await expectDemoView(panel,"tree");
   await expect(panel.getByRole("textbox",{name:"Search papers"})).toBeDisabled();
   await expect(panel.getByRole("button",{name:"Search",exact:true})).toBeDisabled();
@@ -209,19 +201,12 @@ test("demo backend controls are disabled while card navigation and reveal remain
   expect(errors).toEqual([]);
 });
 
-for (const scenario of [
-  {action:"refresh",outcome:"success"},
-  {action:"switch",outcome:"success"},
-  {action:"refresh",outcome:"tool-error"},
-  {action:"switch",outcome:"transport-error"},
-] as const) {
-  test(`a newer host result survives an older ${scenario.action} ${scenario.outcome}`, async ({page}) => {
+for (const outcome of ["success", "tool-error", "transport-error"] as const) {
+  test(`a newer host result survives an older demo refresh ${outcome}`, async ({page}) => {
     const errors: string[] = [];
     page.on("pageerror",error => errors.push(error.message));
-    await page.goto("/");
+    await page.goto("/?demo=cards");
     const panel = page.frameLocator("iframe");
-    const views = panel.getByRole("navigation",{name:"Demo views"});
-    await views.getByRole("button",{name:"Cards",exact:true}).click();
     await expectDemoView(panel,"cards");
 
     // Hold only the next real MCP call; the simulated host result remains independent.
@@ -236,10 +221,9 @@ for (const scenario of [
         capture(route);
       } else return route.continue();
     });
-    if (scenario.action === "refresh") await panel.getByRole("button",{name:"Refresh workspace"}).click();
-    else await views.getByRole("button",{name:"Roadmap",exact:true}).click();
+    await panel.getByRole("button",{name:"Refresh workspace"}).click();
     const older = await pending;
-    const response = scenario.outcome === "success" ? await older.fetch() : undefined;
+    const response = outcome === "success" ? await older.fetch() : undefined;
 
     // This is the standard notification emitted when a conversational tool opens a new view.
     await page.locator("iframe").evaluate((node: HTMLIFrameElement) => {
@@ -251,7 +235,7 @@ for (const scenario of [
     await expectDemoView(panel,"tree");
 
     if (response) await older.fulfill({response});
-    else if (scenario.outcome === "tool-error") await older.fulfill({
+    else if (outcome === "tool-error") await older.fulfill({
       contentType:"application/json",json:{jsonrpc:"2.0",id:older.request().postDataJSON().id,
         result:{isError:true,content:[{type:"text",text:"Older request failed"}]}},
     });
@@ -293,7 +277,7 @@ test("card telemetry does not cancel a pending live workspace refresh", async ({
   await expect.poll(() => telemetry).toBe(2);
 
   await refresh.fulfill({response});
-  await expect(panel.getByRole("heading",{name:"Your workspace starts here"})).toBeVisible();
+  await expect(panel.getByRole("heading",{name:"Attention Is All You Need"})).toBeVisible();
   await expect(panel.getByRole("button",{name:"Refresh workspace"})).toBeEnabled();
   await expect(panel.getByRole("alert")).toHaveCount(0);
 });
@@ -324,7 +308,7 @@ for (const order of ["older-first","newer-first"] as const) {
 
     if (order === "older-first") {
       await refresh.fulfill({response});
-      await expect(panel.getByRole("heading",{name:"Your workspace starts here"})).toBeVisible();
+      await expect(panel.getByRole("heading",{name:"Attention Is All You Need"})).toBeVisible();
       await finishTrace();
     } else {
       await finishTrace();
@@ -333,7 +317,7 @@ for (const order of ["older-first","newer-first"] as const) {
     }
     await expect(panel.getByRole("button",{name:"Refresh workspace"})).toBeEnabled();
     await expect(panel.getByRole("img",{name:/Lineage of/})).toBeVisible();
-    await expect(panel.getByRole("heading",{name:"Your workspace starts here"})).toHaveCount(0);
+    await expect(panel.getByText(`${traceSample.lineage.nodes.length} papers · oldest reference ${traceSample.lineage.oldestYear}`)).toBeVisible();
     await expect(panel.getByRole("alert")).toHaveCount(0);
   });
 }

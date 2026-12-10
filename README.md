@@ -1,6 +1,6 @@
-# Tree of Intelligence — plugin starter
+# Tree of Intelligence
 
-A ChatGPT/Codex plugin with a real MCP server, a conversation-panel entrypoint, and the teammate's research views. The default workspace is empty; `open_demo_view` opens five views with explicitly labeled sample data. Main now also provides research-backend and GitHub OAuth source; deployment and complete live-workflow verification remain separate from the verified demos.
+A ChatGPT/Codex plugin that traces a research paper’s references on an animated ASCII tree. Open it on a saved citation trace of *Attention Is All You Need*, then enter a paper title, arXiv ID, or DOI to draw another tree.
 
 **For coding assistants and teammates:** start with [Developer handoff](docs/developer-handoff.md) and [AGENTS.md](AGENTS.md). PR #10 is merged into `main` (`4a1b7fb`).
 
@@ -15,29 +15,28 @@ npm run dev
 
 Open **http://127.0.0.1:3001/?fixture=trace** to preview the teammate's ASCII animation with explicitly labeled sample data. Other preview views: `?fixture=cards`, `?fixture=roadmap`, `?fixture=path`, `?fixture=tree`. These are development fixtures, not OpenAlex/live backend results. Preview actions use actual MCP handlers and depend on server configuration; they never pretend to save or retrieve data.
 
-Open **http://127.0.0.1:3001/** for the empty local MCP test host. It invokes the real server at `/mcp`, reads the HTML resource, and connects the iframe through the MCP Apps bridge. This preview is not ChatGPT; opening `web/dist/index.html` directly cannot provide host capabilities.
+Open **http://127.0.0.1:3001/** for the local MCP test host. It invokes the real server at `/mcp`, reads the HTML resource, and connects the iframe through the MCP Apps bridge. This preview is not ChatGPT; opening `web/dist/index.html` directly cannot provide host capabilities.
 
-## Open a view in ChatGPT or Codex
-
-Enable the connected Tree of Intelligence plugin, then ask in natural language:
+## Open the research tree
 
 | Example request | MCP call |
 | --- | --- |
-| “Show the ASCII knowledge tree demo.” / “打开知识树演示。” | `open_demo_view({"view":"trace"})` |
-| “Switch to the learning cards demo.” | `open_demo_view({"view":"cards"})` |
-| “Show the sample learning roadmap.” | `open_demo_view({"view":"roadmap"})` |
-| “Show the sample study progress.” | `open_demo_view({"view":"path"})` |
-| “Open the paper browser demo.” | `open_demo_view({"view":"tree"})` |
+| “Open the Tree of Intelligence.” | `open_research_panel({})` |
+| “Trace the roots of 2006.11239.” | `trace_lineage({"paper":"2006.11239"})` |
 
-The model chooses the tool from its description; the returned `view` selects an existing component in the shared side panel. You can also use the panel's view buttons. Refresh preserves the selected demo without storing shared server state. The animated ASCII tree is `trace`; `tree` is the paper search/list shell.
+The panel has one tree and a paper lookup. Refresh keeps the selected paper. The
+**Open Research View** skill routes named papers to the real trace tool. The
+previous fixed demos remain available through explicit `open_demo_view` calls.
 
-For explicit skill use, select the installed **Open Research View** skill or write **Use the open-research-view skill to show cards.** That request was verified in a fresh ChatGPT Work conversation. Host picker/mention syntax varies. Source lives in [`plugin/skills/open-research-view/`](plugin/skills/open-research-view/SKILL.md). The local v0.2.0 package includes it with the existing Bruno and Socratic skills. The private cloud plugin v1.1.0 has the view-opening skill installed; Bruno/Socratic remain local-package skills. Registering an MCP URL alone does **not** install skills. See [host verification](docs/chatgpt-verification.md) for the tested scope.
-
-All five demos use fixed bundled fixtures, visibly marked **Demo · sample data, not live research**. They do not analyze an arbitrary requested paper, load personal progress, search live papers, or save data. Backend-dependent demo controls stay disabled even when real handlers are available; card navigation and answer reveal remain usable. Real research tools reuse the components and bridge with non-demo payloads.
+Attention, ResNet, and BERT ship with saved citation traces generated from the bundled
+snapshot and OpenAlex. These entries are valid for that snapshot; reproduce them with
+`node server/scripts/warm-lineages.ts`. Other successful traces are cached for seven days
+by paper ID and depth. Learner levels are loaded for each request.
+For hosted verification and cache troubleshooting, see the [host runbook](docs/chatgpt-verification.md).
 
 ## Research backend status
 
-Main through `10777e6` supplies nine research/profile handlers: `search_papers`, `trace_lineage`, `get_micro_lesson`, `save_to_path`, `get_study_path`, `log_interaction`, `get_profile`, `whats_new`, and `build_roadmap`. Together with the three shell/demo tools, the integrated server registers **12 tools**. Lookup and roadmaps use the **4,876-paper snapshot**; lookup can fall back to OpenAlex, lessons use OpenAI, and `whats_new` fetches arXiv without a key and caches responses for one hour.
+Main through `10777e6` supplies nine research/profile handlers: `search_papers`, `trace_lineage`, `get_micro_lesson`, `save_to_path`, `get_study_path`, `log_interaction`, `get_profile`, `whats_new`, and `build_roadmap`. With the three shell/demo tools and the lesson renderer, the integrated server registers **13 tools**. Lookup and roadmaps use the **4,876-paper snapshot**; lookup can fall back to OpenAlex, the host model writes lessons, and `whats_new` fetches arXiv without a key and caches responses for one hour.
 
 The Node entry persists state to `~/.banyan-tree/store.json` (`BANYAN_STORE` overrides the path). Stdio uses learner `local` by default; HTTP stays signed out unless `BANYAN_LOCAL_USER` is explicitly set. The Cloudflare Worker separately implements OAuth 2.1 with GitHub sign-in and uses `OAUTH_KV` storage.
 
@@ -53,7 +52,7 @@ codex plugin marketplace add .
 codex plugin add tree-of-intelligence@tree-of-intelligence-dev
 ```
 
-Use the Codex CLI bundled with the desktop app if `codex` is not on PATH. Open a new conversation, select **Tree of Intelligence**, and ask: **Open the Tree of Intelligence research workspace.** If the plugin list is stale, restart the desktop app. Local marketplace discovery and UI support depend on the host. The package advertises a `thread` entrypoint; the actual panel placement is host-controlled.
+Use the Codex CLI bundled with the desktop app if `codex` is not on PATH. Open a new conversation, select **Tree of Intelligence**, and ask: **Trace the roots of 2006.11239 using Tree of Intelligence.** If the plugin list is stale, restart the desktop app. Local marketplace discovery and UI support depend on the host. The package advertises a `thread` entrypoint; the actual panel placement is host-controlled.
 
 After changing code, rebuild and run the install command again to refresh the installed copy. No public publication is needed for local development. The bundle runs through stdio and requires Node on the host's PATH.
 
@@ -69,9 +68,9 @@ NODE_ENV=production PORT=3001 node plugin/tree-of-intelligence/dist/server.cjs -
 
 Use a public HTTPS `/mcp` endpoint, or configure Secure MCP Tunnel for the local stdio/HTTP server. In **Plugins → + → Add custom MCP server**, select the corresponding endpoint or Tunnel connection. Localhost and local stdio packages are not accessible from ChatGPT web. For a shared remote package, replace the stdio entry in `mcp.json` with `type: "streamable-http"` and the actual verified HTTPS `url`; keep the compatibility manifest synchronized. The verified private cloud connection is separate from the local stdio package; keep temporary tunnel URLs out of the package manifests.
 
-The Node listener defaults to `127.0.0.1`; set `HOST` only when required by your hosting environment. The empty workspace and sample-view tool are read-only and need no provider keys. The separate Worker entry owns GitHub OAuth and KV-backed research state; the Node tunnel is not a Worker OAuth deployment. `BANYAN_LOCAL_USER` is for local development, not a public shared identity. Development preview is disabled when `NODE_ENV=production`; the explicit demo MCP tool remains available.
+The Node listener defaults to `127.0.0.1`; set `HOST` only when required by your hosting environment. The starter tree and sample-view tool are read-only and need no provider keys. The separate Worker entry owns GitHub OAuth and KV-backed research state; the Node tunnel is not a Worker OAuth deployment. `BANYAN_LOCAL_USER` is for local development, not a public shared identity. Development preview is disabled when `NODE_ENV=production`; the explicit demo MCP tool remains available.
 
-When updating the frontend, rebuild and restart the server, select **Refresh tools** on the existing ChatGPT connection, then test a demo in a new chat. The demo tool uses an HTML-hash resource alias to avoid stale cached UI; the original empty-panel resource stays stable. Both serve the same UI and bridge. See the [cache runbook](docs/chatgpt-verification.md#ui-cache-and-resource-versions) if the live endpoint is current but ChatGPT still shows an old panel.
+When updating the frontend, rebuild and restart the server, select **Refresh tools** on the existing ChatGPT connection, then trace a paper in a new chat. Real traces and explicit demos use HTML-hash resource aliases to avoid stale cached UI. The thread entrypoint keeps its original URI. See the [cache runbook](docs/chatgpt-verification.md#ui-cache-and-resource-versions) if the live endpoint is current but ChatGPT still shows an old panel.
 
 ## Where to add content
 

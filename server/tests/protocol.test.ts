@@ -8,7 +8,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
-import { PANEL_URI, isWorkspacePayload } from "../../shared/types.ts";
+import { PANEL_URI } from "../../shared/types.ts";
 import { parsePanelPayload } from "../../web/src/payload.ts";
 const executable = resolve("../plugin/tree-of-intelligence/dist/server.cjs");
 const demoViews = ["trace", "cards", "roadmap", "path", "tree"] as const;
@@ -21,8 +21,10 @@ async function verify(client: Client) {
   assert.equal((entry._meta?.ui as {resourceUri:string}).resourceUri, PANEL_URI);
   assert.equal(entry.inputSchema.additionalProperties, false);
   const initial = CallToolResultSchema.parse(await client.callTool({name:entry.name, arguments:{}}));
-  assert.ok(isWorkspacePayload(initial.structuredContent));
-  assert.deepEqual(initial.structuredContent.data, {});
+  const starter = parsePanelPayload(initial.structuredContent);
+  assert.equal(starter.view, "trace");
+  assert.ok(!starter.demo);
+  assert.equal(starter.lineage.nodes[0].title, "Attention Is All You Need");
   assert.deepEqual((await client.callTool({name:"get_workspace",arguments:{}})).structuredContent, initial.structuredContent);
   assert.equal((await client.callTool({name:entry.name,arguments:{paperId:"unexpected"}})).isError, true);
   const demo = tools.find(tool => tool.name === "open_demo_view")!;
@@ -41,7 +43,7 @@ async function verify(client: Client) {
     assert.equal(payload.view, view);
     assert.deepEqual(result.structuredContent?.demo, {source:"bundled-fixture",label:demoLabel});
     assert.ok(result.content.some(item => item.type === "text" && item.text.includes(demoLabel)), `${view} must label its sample data for the model`);
-    // Opening a demo must not replace another caller's empty workspace state.
+    // Opening a demo must not replace another caller's starter trace.
     for (const name of ["get_workspace", "open_research_panel"]) {
       assert.deepEqual((await client.callTool({name,arguments:{}})).structuredContent, initial.structuredContent);
     }
@@ -59,9 +61,24 @@ async function verify(client: Client) {
   assert.deepEqual(demoResource._meta, resource._meta);
   assert.ok("text" in demoResource);
   assert.equal(demoResource.text, resource.text);
+
+  const trace = tools.find(tool => tool.name === "trace_lineage")!;
+  const traceUri = (trace._meta?.ui as {resourceUri:string}).resourceUri;
+  assert.equal(traceUri, demoResourceUri.replace("/demo-", "/trace-"));
+  const traceResource = (await client.readResource({uri:traceUri})).contents[0];
+  assert.ok("text" in traceResource && traceResource.text === resource.text);
+  for (const paper of ["Deep Residual Learning for Image Recognition", "https://arxiv.org/abs/1512.03385v1"]) {
+    const traced = await client.callTool({name:"trace_lineage",arguments:{paper}});
+    const payload = parsePanelPayload(traced.structuredContent);
+    assert.equal(payload.view, "trace");
+    assert.ok(!payload.demo);
+    assert.equal(payload.lineage.nodes[0].title, "Deep Residual Learning for Image Recognition");
+    assert.ok(payload.lineage.nodes.length > 1);
+  }
+  assert.equal((await client.callTool({name:"trace_lineage", arguments:{paper:"  "}})).isError, true);
   await assert.rejects(client.readResource({uri:"ui://unknown"}));
 }
-test("installed stdio bundle serves the empty panel and validated demo views", async () => {
+test("installed stdio bundle discovers the starter tree, live trace, and labeled samples", async () => {
   const storeDir = await mkdtemp(join(tmpdir(), "toi-protocol-"));
   const client = new Client({name:"test",version:"1"});
   try { await client.connect(new StdioClientTransport({command:process.execPath,args:[executable,"--stdio"],env:{BANYAN_STORE:join(storeDir,"store.json")}})); await verify(client); }

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { trace } from "../src/lineage.ts";
-import type { Papers, Work } from "../src/papers.ts";
+import { traceCached } from "../src/trace_cache.ts";
+import { memoryStore, type Papers, type Work } from "../src/papers.ts";
 
 // A tiny citation graph: S(2017) → A(2015), B(2016), C(2012), D(2020: newer than S, must be dropped)
 // A → E(1998), F(1990); E → G(1950); G has no refs. B → A (second parent of A: extra edge only).
@@ -33,6 +34,22 @@ test("trace follows real refs, drops newer and unknown ones, keeps honest stop r
 
 test("limits set the stop reason", async () => {
   assert.equal((await trace(fake, graph.S, { beam: 3, fullDepth: 2, maxDepth: 1, maxNodes: 60, yearFloor: 1760 })).stoppedBecause, "max-depth");
-  assert.equal((await trace(fake, graph.S, { beam: 3, fullDepth: 2, maxDepth: 14, maxNodes: 3, yearFloor: 1760 })).stoppedBecause, "max-nodes");
+  const capped = await trace(fake, graph.S, { beam: 3, fullDepth: 2, maxDepth: 14, maxNodes: 3, yearFloor: 1760 });
+  assert.equal(capped.stoppedBecause, "max-nodes");
+  assert.deepEqual(capped.nodes.map(node => node.id), ["S", "A", "B"]);
+  assert.deepEqual(capped.edges.map(edge => edge.to), ["A", "B"]);
   assert.equal((await trace(fake, graph.S, { beam: 3, fullDepth: 2, maxDepth: 14, maxNodes: 60, yearFloor: 1960 })).stoppedBecause, "year-floor");
+});
+
+test("a repeated trace uses the stored graph and different depths compute separately", async () => {
+  const store = memoryStore();
+  let reads = 0;
+  const counted = { works: async (ids: string[]) => { reads += 1; return fake.works(ids); } } as Papers;
+  const [first, concurrent] = await Promise.all([traceCached(store, counted, graph.S, 1), traceCached(store, counted, graph.S, 1)]);
+  assert.equal(concurrent, first);
+  const readsBefore = reads;
+  assert.deepEqual(await traceCached(store, counted, graph.S, 1), first);
+  assert.equal(reads, readsBefore);
+  assert.ok((await traceCached(store, counted, graph.S, 2)).nodes.length > first.nodes.length);
+  assert.ok(reads > readsBefore);
 });

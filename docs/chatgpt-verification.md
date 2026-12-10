@@ -1,6 +1,29 @@
 # ChatGPT side-panel and skill verification
 
-The current bundle on `codex/mcp-demo-views` incorporates main through `10777e6`. It passed the final automated suite, Worker dry run and remote MCP protocol recheck. The real ChatGPT visual check below was performed on the earlier `57feb78` integration; the current bundle serves the same verified UI hash. No new visual acceptance is claimed for the second merge. Main was not changed by this task. Demo acceptance does not establish provider, authentication, deployed storage or production readiness.
+## Local live-tree package v0.3.0
+
+The local package was installed from `tree-of-intelligence-dev`. MCP Inspector
+listed the entrypoint and trace tools, read the compiled MCP App resource,
+returned a 24-paper ResNet graph, and rejected blank input. A fresh Codex CLI
+session invoked the installed MCP plugin and returned a 10-paper trace for
+*Denoising Diffusion Probabilistic Models* at depth two. The iframe test exercised
+a failed lookup, retry, the new tree's animation, and Refresh.
+In a separate stdio check with an isolated cache, that same graph took 448 ms on
+first lookup and 2 ms from the cache after restarting the server.
+
+The previously opened native Codex panel still shows the five explicit demo views
+from the private cloud plugin. The new native animation remains unverified. The
+local install and private cloud release have separate version histories.
+
+To debug a connected release, check tool discovery and its `_meta.ui.resourceUri`
+with MCP Inspector first. Call `trace_lineage` for arXiv `2006.11239` and check
+the structured seed and returned citation graph. Check that the resource returns
+`text/html;profile=mcp-app`. Then refresh the connection's tools, start a fresh
+conversation, and trace the same paper in the host.
+[Hackathon builder guide](https://built-for-chatgpt-dec-2026.openai.chatgpt.site/#connect-and-test-your-plugin) · [OpenAI troubleshooting](https://developers.openai.com/plugins/deploy/troubleshooting)
+
+The checks below cover the earlier `codex/mcp-demo-views` release through
+`10777e6` with the same UI hash as the visual check at `57feb78`.
 
 ## Final remote protocol recheck — 2026-12-10
 

@@ -4,12 +4,14 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createMcpExpressApp } from "@modelcontextprotocol/sdk/server/express.js";
 import { createServer, type Deps } from "./app.ts";
-import { fileStore } from "./node_store.ts";
+import { defaultStorePath, fileStore } from "./node_store.ts";
 
 // Local plugin: one learner on this machine, progress kept in ~/.banyan-tree/store.json. Keys come from the environment.
 const store = fileStore();
+// Stdio processes can be independent. Keep disposable provider caches away from learner writes.
+const cache = fileStore(`${defaultStorePath()}.research-cache`);
 const deps = (stdio: boolean): Deps => ({
-  store, openalexKey: process.env.OPENALEX_API_KEY,
+  store, cache, openalexKey: process.env.OPENALEX_API_KEY,
   userId: process.env.BANYAN_LOCAL_USER ?? (stdio ? "local" : undefined), // HTTP (tunnel) stays signed out unless set
 });
 

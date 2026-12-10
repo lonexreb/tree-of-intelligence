@@ -5,7 +5,9 @@ import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import type { Store } from "./papers.ts";
 
-export function fileStore(path = process.env.BANYAN_STORE ?? join(homedir(), ".banyan-tree", "store.json")): Store {
+export const defaultStorePath = () => process.env.BANYAN_STORE ?? join(homedir(), ".banyan-tree", "store.json");
+
+export function fileStore(path = defaultStorePath()): Store {
   let data: Record<string, { v: string; exp?: number }> = {};
   try { data = JSON.parse(readFileSync(path, "utf8")); } catch { /* first run */ }
   const save = () => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, JSON.stringify(data)); };

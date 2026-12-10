@@ -1,6 +1,6 @@
-import type { WorkspacePayload } from "../../shared/types.ts";
+import type { WidgetPayload } from "../../shared/types.ts";
+import { starterLineage } from "./trace_cache.ts";
 
-/** Backend handoff: replace the data provider here; no research fixtures in the shell. */
-export async function getWorkspace(): Promise<WorkspacePayload> {
-  return { schemaVersion: "1.0", view: "empty", title: "Tree of Intelligence", data: {} };
+export function getWorkspace(): Extract<WidgetPayload, { view: "trace" }> {
+  return { view: "trace", lineage: starterLineage };
 }

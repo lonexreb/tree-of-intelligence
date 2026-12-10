@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "tree-of-intelligence",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Trace any AI paper back to its roots on an ASCII banyan, learn each root in Bruno-style micro-cards, and get Socratic quizzes that track your level.",
   "author": {
     "name": "Tree of Intelligence team"
@@ -11,13 +11,13 @@
       "interface": {
         "displayName": "Tree of Intelligence",
         "shortDescription": "Learn AI papers from their roots",
-        "longDescription": "Banyan Tree traces an AI paper's most-cited references back toward its oldest roots, teaches each root in short Bruno-style micro-cards, and runs a Socratic tutor that earns levels from your answers, schedules reviews, and adapts to your misconceptions. Also: roadmaps for a goal and new arXiv papers on your branches. The open-research-view skill also opens five clearly labeled sample views in the conversation side panel.",
+        "longDescription": "Trace an AI paper’s published references on an animated ASCII banyan. Search by title, arXiv ID or DOI, then open source papers directly from the tree. Ask separately for a micro-lesson or Socratic tutoring.",
         "developerName": "Tree of Intelligence team",
         "category": "Productivity",
         "capabilities": [
           "Interactive"
         ],
-        "defaultPrompt": "Trace Attention Is All You Need and quiz me on its roots."
+        "defaultPrompt": "Trace Attention Is All You Need on the tree."
       }
     }
   }

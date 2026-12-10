@@ -13,8 +13,10 @@ export const memoryStore = (): Store => {
 };
 
 type Row = { id: string; title: string; year: number; citedBy: number; arxivId?: string; branch: Branch; top3RefIds: string[] };
+export const snapshotVersion = snapshotJson.generatedAt;
 const rows = (snapshotJson as { works: Row[] }).works;
 const byId = new Map(rows.map((r) => [r.id, r]));
+const byArxivId = new Map(rows.flatMap((row) => row.arxivId ? [[row.arxivId, row] as const] : []));
 export const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const byTitle = new Map(rows.map((r) => [norm(r.title), r]));
 
@@ -82,18 +84,31 @@ export class Papers {
   /** Title, arXiv id, DOI or OpenAlex id → one work. Snapshot exact/fuzzy title → id/DOI lookup → OpenAlex search. */
   async resolve(query: string): Promise<Work | null> {
     const q = query.trim();
+    if (!q) return null;
     const oa = q.match(/(?:openalex\.org\/)?(W\d+)$/i)?.[1];
     if (oa) return (await this.works([oa.toUpperCase()])).get(oa.toUpperCase()) ?? null;
     const arxiv = q.match(/(?:arxiv\.org\/(?:abs|pdf)\/|arxiv:)?(\d{4}\.\d{4,5})(?:v\d+)?$/i)?.[1];
+    const fromSnapshot = arxiv && byArxivId.get(arxiv);
+    if (fromSnapshot) return { paper: fromRow(fromSnapshot), refs: fromSnapshot.top3RefIds };
     const doi = arxiv ? `10.48550/arxiv.${arxiv}` : q.match(/(10\.\d{4,9}\/\S+)$/)?.[1];
     if (doi) {
-      const r = await this.api("/works", { filter: `doi:${doi.toLowerCase()}`, select: SELECT, per_page: 1 });
-      return r.results[0] ? this.toWork(r.results[0]) : null;
+      const id = doi.toLowerCase();
+      return this.lookup(`doi:${id}`, { filter: `doi:${id}` });
     }
     const exact = byTitle.get(norm(q)) ?? this.searchSnapshot(q, 1)[0];
     if (exact) return (await this.works([exact.id])).get(exact.id) ?? null;
-    const r = await this.api("/works", { search: q, select: SELECT, per_page: 1 });
-    return r.results[0] ? this.toWork(r.results[0]) : null;
+    return this.lookup(`title:${q.toLowerCase()}`, { search: q });
+  }
+
+  private async lookup(key: string, params: Record<string, string>): Promise<Work | null> {
+    const cacheKey = `paper-lookup:${key}`;
+    const hit = await this.store.get(cacheKey);
+    if (hit) return JSON.parse(hit);
+    const r = await this.api("/works", { ...params, select: SELECT, per_page: 1 });
+    if (!r.results[0]) return null;
+    const work = this.toWork(r.results[0]);
+    await this.store.put(cacheKey, JSON.stringify(work), { expirationTtl: 7 * 86400 });
+    return work;
   }
 
   /** The abstract, rebuilt from OpenAlex's inverted index (cached). Undefined when OpenAlex has none. */
