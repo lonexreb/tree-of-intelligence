@@ -11,7 +11,7 @@
       "interface": {
         "displayName": "Tree of Intelligence",
         "shortDescription": "Learn AI papers from their roots",
-        "longDescription": "Banyan Tree traces an AI paper's most-cited references back toward its oldest roots, teaches each root in short Bruno-style micro-cards, and runs a Socratic tutor that earns levels from your answers, schedules reviews, and adapts to your misconceptions. Also: roadmaps for a goal and new arXiv papers on your branches.",
+        "longDescription": "Banyan Tree traces an AI paper's most-cited references back toward its oldest roots, teaches each root in short Bruno-style micro-cards, and runs a Socratic tutor that earns levels from your answers, schedules reviews, and adapts to your misconceptions. Also: roadmaps for a goal and new arXiv papers on your branches. The open-research-view skill also opens five clearly labeled sample views in the conversation side panel.",
         "developerName": "Tree of Intelligence team",
         "category": "Productivity",
         "capabilities": [

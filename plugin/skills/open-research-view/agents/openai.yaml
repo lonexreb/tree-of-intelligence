@@ -1,0 +1,6 @@
+interface:
+  display_name: "Open Research View"
+  short_description: "Open a research view demo"
+  default_prompt: "Use open-research-view to show the ASCII knowledge tree demo."
+policy:
+  allow_implicit_invocation: true
