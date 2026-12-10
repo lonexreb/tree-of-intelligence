@@ -2,8 +2,8 @@
 
 ## Start here
 - Read `docs/developer-handoff.md`, then `README.md` and `docs/mcp-contract.md`.
-- The integrated plugin is on `tommy-frontend` in PR #10. Until that PR is merged, main alone does not contain this integration. Inspect the current branch and working tree before editing; preserve concurrent work.
-- The local template is implemented and tested. Native ChatGPT verification and research backend tools remain pending. Do not rebuild the shell or infer that fixture previews prove live research works.
+- PR #10 is merged into `main` (`4a1b7fb`), including the integrated plugin. Inspect the current branch and working tree before editing; preserve concurrent work.
+- The template is implemented and tested. ChatGPT Work web in Chrome opened the real side panel and completed Refresh on 2026-12-10; see `docs/chatgpt-verification.md`. Research backend tools remain pending. Do not rebuild the shell or infer that fixture previews prove live research works.
 
 ## Ownership and authorized scope
 - Tommy owns plugin packaging, the MCP transport/resource bootstrap, host bridge and shell.

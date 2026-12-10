@@ -1,12 +1,12 @@
 # Developer handoff: continue inside the MCP plugin
 
-The **local development template is complete**. It provides a runnable MCP server, an installable local plugin, one host-connected React shell and the teammate's five research view routes. **Native ChatGPT integration is not yet verified**, and the research backend is not implemented by this template.
+The **local development template is complete**. It provides a runnable MCP server, an installable local plugin, one host-connected React shell and the teammate's five research view routes. **The empty panel is verified in ChatGPT Work web (Chrome)** as of 2026-12-10, including Refresh. The research backend is not implemented by this template. See [host verification and reconnection](chatgpt-verification.md).
 
 This is an implementation handoff, not a new proposal or approval gate. The team will coordinate hackathon tasks directly.
 
 ## Get the integrated code
 
-The integration is on **`tommy-frontend`**, [PR #10](https://github.com/lonexreb/tree-of-intelligence/pull/10). While that PR is unmerged, pulling `main` alone will not give you the plugin shell. Start a clean checkout of the branch, or bring it into your existing work without discarding uncommitted changes. Once the PR merges, use the team's normal main-based workflow.
+The integration from **`tommy-frontend`**, [PR #10](https://github.com/lonexreb/tree-of-intelligence/pull/10), is merged into **`main`** (`4a1b7fb`). Use the team's normal main-based workflow and preserve uncommitted changes when updating your checkout.
 
 From the repository root, with Node 24+:
 
@@ -36,7 +36,7 @@ npm run dev
 | Research tools | Search, lineage, lessons, roadmap and persistent study-path handlers still pending |
 | Data | OpenAlex importer exists; committed test snapshot contains 192 distinct works, not 5,000 |
 | Tutor skill | Packaged with its MIT license; full workflow depends on the missing research tools |
-| ChatGPT acceptance | Remote connection and native panel behavior still need verification |
+| ChatGPT acceptance | Private HTTPS MCP connection, right-side panel and Refresh verified in ChatGPT Work web / Chrome on 2026-12-10 |
 
 The integrated build passed web/server typechecks, skill-map checks, 2 MCP protocol tests and 9 browser tests. The upstream ASCII renderer still has `@ts-nocheck`; this does not establish strict typing of its internals.
 
@@ -86,9 +86,9 @@ The build generates `server/src/widget_html.ts`, `web/dist/`, `plugin/tree-of-in
 
 After changing an installed package, rebuild and reinstall. If the host keeps a version-cached copy, increment the version in both portable and compatibility plugin manifests, then reinstall and start a new conversation. Keep the skill's license when packaging.
 
-## Finish the ChatGPT connection
+## Reproduce the ChatGPT connection
 
-A local MCP test host and a local desktop install do not prove that ChatGPT web can reach the server or render the panel.
+The private ChatGPT connection has been verified against a temporary HTTPS tunnel. Follow the [tested runbook](chatgpt-verification.md) to reconnect or reproduce it; the local preview alone is not host acceptance.
 
 1. Build the server. For HTTP, run `NODE_ENV=production PORT=3001 node plugin/tree-of-intelligence/dist/server.cjs --http`.
 2. Provide a public HTTPS endpoint for `/mcp`, or configure Secure MCP Tunnel to reach the local stdio/HTTP server. Do not invent an endpoint in a manifest.
@@ -96,6 +96,6 @@ A local MCP test host and a local desktop install do not prove that ChatGPT web 
 4. Install it, start a new conversation, select the plugin with `@`, and ask it to open the research workspace. Verify native rendering and an actual tool round trip.
 5. After changing tools or UI resources, restart/deploy the server, Refresh the ChatGPT connection metadata, and test in a new conversation.
 
-Public directory submission is a separate step; it is not required to continue local development. Hosting, private-data authorization, production writes and submission are not completed by the template.
+Public directory submission is a separate step; it is not required to continue local development. Permanent hosting, private-data authorization, production writes and submission are not completed by the template. The cloud custom MCP registration connects the server; it does not upload the local package's tutor skill.
 
 Official references: [Plugin packaging](https://developers.openai.com/plugins/build/plugins), [Connect and test in ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt). Exact local interfaces: [MCP contract](mcp-contract.md).

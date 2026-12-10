@@ -48,7 +48,7 @@ The shell displays connection errors, rejects malformed/unsupported envelopes, a
 
 ## Verification boundaries
 
-Automated checks exercise the built server over stdio and HTTP, strict input validation, the resource metadata, and a sandboxed browser iframe connected through the official AppBridge. The local preview is labeled **local test host (not ChatGPT)**. Native ChatGPT layout, plugin discovery in a new conversation, authentication and remote deployment require separate host acceptance.
+Automated checks exercise the built server over stdio and HTTP, strict input validation, the resource metadata, and a sandboxed browser iframe connected through the official AppBridge. The local preview is labeled **local test host (not ChatGPT)**. On 2026-12-10, a private custom MCP connection in ChatGPT Work web / Chrome opened the right-side panel through `open_research_panel`; Refresh returned to its enabled, Connected state. This was observed directly in the ChatGPT UI, including its `oaiusercontent.com` sandbox. See [host verification](chatgpt-verification.md). Separate manual thread-menu launch, native desktop rendering, authentication and research workflows remain unverified.
 
 Sources: [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), [OpenAI Extensions](https://developers.openai.com/plugins/build/extensions), [Plugin packaging](https://developers.openai.com/plugins/build/plugins).
 
@@ -56,4 +56,4 @@ Sources: [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), [
 
 The five research views are present, but their tools (`trace_lineage`, `search_papers`, `get_micro_lesson`, `build_roadmap`, `save_to_path`, `get_study_path`, `open_banyan`) are not implemented by this merge. The development host can replay `?fixture=trace|cards|roadmap|path|tree` through the real iframe bridge; the banner labels those results as samples. It does not mock successful research actions. Empty-state Refresh remains connected to `get_workspace`.
 
-The imported Socratic tutor is bundled with its MIT license. Its full workflow depends on the pending research tools. Main includes an OpenAlex import script and a 192-work test snapshot; the 5,000-work run and server integration are still pending. Native ChatGPT rendering, real search/lineage tools, persistence and remote deployment remain unverified/unimplemented as appropriate.
+The imported Socratic tutor is bundled with its MIT license. Its full workflow depends on the pending research tools. Main includes an OpenAlex import script and a 192-work test snapshot; the 5,000-work run and server integration are still pending. Empty-panel rendering is verified in ChatGPT Work web. Real search/lineage tools, persistence, permanent hosting and the complete tutoring workflow remain pending.
