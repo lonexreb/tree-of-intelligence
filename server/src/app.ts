@@ -8,6 +8,8 @@ import { trace, rankedRefs } from "./lineage.ts";
 import { generateLesson, type Depth } from "./cards.ts";
 import BRUNO_SKILL from "../../plugin/skills/bruno-micro-lesson/SKILL.md";
 import { Learners } from "./paths.ts";
+import { whatsNew, DEFAULT_BRANCHES } from "./arxiv.ts";
+import type { Branch } from "../../shared/types.ts";
 
 /** What a server instance needs; the Worker passes KV + secrets, local Node gets in-memory defaults. */
 export interface Deps { store: Store; openalexKey?: string; openaiKey?: string; openaiModel?: string; userId?: string; resourceMetadataUrl?: string }
@@ -181,6 +183,26 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     if (!learners) return needSignIn();
     await learners.log(attemptId, event, correct);
     return { content: [{ type: "text" as const, text: "ok" }], structuredContent: { ok: true } };
+  });
+
+  const BRANCHES = ["foundations", "linear-algebra", "probability", "optimization", "nlp-pre-transformer", "attention-transformers", "pretraining", "midtraining", "post-training-alignment", "rl", "reasoning", "serving-inference", "vision", "other"] as const;
+  server.registerTool("whats_new", {
+    title: "What's new",
+    description: "Use this when the learner asks what is new on their branch or in an area of AI. Returns up to 5 recent arXiv papers, each with a one-line reason. If no branches are given, uses the signed-in learner's study-path branches.",
+    inputSchema: z.strictObject({ branches: z.array(z.enum(BRANCHES)).max(4).optional(), days: z.number().int().min(1).max(14).optional() }),
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    _meta: open,
+  }, async ({ branches, days }) => {
+    let use = branches as Branch[] | undefined;
+    if (!use?.length && learners) use = [...new Set((await Promise.all((await learners.pathIds()).map((id) => learners.path(id)))).flatMap((p) => p?.branches ?? []))].slice(0, 4);
+    if (!use?.length) use = DEFAULT_BRANCHES;
+    try {
+      const papers = await whatsNew(deps.store, use, days ?? 7);
+      return {
+        content: [{ type: "text" as const, text: papers.length ? papers.map((p) => `${p.title} (arXiv ${p.arxivId}). ${p.why}`).join("\n") : `Nothing new in the last ${days ?? 7} days on: ${use.join(", ")}.` }],
+        structuredContent: { papers },
+      };
+    } catch (e) { console.error("[whats_new]", e); return fail("arXiv is not answering right now. Try again in a minute."); }
   });
 
   server.registerTool("get_profile", {
