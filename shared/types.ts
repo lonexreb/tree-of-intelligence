@@ -26,8 +26,25 @@ export interface Lineage {
   generatedAt: string;                  // ISO
 }
 
-export type CardKind = "hook" | "intuition" | "definition" | "derivation-step" | "example" | "check" | "connect";
-export interface MicroCard { kind: CardKind; title: string; body: string; math?: string; answer?: string; } // body ≤ 40 words
+export type CardKind = "hook" | "intuition" | "example" | "definition" | "notice" | "derivation" | "algorithm" | "misconception" | "check" | "connect";
+// One small diagram per card (Bruno style). All limits are enforced by zod; an over-limit diagram is dropped, the card kept.
+export type Diagram =
+  | { type: "loop"; a: string; b: string; arrows: { label: string; dir: "a->b" | "b->a" }[] }                       // ≤3 arrows
+  | { type: "grid"; rows: number; cols: number; cells?: { r: number; c: number; label?: string; kind?: "start" | "goal" | "bad" | "wall" | "new" }[];
+      arrows?: { r: number; c: number; dir: "u" | "d" | "l" | "r" }[] }                                              // ≤5×5
+  | { type: "graph"; nodes: { id: string; label: string }[]; edges: { from: string; to: string; label?: string }[] } // ≤6 nodes
+  | { type: "cycle"; steps: string[] }                                                                              // 2–4 steps
+  | { type: "table"; head: string[]; rows: string[][]; highlight?: [number, number] }                              // ≤4×4
+  | { type: "curve"; points: number[]; label: string }                                                              // ≤40 points
+  | { type: "steps"; lines: { expr: string; why: string }[] };                                                      // ≤6 lines, one revealed per tap
+export interface MicroCard {
+  kind: CardKind; title: string;
+  body: string;                         // ≤ 40 words, ≤ 2 sentences
+  plain?: string;                       // definition cards: the plain-English restatement
+  math?: string;                        // unicode math; symbols must be introduced on an earlier card
+  diagram?: Diagram; caption?: string;  // caption stands alone: what to look at
+  question?: { n: number; ask: string; answer: string; type: "conceptual" | "computational" | "derivation" | "reflective" }; // check cards
+}
 export interface MicroLesson { paper: Paper; cards: MicroCard[]; model: string; cached: boolean; }
 
 export interface RoadmapStage { label: string; branch: Branch; papers: Paper[]; }
@@ -51,10 +68,25 @@ export interface StudyPath {
 
 // Widget view selection: every render tool returns structuredContent with `view`.
 export type WidgetPayload =
-  | { view: "trace"; lineage: Lineage }
+  | { view: "trace"; lineage: Lineage; levels?: TraceLevels }
   | { view: "cards"; lesson: MicroLesson }
   | { view: "roadmap"; roadmap: Roadmap }
   | { view: "path"; path: StudyPath }
   | { view: "tree"; highlight?: WorkId[]; pathId?: string };
+
+// Where the signed-in learner is on this lineage (from their study path); drives node glow on the banyan.
+export interface TraceLevels { byId: Record<WorkId, SkillLevel>; focus?: WorkId; due: WorkId[]; }
+
+// Adaptive learning: one per signed-in user, KV `learner:{userId}`. Never holds raw chat or email.
+export interface LearnerProfile {
+  userId: string;                       // opaque hash of the GitHub user id
+  background?: string;                  // newest `learnerContext` from ChatGPT, ≤ 300 chars
+  goal?: string;
+  misconceptions: { paperId: WorkId; text: string; at: string }[]; // newest last, capped at 20
+  checks: { right: number; wrong: number };                          // check-question outcomes
+  cardUsage: { opened: number; revealedEarly: number };
+  updatedAt: string;
+}
+export type InteractionEvent = "card_open" | "reveal_early" | "check_answer";
 
 export interface NewPaperEvent { arxivId: string; title: string; branch: Branch; url: string; why: string; } // MCP Events payload
