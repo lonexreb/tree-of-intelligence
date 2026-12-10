@@ -13,6 +13,9 @@ async function start() {
   await client.connect(new StreamableHTTPClientTransport(new URL("/mcp", location.href)));
   let result = CallToolResultSchema.parse(await client.callTool({ name: "open_research_panel", arguments: {} }));
   const fixtureName = new URLSearchParams(location.search).get("fixture");
+  document.querySelectorAll<HTMLAnchorElement>("nav a").forEach(link => {
+    if (new URL(link.href).searchParams.get("fixture") === fixtureName) link.setAttribute("aria-current", "page");
+  });
   const fixtures: Record<string, unknown> = {trace, cards, path, roadmap, tree:{view:"tree"}};
   const fixture = fixtureName ? fixtures[fixtureName] : undefined;
   if (fixture) result = CallToolResultSchema.parse({content:[{type:"text",text:"Development fixture — not live research data"}],structuredContent:fixture});

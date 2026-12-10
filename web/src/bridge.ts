@@ -31,6 +31,8 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
     if (inset) document.body.style.padding = `${inset.top}px ${inset.right}px ${inset.bottom}px ${inset.left}px`;
   };
   app.ontoolresult = result => {
+    // Host-authored lesson briefs contain text only; they are not render payloads.
+    if (!result.isError && result.structuredContent === undefined) return;
     try { receive(result); hostGeneration += 1; }
     catch (error) { onStatus((error as Error).message); }
   };

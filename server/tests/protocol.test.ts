@@ -15,7 +15,7 @@ const demoViews = ["trace", "cards", "roadmap", "path", "tree"] as const;
 const demoLabel = "Demo · sample data, not live research";
 async function verify(client: Client) {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(tool => tool.name).sort(), ["build_roadmap", "get_lesson_video", "get_micro_lesson", "get_profile", "get_study_path", "get_workspace", "log_interaction", "open_demo_view", "open_research_panel", "save_to_path", "search_papers", "start_lesson_video", "trace_lineage", "whats_new"]);
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ["build_roadmap", "get_lesson_video", "get_micro_lesson", "get_profile", "get_study_path", "get_workspace", "log_interaction", "open_demo_view", "open_research_panel", "save_to_path", "search_papers", "show_lesson", "start_lesson_video", "trace_lineage", "whats_new"]);
   const entry = tools.find(tool => tool.name === "open_research_panel")!;
   assert.deepEqual(entry._meta?.["openai/ui"], { entrypoints: [{ type: "thread" }] });
   assert.equal((entry._meta?.ui as {resourceUri:string}).resourceUri, PANEL_URI);
@@ -36,7 +36,19 @@ async function verify(client: Client) {
     assert.equal(lessonPayload.lesson.reading?.sourceVersion, "arXiv:1412.6980v9");
     assert.equal(lessonPayload.lesson.cards.length, 6);
     assert.equal(lessonPayload.lesson.video?.status, "unavailable");
+    // Host-authored introductions must keep Adam's curated reading and video package.
+    const shown = CallToolResultSchema.parse(await client.callTool({name:"show_lesson",arguments:{paperId:"W2964121744",cards:lessonPayload.lesson.cards}}));
+    const shownPayload = parsePanelPayload(shown.structuredContent);
+    assert.equal(shownPayload.view,"cards");
+    if (shownPayload.view === "cards") {
+      assert.equal(shownPayload.lesson.model,"host");
+      assert.deepEqual(shownPayload.lesson.reading,lessonPayload.lesson.reading);
+      assert.deepEqual(shownPayload.lesson.video,lessonPayload.lesson.video);
+    }
   }
+  const showTool = tools.find(tool => tool.name === "show_lesson")!;
+  assert.equal((showTool._meta?.ui as {resourceUri:string}).resourceUri,lessonUri);
+  assert.equal((await client.callTool({name:"show_lesson",arguments:{paperId:"W2964121744",cards:[]}})).isError,true);
   const video = await client.callTool({name:"get_lesson_video",arguments:{paperId:"W2964121744"}});
   assert.equal((video.structuredContent as any)?.video.status, "unavailable");
   assert.equal((await client.callTool({name:"start_lesson_video",arguments:{paperId:"W1"}})).isError, true);

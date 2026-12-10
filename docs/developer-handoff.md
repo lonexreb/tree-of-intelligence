@@ -8,7 +8,7 @@ This is an implementation handoff, not a new proposal or approval gate. The team
 
 ### Adam lesson pilot follow-up
 
-`codex/adam-video-lesson` builds on the merged demo work with a curated Adam v9 full-paper reading, six cards, interactive original example, and HeyGen video status/player. Start at [the approved scope and current acceptance record](adam-video-plan.md). This is a one-paper pilot; it does not implement arbitrary PDF ingestion. Source is `server/src/adam_lesson.ts`, UI is `web/src/LessonReading.tsx`, provider lifecycle is `server/src/lesson_video.ts`, and operator imports use [server/scripts/README.md](../server/scripts/README.md). Current source registers 14 tools and preserves all five demos. Historical acceptance numbers below describe the earlier integration.
+`codex/adam-video-lesson` builds on the merged demo work with a curated Adam v9 full-paper reading, six cards, interactive original example, and HeyGen video status/player. Start at [the approved scope and current acceptance record](adam-video-plan.md). This is a one-paper pilot; it does not implement arbitrary PDF ingestion. Source is `server/src/adam_lesson.ts`, UI is `web/src/LessonReading.tsx`, provider lifecycle is `server/src/lesson_video.ts`, and operator imports use [server/scripts/README.md](../server/scripts/README.md). Current source registers 15 tools and preserves all five demos. Historical acceptance numbers below describe the earlier integration.
 
 The integration from **`tommy-frontend`**, [PR #10](https://github.com/lonexreb/tree-of-intelligence/pull/10), is merged into **`main`** (`4a1b7fb`). Use the team's normal main-based workflow and preserve uncommitted changes when updating your checkout.
 

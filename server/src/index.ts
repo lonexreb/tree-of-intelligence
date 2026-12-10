@@ -9,7 +9,7 @@ import { fileStore } from "./node_store.ts";
 // Local plugin: one learner on this machine, progress kept in ~/.banyan-tree/store.json. Keys come from the environment.
 const store = fileStore();
 const deps = (stdio: boolean): Deps => ({
-  store, openalexKey: process.env.OPENALEX_API_KEY, openaiKey: process.env.OPENAI_API_KEY, openaiModel: process.env.OPENAI_MODEL,
+  store, openalexKey: process.env.OPENALEX_API_KEY,
   userId: process.env.BANYAN_LOCAL_USER ?? (stdio ? "local" : undefined), // HTTP (tunnel) stays signed out unless set
   heygenKey: process.env.HEYGEN_API_KEY,
   // Paid submissions are local stdio only. Public HTTP serves operator-generated videos.

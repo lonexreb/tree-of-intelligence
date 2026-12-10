@@ -15,13 +15,23 @@ const reading: PaperReading = {
 const video = (status: LessonVideo["status"], extra: Partial<LessonVideo> = {}): LessonVideo => ({status,revision,message:`Video status: ${status}`,...extra});
 const lesson = (state: LessonVideo): MicroLesson => ({
   ...cards.lesson as MicroLesson,
-  paper:{...(cards.lesson as MicroLesson).paper,id:"W2156983976",title:"Adam: A Method for Stochastic Optimization"},
+  paper:{...(cards.lesson as MicroLesson).paper,id:"W2964121744",title:"Adam: A Method for Stochastic Optimization"},
   reading,video:state,
 });
 async function sendLesson(page: Page, payload: object) {
   await page.locator("iframe").evaluate((node:HTMLIFrameElement,payload) => {
     node.contentWindow!.postMessage({jsonrpc:"2.0",method:"ui/notifications/tool-result",params:{content:[{type:"text",text:"Test lesson"}],structuredContent:payload}},"*");
   },payload);
+}
+async function openAdamRoadmap(page: Page) {
+  await page.goto("/?fixture=roadmap");
+  const panel = page.frameLocator("iframe");
+  await expect(panel.locator("footer").getByRole("status")).toHaveText("Connected");
+  // The pilot is Adam-only: the clicked paper must match the mocked lesson.
+  await sendLesson(page,{view:"roadmap",roadmap:{goal:"Adam video test",stages:[{
+    label:"Adam",branch:"optimization",papers:[lesson(video("unavailable")).paper],
+  }]}});
+  await expect(panel.getByText("Goal: Adam video test",{exact:true})).toBeVisible();
 }
 async function mockCalls(page: Page, initial: LessonVideo) {
   const calls: string[] = [];
@@ -44,7 +54,7 @@ async function mockCalls(page: Page, initial: LessonVideo) {
 
 test("Teach me opens cited reading, submits once and polls to a video player",async({page}) => {
   const calls = await mockCalls(page,video("idle"));
-  await page.goto("/?fixture=roadmap");
+  await openAdamRoadmap(page);
   const panel = page.frameLocator("iframe");
   await panel.getByRole("button",{name:"Teach me",exact:true}).first().click();
   await expect(panel.getByRole("region",{name:"Full-paper reading"})).toBeVisible();
@@ -66,7 +76,7 @@ test("Teach me opens cited reading, submits once and polls to a video player",as
 test("an unavailable video retains full reading and does not submit a generation",async({page}) => {
   const calls = await mockCalls(page,video("unavailable",{message:"HeyGen is not configured."}));
   await page.setViewportSize({width:360,height:800});
-  await page.goto("/?fixture=roadmap");
+  await openAdamRoadmap(page);
   const panel = page.frameLocator("iframe");
   await panel.getByRole("button",{name:"Teach me",exact:true}).first().click();
   await expect(panel.getByText("HeyGen is not configured.",{exact:true})).toBeVisible();
@@ -86,7 +96,7 @@ test("a rejected video submission shows its specific error after the view transi
     submittedPaper = message.params.arguments.paperId;
     return route.fulfill({json:{jsonrpc:"2.0",id:message.id,result:{isError:true,content:[{type:"text",text:"Sign in to generate a video."}]}}});
   });
-  await page.goto("/?fixture=roadmap");
+  await openAdamRoadmap(page);
   const panel = page.frameLocator("iframe");
   await panel.getByRole("button",{name:"Teach me",exact:true}).first().click();
   await expect(panel.locator(".lesson-video").getByRole("alert")).toHaveText("Sign in to generate a video.");
@@ -98,7 +108,7 @@ test("a rejected video submission shows its specific error after the view transi
 
 test("an expired video can refresh its playback URL without submitting another generation",async({page}) => {
   const calls = await mockCalls(page,video("ready",{url:"https://resource2.heygen.ai/videos/expired-test.mp4",pageUrl:"https://app.heygen.com/videos/adam-test"}));
-  await page.goto("/?fixture=roadmap");
+  await openAdamRoadmap(page);
   const panel = page.frameLocator("iframe");
   await panel.getByRole("button",{name:"Teach me",exact:true}).first().click();
   const player = panel.locator("video");
@@ -114,7 +124,7 @@ test("an expired video can refresh its playback URL without submitting another g
 
 test("Adam simulation advances from theta 2 to 1.9 and resets when its learning rate changes",async({page}) => {
   const calls = await mockCalls(page,video("unavailable"));
-  await page.goto("/?fixture=roadmap");
+  await openAdamRoadmap(page);
   const panel = page.frameLocator("iframe");
   await panel.getByRole("button",{name:"Teach me",exact:true}).first().click();
   const lab = panel.getByRole("region",{name:"Adam one-dimensional lab",exact:true});
@@ -136,7 +146,7 @@ test("Adam simulation advances from theta 2 to 1.9 and resets when its learning 
 test("ready videos are reused, and demo reading never starts or polls jobs",async({page}) => {
   const ready = video("ready",{url:"https://resource2.heygen.ai/videos/adam-test.mp4"});
   const calls = await mockCalls(page,ready);
-  await page.goto("/?fixture=roadmap");
+  await openAdamRoadmap(page);
   const panel = page.frameLocator("iframe");
   await panel.getByRole("button",{name:"Teach me",exact:true}).first().click();
   await expect(panel.locator("video")).toBeVisible();
@@ -214,4 +224,17 @@ test("the real Adam tool opens eleven cited chapters, six cards and a working bo
   expect(calls).not.toContain("start_lesson_video");
   expect(calls).not.toContain("get_lesson_video");
   expect(errors).toEqual([]);
+});
+
+
+test("a text-only host lesson brief preserves the current panel until cards arrive",async({page}) => {
+  await page.goto("/?fixture=roadmap");
+  const panel = page.frameLocator("iframe");
+  await expect(panel.locator("footer").getByRole("status")).toHaveText("Connected");
+  const before = await panel.locator(".research-content").textContent();
+  await page.locator("iframe").evaluate((node:HTMLIFrameElement) => {
+    node.contentWindow!.postMessage({jsonrpc:"2.0",method:"ui/notifications/tool-result",params:{content:[{type:"text",text:"Write cards from this brief, then call show_lesson."}]}},"*");
+  });
+  await expect(panel.locator("footer").getByRole("status")).toHaveText("Connected");
+  await expect(panel.locator(".research-content")).toHaveText(before!);
 });

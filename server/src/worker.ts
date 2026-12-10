@@ -8,7 +8,7 @@ import { createServer } from "./app.ts";
 export interface Env {
   OAUTH_KV: KVNamespace;
   PUBLIC_ORIGIN?: string;                 // e.g. https://tree-of-intelligence.<acct>.workers.dev (defaults to the request origin)
-  OPENALEX_API_KEY?: string; OPENAI_API_KEY?: string; OPENAI_MODEL?: string;
+  OPENALEX_API_KEY?: string;
   HEYGEN_API_KEY?: string; // Status/URL refresh only; KV cannot lock paid submissions.
   GITHUB_CLIENT_ID?: string; GITHUB_CLIENT_SECRET?: string;
 }
@@ -116,7 +116,7 @@ export default {
       if (!v) return new Response("invalid_token", { status: 401, headers: { "WWW-Authenticate": `Bearer resource_metadata="${metadataUrl}", error="invalid_token"` } });
       userId = v.props.uid;
     }
-    const server = createServer({ store: env.OAUTH_KV, openalexKey: env.OPENALEX_API_KEY, openaiKey: env.OPENAI_API_KEY, openaiModel: env.OPENAI_MODEL, heygenKey: env.HEYGEN_API_KEY, userId, resourceMetadataUrl: metadataUrl });
+    const server = createServer({ store: env.OAUTH_KV, openalexKey: env.OPENALEX_API_KEY, heygenKey: env.HEYGEN_API_KEY, userId, resourceMetadataUrl: metadataUrl });
     const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     await server.connect(transport);
     return transport.handleRequest(request);

@@ -26,7 +26,7 @@ The user broadened evidence to author/project pages, related posts and papers. T
 
 ## Implementation decisions
 
-- `get_micro_lesson` remains read-only and returns the curated Adam package without an OpenAI call. This pilot's six cards and full-paper reading are fixed, not personalized; other papers retain the existing generated card path.
+- `get_micro_lesson` remains read-only and returns the curated Adam package without an OpenAI call. This pilot's six cards and full-paper reading are fixed, not personalized; other papers use the host-authored lesson brief → show_lesson flow.
 - `start_lesson_video` is explicit paid generation and requires local stdio plus a learner. HTTP/Worker deployments only read previously generated samples, avoiding duplicate paid submissions through non-atomic KV.
 - `get_lesson_video` only polls. Node requests share an in-flight lookup and a 10-second freshness window. Ambiguous submissions never auto-retry.
 - An operator CLI adopts verified HeyGen-plugin output without an API key. Stop the Node process while importing into its JSON store, then restart. Plugin connection credentials are not extracted or passed into the app.
@@ -35,8 +35,10 @@ The user broadened evidence to author/project pages, related posts and papers. T
 ## Validation record
 
 - Build, both TypeScript checks and web skill-map/diagram checks passed.
-- 30 server tests passed, including versioned citations, scalar Adam arithmetic, persistent video lifecycle, concurrent polls and the 14-tool stdio/HTTP contract.
-- 35 Chrome browser tests passed, including actual Adam tool output, mobile layout, source links, interactive updates, same-job reuse, expired playback recovery, Refresh retaining the reading, rejected generation, and all existing demos.
+- 29 server tests passed after integrating main’s host-authored lesson flow, including versioned citations, scalar Adam arithmetic, persistent video lifecycle, concurrent polls and the 15-tool stdio/HTTP contract.
+- 45 Chrome browser tests passed after integrating main’s Motion UI, including text-only brief notifications, host-authored non-Adam lessons, actual Adam tool output, mobile layout, source links, interactive updates, same-job reuse, expired playback recovery, Refresh retaining the reading, rejected generation, and all existing demos.
 - Worker `wrangler deploy --dry-run` passed from `server/`; no deployment performed. The first invocation from the repository root failed to locate its configuration and was corrected.
 - Local screenshots inspected at desktop/mobile sizes. Live ChatGPT playback is not established by local browser checks.
 - The user requested English for all generated content. English narration, motion graphics, captions, reading chapters and interface text replace the earlier language draft. The finished 111.936-second, 1080p video passed decoder and sampled-frame checks. Chrome played the real asset inside the local lesson; Refresh reused it without submitting a job. See [production and review details](adam-video-production.md). Full listening review and live ChatGPT-host playback remain unverified.
+
+The feature branch integrates main through `cb6fda4`, preserving the Motion transitions and provider-free host-authored lessons. Adam retains its direct reading/video response; `show_lesson` preserves the reading/video when replacing Adam introduction cards.
