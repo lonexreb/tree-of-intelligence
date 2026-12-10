@@ -31,7 +31,7 @@ const short = (id: string) => id.replace("https://openalex.org/", "");
 const arxivOf = (doi?: string | null) => doi?.toLowerCase().match(/10\.48550\/arxiv\.(.+)$/)?.[1];
 
 export class Papers {
-  constructor(private store: Store, private apiKey?: string, private fetcher: typeof fetch = fetch) {}
+  constructor(private store: Store, private apiKey?: string, private fetcher: typeof fetch = (...a) => fetch(...a)) {} // bound call: Workers reject an unbound fetch
 
   private async api(path: string, params: Record<string, string | number>): Promise<any> {
     const u = new URL(API + path);
@@ -105,7 +105,9 @@ export class Papers {
     const local = this.searchSnapshot(q, limit);
     if (local.length >= limit) return local;
     const r = await this.api("/works", { search: q, select: SELECT, per_page: limit });
-    const seen = new Set(local.map((p) => p.id));
-    return [...local, ...r.results.map((w: any) => this.toWork(w).paper).filter((p: Paper) => !seen.has(p.id))].slice(0, limit);
+    // OpenAlex often lists a conference and an arXiv record of one paper: keep the first (snapshot or most relevant).
+    const seen = new Set(local.map((p) => norm(p.title)));
+    const more = r.results.map((w: any) => this.toWork(w).paper).filter((p: Paper) => !seen.has(norm(p.title)) && seen.add(norm(p.title)));
+    return [...local, ...more].slice(0, limit);
   }
 }

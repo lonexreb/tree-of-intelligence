@@ -56,7 +56,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
         content: [{ type: "text" as const, text: found.length ? found.map((p) => `${p.title} (${p.year}) id=${p.id}`).join("\n") : "No papers found. Try the arXiv id." }],
         structuredContent: { papers: found },
       };
-    } catch { return fail("Paper search is unavailable right now. Try again shortly."); }
+    } catch (e) { console.error("[search_papers]", e); return fail("Paper search is unavailable right now. Try again shortly."); }
   });
 
   server.registerTool("trace_lineage", {
@@ -67,7 +67,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     _meta: { ...open, ui: { resourceUri: PANEL_URI }, "openai/toolInvocation/invoking": "Tracing roots…", "openai/toolInvocation/invoked": "Roots traced." },
   }, async ({ paper, depth }) => {
     let seed;
-    try { seed = await papers.resolve(paper); } catch { return fail("Paper lookup is unavailable right now. Try again shortly."); }
+    try { seed = await papers.resolve(paper); } catch (e) { console.error("[trace_lineage] resolve", e); return fail("Paper lookup is unavailable right now. Try again shortly."); }
     if (!seed) return fail(`No paper matched "${paper}". Try its arXiv id or exact title.`);
     try {
       const lineage = await trace(papers, seed, { beam: 3, fullDepth: 2, maxDepth: depth ?? 14, maxNodes: 60, yearFloor: 1760 });
@@ -78,7 +78,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
         content: [{ type: "text" as const, text: `Traced "${seed.paper.title}" (${seed.paper.year}) back to "${oldest.title}" (${oldest.year}) across ${lineage.nodes.length} papers. Stopped because ${why}.` }],
         structuredContent: { view: "trace", lineage },
       };
-    } catch { return fail("The trace failed partway. Try again, or trace one of its references."); }
+    } catch (e) { console.error("[trace_lineage]", e); return fail("The trace failed partway. Try again, or trace one of its references."); }
   });
   return server;
 }
