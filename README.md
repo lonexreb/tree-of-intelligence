@@ -64,8 +64,8 @@ The plugin bundle contains its runtime dependencies, so the installed package do
 
 Existing project constraints remain: preserve prior-work provenance; do not import unlicensed imagery; never commit API keys (`.env*` is ignored). Public submission, deployment, live ChatGPT acceptance, merging and Issue closure remain separate steps.
 
-## Main integration (d365b00)
+## Main integration (e9fd355)
 
 Main adds the ASCII trace prototype/renderer, five view routes, research types, four fixtures, skill-map checks, and the MIT-licensed Jane Street Socratic tutor with its separate Banyan adaptation. `plugin/skills/` is the source; the build copies the skill and license into the installable package. `PRIOR_WORK.md` records its provenance.
 
-`AGENTS.md` and `CLAUDE_CODE_CHANGES.md` describe the broader product roadmap. This merge does not implement their pending backend, ingestion, deployment or submission tasks. There is no `data/` importer or 5,000-article snapshot in this revision, and only `open_research_panel` / `get_workspace` are registered. The skill's research-tool instructions require those backend tools to be implemented before the complete tutoring flow can run.
+`AGENTS.md` and `CLAUDE_CODE_CHANGES.md` describe the broader product roadmap. Main also adds `data/scripts/build_snapshot.ts` and a test snapshot with **192 unique works** (from the top-200 run after deduplication). The script targets up to 5,000 works; this merge does not run another import or claim that 5,000 have been imported. The snapshot is not wired into research tools yet; only `open_research_panel` / `get_workspace` are registered. Backend, deployment and submission tasks remain pending. The skill's research-tool instructions require those backend tools to be implemented before the complete tutoring flow can run.

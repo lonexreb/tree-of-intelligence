@@ -77,10 +77,12 @@ function TraceView({ lineage, query, fresh, app, call }: { lineage: Lineage; que
 
 /** Main's research view router, connected to the plugin's single App instance. */
 export function ResearchContent({ payload: p, bridge }: { payload: WidgetPayload; bridge: WorkspaceBridge }) {
+  const [, setMessageReady] = useState(false);
   useEffect(() => {
     const app = bridge.app;
     setSendMessage(app.getHostCapabilities()?.message
       ? text => app.sendMessage({ role: "user", content: [{ type: "text", text }] }) : null);
+    setMessageReady(true);
     return () => setSendMessage(null);
   }, [bridge]);
   const call: Call = async (name, args) => {
