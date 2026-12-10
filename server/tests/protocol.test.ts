@@ -10,7 +10,7 @@ import { PANEL_URI, isWorkspacePayload } from "../../shared/types.ts";
 const executable = resolve("../plugin/tree-of-intelligence/dist/server.cjs");
 async function verify(client: Client) {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(tool => tool.name).sort(), ["get_workspace", "open_research_panel", "get_micro_lesson", "search_papers", "trace_lineage"]);
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ["get_micro_lesson", "get_workspace", "open_research_panel", "search_papers", "trace_lineage"]);
   const entry = tools.find(tool => tool.name === "open_research_panel")!;
   assert.deepEqual(entry._meta?.["openai/ui"], { entrypoints: [{ type: "thread" }] });
   assert.equal((entry._meta?.ui as {resourceUri:string}).resourceUri, PANEL_URI);
