@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, animate, motion, useReducedMotion, useIsPresent } from "motion/react";
+import { Reveal } from "./motion";
 import { diagramLines, diagramAlt } from "./diagrams";
 import type { MicroLesson, Paper, PathItem, Roadmap, StudyPath } from "../../shared/types";
 
@@ -8,7 +10,6 @@ const newAttempt = () => (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random(
 export const saveToPath = (call: Call, paperId: string, pathId?: string) =>
   call("save_to_path", { paperId, attemptId: newAttempt(), ...(pathId ? { pathId } : {}) });
 
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- path: the Socratic tutor's skill map ---------- */
 const LEVELS = ["unaware", "heard of it", "can follow along", "can do with help", "can do independently", "can teach it"];
@@ -27,6 +28,7 @@ export const focusOf = (sorted: PathItem[], target: number, now = Date.now()) =>
   sorted.filter((i) => i.level < target).sort((a, b) => (+isDue(a, now) - +isDue(b, now)) || (a.level - b.level))[0];
 
 export function PathView({ path, call }: { path: StudyPath; call: Call }) {
+  const reduced = useReducedMotion();
   const items = orderItems(path.items);
   const focus = focusOf(items, path.targetLevel)?.paper.id;
   const prev = useRef(new Map<string, number>());
@@ -37,25 +39,19 @@ export function PathView({ path, call }: { path: StudyPath; call: Call }) {
     const changed = path.items.filter((i) => prev.current.has(i.paper.id) && prev.current.get(i.paper.id) !== i.level);
     const from = Object.fromEntries(changed.map((i) => [i.paper.id, prev.current.get(i.paper.id)!]));
     path.items.forEach((i) => prev.current.set(i.paper.id, i.level));
-    if (!changed.length || reduced()) return;
-    // Fill the bar one cell at a time, ≤400 ms total.
-    const start = performance.now();
+    if (!changed.length || reduced) { setAnim({}); setGlow(new Set()); return; }
     setGlow(new Set(changed.map((i) => i.paper.id)));
-    let raf = 0;
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - start) / 400);
-      setAnim(Object.fromEntries(changed.map((i) => [i.paper.id, from[i.paper.id] + (i.level - from[i.paper.id]) * k])));
-      if (k < 1) raf = requestAnimationFrame(tick);
-      else { setAnim({}); setTimeout(() => setGlow(new Set()), 600); }
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [path]);
+    let timer: ReturnType<typeof setTimeout>;
+    const controls = animate(0, 1, { duration: 0.4, ease: "easeOut", onUpdate: k => {
+      setAnim(Object.fromEntries(changed.map(i => [i.paper.id, from[i.paper.id] + (i.level - from[i.paper.id]) * k])));
+    }, onComplete: () => { setAnim({}); timer = setTimeout(() => setGlow(new Set()), 600); } });
+    return () => { controls.stop(); clearTimeout(timer); };
+  }, [path, reduced]);
 
   const pct = Math.round(path.overall * 100);
   const rule = "-".repeat(66);
   return (
-    <div className="grid">
+    <motion.div layoutScroll className="grid">
       <pre aria-hidden="true">
         {pad(`Path: ${path.title}`, 40)} overall: {bar(Math.round(path.overall * 10))} {pct}%{"\n"}{rule}
       </pre>
@@ -63,12 +59,12 @@ export function PathView({ path, call }: { path: StudyPath; call: Call }) {
         const lv = anim[it.paper.id] ?? it.level;
         const mark = isDue(it) ? "⟳ due" : it.paper.id === focus ? "<- current focus" : it.level >= 4 ? "* independent" : "";
         return (
-          <button key={it.paper.id} className={`row${glow.has(it.paper.id) ? " glow" : ""}`}
+          <motion.button layout="position" transition={{ duration: reduced ? 0 : 0.24 }} key={it.paper.id} className={`row${glow.has(it.paper.id) ? " glow" : ""}`}
             title={LEVELS[it.level]} onClick={() => call("trace_lineage", { paper: it.paper.id })}>
             <pre aria-hidden="true">
               {pad(it.paper.title, 27)} {String(it.paper.year).padEnd(6)} [{bar(Math.round(lv * 2))}]  {it.level}/5  <span className="mark">{mark}</span>
             </pre>
-          </button>
+          </motion.button>
         );
       })}
       <pre aria-hidden="true">{rule}</pre>
@@ -77,7 +73,7 @@ export function PathView({ path, call }: { path: StudyPath; call: Call }) {
         <li>{path.title}: {pct}% overall</li>
         {items.map((it) => <li key={it.paper.id}>{it.paper.title} ({it.paper.year}): level {it.level} of 5, {LEVELS[it.level]}{isDue(it) ? ", review due" : ""}</li>)}
       </ul>
-    </div>
+    </motion.div>
   );
 }
 
@@ -92,8 +88,14 @@ function QuizMe({ title }: { title: string }) {
 /* ---------- cards: Bruno micro-lessons, reveal on tap ---------- */
 const lead = (t: string) => { const m = t.match(/^(Yes|No|-?\d[\d.,]*)\b(.*)$/s); return m ? <><b>{m[1]}</b>{m[2]}</> : t; };
 let mounts = 0;
+function CardPresence({ children }: { children: ReactNode }) {
+  const present = useIsPresent();
+  return <div inert={!present} aria-hidden={!present || undefined}>{children}</div>;
+}
 
 export function CardsView({ lesson, call, pathId }: { lesson: MicroLesson; call: Call; pathId?: string }) {
+  const reduced = useReducedMotion();
+  const [direction, setDirection] = useState(1);
   const [i, setI] = useState(0);
   const [shown, setShown] = useState(false);   // check answer revealed
   const [plain, setPlain] = useState(false);   // definition: plain English
@@ -106,8 +108,14 @@ export function CardsView({ lesson, call, pathId }: { lesson: MicroLesson; call:
   // Learner-profile signals; anonymous users get an auth error, which is fine to ignore.
   const log = (event: "card_open" | "reveal_early" | "check_answer", extra: object = {}) =>
     call("log_interaction", { attemptId: `${mount.current}:${lesson.paper.id}:${i}:${event}`, paperId: lesson.paper.id, event, ...extra }).catch(() => {});
-  useEffect(() => { log("card_open"); setShown(false); setPlain(false); setSteps(1); setAttempt(""); setSent(false); }, [i]);
-  const go = (d: number) => setI((v) => Math.max(0, Math.min(n - 1, v + d)));
+  useEffect(() => { log("card_open"); }, [i]);
+  const select = (next: number) => {
+    next = Math.max(0, Math.min(n - 1, next));
+    if (next === i) return;
+    setDirection(next > i ? 1 : -1);
+    setShown(false); setPlain(false); setSteps(1); setAttempt(""); setSent(false); setI(next);
+  };
+  const go = (d: number) => select(i + d);
   const seed = window.openai?.widgetState?.lastSeedTitle as string | undefined;
   const where = seed && seed !== lesson.paper.title ? `root of "${seed}"` : `"${lesson.paper.title}"`;
   const d = c.diagram;
@@ -116,13 +124,21 @@ export function CardsView({ lesson, call, pathId }: { lesson: MicroLesson; call:
   return (
     <div className="grid" tabIndex={0} onKeyDown={(e) => { if (e.target instanceof HTMLTextAreaElement) return; if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); }}>
       <div className="head">Card {i + 1} of {n} · {where}</div>
-      <div className="card" aria-live="polite">
+      <div className="card-stage" aria-live="polite">
+      <AnimatePresence initial={false} mode="popLayout" custom={direction}>
+      <motion.div key={i} className="card" custom={direction}
+        variants={{ enter: (d: number) => ({ opacity: 0, x: reduced ? 0 : d * 16 }),
+          visible: { opacity: 1, x: 0 }, leave: (d: number) => ({ opacity: 0, x: reduced ? 0 : d * -16 }) }}
+        initial="enter" animate="visible" exit="leave" transition={{ duration: reduced ? 0 : 0.18 }}>
+      <CardPresence>
         <span className="badge">{c.kind}</span>
         <h3>{c.title}</h3>
         <p>{c.body}</p>
-        {c.plain && (plain ? <p className="plain">{c.plain}</p> : <button className="act" onClick={() => setPlain(true)}>In plain English</button>)}
+        {c.plain && <>{!plain && <button className="act" onClick={() => setPlain(true)}>In plain English</button>}
+          <AnimatePresence>{plain && <Reveal key="plain"><p className="plain">{c.plain}</p></Reveal>}</AnimatePresence></>}
         {c.math && <pre className="math">{c.math}</pre>}
-        {d && <pre className="diagram" aria-label={diagramAlt(d)} role="img">{(d.type === "steps" ? lines.slice(0, steps) : lines).join("\n")}</pre>}
+        {d && <pre className="diagram" aria-label={diagramAlt(d)} role="img">{d.type === "steps" ? lines.slice(0, steps).map((line, index) =>
+          <motion.span className="diagram-step" key={index} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : 0.2 }}>{line}</motion.span>) : lines.join("\n")}</pre>}
         {d?.type === "steps" && steps < lines.length && <button className="act" onClick={() => setSteps(steps + 1)}>Next step</button>}
         {c.caption && <p className="caption">{c.caption}</p>}
         {c.question && <>
@@ -136,13 +152,14 @@ export function CardsView({ lesson, call, pathId }: { lesson: MicroLesson; call:
             }}>Send answer</button>
           </>}
           {sent && !shown && <p className="caption">Sent. The tutor will check it.</p>}
-          {shown ? <p className="ans">{lead(c.question.answer)}</p>
-            : <button className="act" onClick={() => { if (!sent) log("reveal_early"); setShown(true); }}>Show answer</button>}
+          {!shown && <button className="act" onClick={() => { if (!sent) log("reveal_early"); setShown(true); }}>Show answer</button>}
+          <AnimatePresence>{shown && <Reveal key="answer"><p className="ans">{lead(c.question.answer)}</p></Reveal>}</AnimatePresence>
         </>}
-      </div>
+      </CardPresence></motion.div>
+      </AnimatePresence></div>
       <div className="nav">
         <button onClick={() => go(-1)} disabled={i === 0} aria-label="Previous card">←</button>
-        {lesson.cards.map((_, k) => <button key={k} className={k === i ? "dot on" : "dot"} onClick={() => setI(k)} aria-label={`Card ${k + 1}`}>•</button>)}
+        {lesson.cards.map((_, k) => <button key={k} className={k === i ? "dot on" : "dot"} onClick={() => select(k)} aria-label={`Card ${k + 1}`}>•</button>)}
         <button onClick={() => go(1)} disabled={i === n - 1} aria-label="Next card">→</button>
         {i === n - 1 && <>
           <button className="act" disabled={saved} onClick={() => saveToPath(call, lesson.paper.id, pathId).then(() => setSaved(true), () => {})}>{saved ? "Saved" : "Save to path"}</button>
@@ -157,6 +174,7 @@ export function CardsView({ lesson, call, pathId }: { lesson: MicroLesson; call:
 /* ---------- roadmap: stages as tree bands, roots at the bottom ---------- */
 const BAND = ["=", "|", "/", "*"]; // roots → trunk → branch → canopy
 export function RoadmapView({ roadmap, call }: { roadmap: Roadmap; call: Call }) {
+  const reduced = useReducedMotion();
   const stages = [...roadmap.stages].reverse(); // last stage on top, like a canopy
   return (
     <div className="grid">
@@ -165,10 +183,10 @@ export function RoadmapView({ roadmap, call }: { roadmap: Roadmap; call: Call })
         const depth = roadmap.stages.length - 1 - k;
         const ch = BAND[Math.min(BAND.length - 1, Math.round(depth * (BAND.length - 1) / Math.max(1, roadmap.stages.length - 1)))];
         return (
-          <section key={s.label} className="band">
+          <motion.section key={s.label} className="band" initial={{ opacity: 0, y: reduced ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.22, delay: reduced ? 0 : Math.min(k, 4) * 0.04 }}>
             <pre aria-hidden="true" className="rule">{ch.repeat(4)} {s.label} {ch.repeat(Math.max(2, 50 - s.label.length))}</pre>
             {s.papers.slice(0, 6).map((p) => <PaperRow key={p.id} p={p} call={call} />)}
-          </section>
+          </motion.section>
         );
       })}
     </div>
@@ -177,11 +195,11 @@ export function RoadmapView({ roadmap, call }: { roadmap: Roadmap; call: Call })
 
 function PaperRow({ p, call }: { p: Paper; call: Call }) {
   return (
-    <div className="prow">
+    <motion.div className="prow" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
       <span className="yr">{p.year}</span> <span className="t">{p.title}</span>
       <button className="act" onClick={() => call("trace_lineage", { paper: p.id })}>Trace</button>
       <button className="act" onClick={() => call("get_micro_lesson", { paperId: p.id })}>Teach me</button>
-    </div>
+    </motion.div>
   );
 }
 

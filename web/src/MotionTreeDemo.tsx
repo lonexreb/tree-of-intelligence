@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 const topics = ["Video diffusion", "Autoregressive video", "Interactive simulation"];
 
@@ -7,7 +7,7 @@ export function MotionTreeDemo({ id }: { id: string }) {
   const [expanded, setExpanded] = useState(false);
   const branchId = useId();
   const reducedMotion = useReducedMotion();
-  const drawDuration = reducedMotion ? 0 : 0.32;
+  const drawDuration = reducedMotion ? 0 : 0.24;
 
   return <section id={id} className="motion-demo" aria-labelledby={id + "-title"}>
     <h2 id={id + "-title"}>Interactive tree · Sample data</h2>
@@ -16,10 +16,12 @@ export function MotionTreeDemo({ id }: { id: string }) {
       <span aria-hidden="true">{expanded ? "−" : "+"}</span>
       Video World Models
     </button>
-    <ul id={branchId} className="motion-demo-branches" hidden={!expanded}>
-      {expanded && topics.map((topic, index) => {
+    <motion.ul id={branchId} className="motion-demo-branches" inert={!expanded} aria-hidden={!expanded}
+      initial={false} animate={{ height: expanded ? "auto" : 0, opacity: expanded ? 1 : 0 }}
+      transition={{ duration: reducedMotion ? 0 : 0.26 }} style={{ overflow: "hidden" }}>
+      <AnimatePresence>{expanded && topics.map((topic, index) => {
         const delay = index * drawDuration;
-        return <li key={topic}>
+        return <motion.li key={topic} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.12 }}>
           <svg viewBox="0 0 44 56" aria-hidden="true">
             <motion.path d="M 18 0 V 20 Q 18 28 26 28 H 44"
               initial={reducedMotion ? false : { pathLength: 0 }}
@@ -36,8 +38,8 @@ export function MotionTreeDemo({ id }: { id: string }) {
             transition={{ delay: delay + drawDuration, duration: reducedMotion ? 0 : 0.18 }}>
             {topic}
           </motion.span>
-        </li>;
-      })}
-    </ul>
+        </motion.li>;
+      })}</AnimatePresence>
+    </motion.ul>
   </section>;
 }

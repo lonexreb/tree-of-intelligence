@@ -12,3 +12,8 @@
 .motion-demo-branches li { display: flex; align-items: center; min-height: 56px; }
 .motion-demo-branches svg { flex: 0 0 44px; width: 44px; height: 56px; fill: none; stroke: var(--accent); stroke-width: 2; }
 .motion-demo-child { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+
+.workspace-body{flex:1;min-width:0;display:flex;flex-direction:column}.workspace-body>.content-slot{flex:1}
+#motion-demo-panel:empty{display:none}
+.motion-demo-child{min-width:0;overflow-wrap:anywhere}
+.motion-demo-root{max-width:100%;text-align:left}

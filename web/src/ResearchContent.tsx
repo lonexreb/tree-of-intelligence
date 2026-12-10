@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import { Reveal } from "./motion";
 import type { App } from "@modelcontextprotocol/ext-apps";
 import type { Lineage, Paper, TraceLevels, WidgetPayload } from "../../shared/types";
 import { BanyanAscii, toTraceModel } from "./ascii/BanyanAscii";
@@ -61,8 +63,8 @@ function TraceView({ lineage, levels, query, fresh, app, call }: { lineage: Line
       <ol className="sr-only">
         {main.map((p) => <li key={p.id}>{p.year} {p.title}{levels?.byId[p.id] !== undefined ? `, your level ${levels.byId[p.id]} of 5${levels.due.includes(p.id) ? ", review due" : ""}${levels.focus === p.id ? ", current focus" : ""}` : ""}</li>)}
       </ol>
-      {sel && (
-        <div className="pop" role="dialog" aria-label={sel.title}>
+      <AnimatePresence>{sel && (
+        <Reveal key={sel.id} className="pop-shell"><div className="pop" role="dialog" aria-label={sel.title}>
           <b>{sel.title}</b>
           <span>{sel.year} · {sel.citedBy.toLocaleString()} citations</span>
           <a href={sel.url} target="_blank" rel="noreferrer">Source</a>
@@ -71,8 +73,8 @@ function TraceView({ lineage, levels, query, fresh, app, call }: { lineage: Line
           {sel.id !== lineage.seed && <button className="act" onClick={() => act(() => call("trace_lineage", { paper: sel.id }))}>Trace this</button>}
           {note && <span role="status">{note}</span>}
           <button onClick={() => { setSel(null); setNote(""); }} aria-label="Close">×</button>
-        </div>
-      )}
+        </div></Reveal>
+      )}</AnimatePresence>
     </div>
   );
 }
