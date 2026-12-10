@@ -30,6 +30,33 @@ Preview the widget: `cd web/dist && python3 -m http.server 5173`, then open http
 
 The snapshot script reads `OPENALEX_API_KEY` from the environment. Never commit keys; `.env*` is gitignored.
 
+## Test the plugin
+
+The server needs a public HTTPS URL ending in `/mcp` (deployed Worker, or a tunnel to a local server). Docs: [plugins.md](https://developers.openai.com/plugins/build/plugins.md), [connect-chatgpt.md](https://developers.openai.com/plugins/deploy/connect-chatgpt.md).
+
+**1. Server only: check the tools**
+```sh
+npx @modelcontextprotocol/inspector@latest --cli https://<host>/mcp --method tools/list
+```
+
+**2. Codex: tools + skills** (widgets are ChatGPT-only; the docs don't say Codex renders them)
+```sh
+codex mcp add banyan --url https://<host>/mcp   # just the server; check with: codex mcp list
+```
+Whole plugin (server + skills): add `.agents/plugins/marketplace.json` at the repo root:
+```json
+{ "plugins": [{ "name": "banyan-tree",
+  "source": { "source": "local", "path": "./plugin" },
+  "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+  "category": "Education" }] }
+```
+then `codex plugin marketplace add .`, run `codex`, type `/plugins`, install Banyan Tree, and start a new session. After edits, run `codex plugin marketplace upgrade` and start a new session. Not yet tested: the exact marketplace file shape and the argument to `marketplace add`. Check them against the docs on first use.
+
+**3. ChatGPT: the real thing (widget, sidebar, side panel)**
+1. chatgpt.com/plugins → **+** → **Add custom MCP server** → name, `https://<host>/mcp`, auth **none** → accept the warning → **Create as a plugin** → install.
+2. New conversation → type `@` → pick Banyan → "Trace Attention Is All You Need".
+3. After every server or widget change: deploy → open the connection → **Refresh** → start a **new** conversation.
+
 ## Status
 
 - [x] ASCII engine: deterministic procedural banyan + canvas grid (`web/src/ascii/`)

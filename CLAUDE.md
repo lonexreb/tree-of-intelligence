@@ -10,7 +10,7 @@ If this file and AGENTS.md disagree, AGENTS.md wins. If AGENTS.md disagrees with
 - Commit prefixes: `web: …`, `data: …`, `prior-work: …`. Small commits, often (timestamps prove what was built today).
 
 ## Hackathon guardrails (from AGENTS.md §1, repeated because they disqualify)
-- Reusing the banyan-tree.si ASCII promo code: copy it in a commit titled `prior-work: import ascii renderer from banyan-tree.si promo` **before** changing it, and add a line to `PRIOR_WORK.md`.
+- Reusing our earlier ASCII promo code: copy it in a commit titled `prior-work: import ascii renderer from promo` **before** changing it, and add a line to `PRIOR_WORK.md`.
 - **Don't use the banyan photograph unless the human confirms its license.** Default: a procedural tree (L-system or space-colonization). Grow it deterministically from a seed so every render matches.
 - Font: IBM Plex Mono (OFL), bundled as woff2 base64 in the inline bundle. No CDN fonts or images. The widget makes **no network requests**.
 
@@ -33,6 +33,7 @@ await app.connect();
 - Everything is feature-detected. The widget must still render on hosts without the OpenAI extensions.
 
 ### 2. ASCII engine (`web/src/ascii/`)
+- **Reference implementation:** `web/prototype/banyan-ascii.html` reproduces the promo video's tree and trace with real data input. Port it to `web/src/ascii/BanyanAscii.ts` (see CLAUDE_CODE_CHANGES.md §2) instead of building from scratch. The notes below describe what it already does.
 - `grid.ts`: a fixed cell grid drawn on a `<canvas>` (cell about 9×16 px inline, 11×20 fullscreen). Each cell has a char, a color and a glow strength. Redraw only changed cells.
 - `tree.ts`: a procedural banyan. Canopy (wide crown with aerial-root drops, which is what makes it a banyan), a braided trunk, mirrored and compressed roots below the ground line. Deterministic from a seed.
 - `time.ts`: import the year→height map from `shared/` (ground = 1940; roots 1760–1940; trunk 1940–2010; canopy 2010–now, expanded).
@@ -48,8 +49,22 @@ await app.connect();
 | `trace` | Tree + lit lineage + a legend line (`oldest root: <title>, <year> · stopped: <reason>`) | Click/keyboard a node → popover (title, year, citations, link) with **Teach me** → `get_micro_lesson`, **Save** → `save_to_path`, **Trace this** → `trace_lineage` |
 | `cards` | One `MicroCard` at a time, kind badge, ≤40 words, `math` in monospace | ←/→, dots, **Reveal** on `check`, **Save to path** |
 | `roadmap` | Stages as tree bands (roots → trunk → branch), 3–6 papers each | Click → trace or teach |
-| `path` | Compact list for the side panel: status chips, due badges, progress bar | Toggle status → `save_to_path`; click → trace |
+| `path` | **The Socratic tutor's skill map** for the side panel (see below) | Click a row → trace; "Quiz me" → `app.sendFollowUpMessage`-style follow-up "Quiz me on <title>" (feature-detect `ui/message`) |
 | `tree` | Fullscreen whole banyan with labeled branches + search box (calls `search_papers`) + path overlay | Search → highlight; click → trace |
+
+**Skill map (`path` view)**, matching the format in `plugin/skills/socratic-tutor/SKILL.md` (Jane Street, MIT), drawn in the same monospace grid style as the tree:
+```
+Path: post-training RL                   overall: ██████░░░░ 58%
+-----------------------------------------------------------------
+Attention Is All You Need   2017   [████████░░]  4/5  * independent
+PPO                         2017   [██████░░░░]  3/5  <- current focus
+Policy Gradient Methods     1999   [██░░░░░░░░]  1/5  ⟳ due
+-----------------------------------------------------------------
+```
+- Bars: U+2588 `█` filled, U+2591 `░` empty; 2 cells per level (10 cells = 5/5). Level labels: 0 unaware · 1 heard of it · 2 can follow along · 3 can do with help · 4 can do independently · 5 can teach it.
+- `* independent` at ≥4, `<- current focus` on the lowest non-done item, `⟳ due` when `due` has passed (sort those first).
+- When a level changes, animate the bar filling (≤400 ms; skip under reduced motion) and briefly glow the row in the trace amber.
+- Read `level`, `checks`, `due`, `targetLevel` and `overall` from `StudyPath` in `shared/types.ts`. Add a fixture `fixtures/path_skillmap.json` with mixed levels and one due item.
 
 Every view also renders a plain-text **fallback list** (hidden visually, readable by screen readers).
 UI copy rule: no paragraphs. Labels ≤6 words, tooltips ≤20 words.
@@ -76,6 +91,7 @@ UI copy rule: no paragraphs. Labels ≤6 words, tooltips ≤20 words.
 - [ ] `trace` view renders all 5 seed fixtures, then live results inside ChatGPT
 - [ ] `widget_html.ts` handed off by T+20 (P0) and updated after each view lands
 - [ ] cards, path, roadmap and tree views work with `callServerTool` round-trips
+- [ ] `path` view draws the tutor's skill map (bars, levels, focus marker, due badges) and animates level changes
 - [ ] reduced-motion + text fallback present; inline height ≤480 px
 - [ ] snapshot: top 500 by T+25; 5,000 when the run finishes; counts logged
 - [ ] `PRIOR_WORK.md` lists anything imported
