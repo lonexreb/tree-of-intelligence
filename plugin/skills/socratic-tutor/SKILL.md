@@ -100,3 +100,40 @@ back to the loop.
   resume
 - "resume from:" — followed by a saved state block; restore it and continue where it
   left off
+
+---
+
+## Banyan Tree adaptation (added by the Banyan Tree team; everything above is Jane Street's original, MIT-licensed, see LICENSE.md)
+
+When this skill runs inside the Banyan Tree plugin, these rules extend the ones above.
+Where they conflict, these win.
+
+### Subskills come from the lineage
+- If the user names a paper, call `trace_lineage` first. The subskills are the paper
+  itself plus its main-line roots (pick 4-8 from `mainLine` and the top-3 references).
+  If the user names a concept instead, call `build_roadmap` and use its stage papers.
+- Never invent a root. If the trace stopped early, say the data ends there and use
+  fewer subskills.
+
+### Cards teach, questions check
+- New material the user could not derive is introduced with `get_micro_lesson` (Bruno
+  micro-cards), never with a paragraph. This is the only allowed form of the
+  "short explanation" above.
+- After cards, go straight back to ONE Socratic question and stop.
+- Levels rise only from questions the user answered, never from reading cards.
+
+### Skill map lives on the study path
+- Store levels with `save_to_path` (`paperId`, `level` 0-5, one-line `evidence`
+  quoting what the user actually showed). Create the path on the first save and tell
+  the user its `pathId` once.
+- "show progress" → call `get_study_path` (the widget draws the map). Only draw the
+  ASCII map in chat if the widget is unavailable.
+- "save state" → `save_to_path` already saved it; reply with the `pathId`.
+  "resume from: <pathId>" → `get_study_path`, then continue the loop.
+- Spaced review: re-test items whose `due` date has passed before teaching new ones.
+  On a failed review, lower the level with `save_to_path`.
+
+### Format
+- Every message under the widget is at most 4 short lines, ending with the question.
+- Use the Bruno rules for anything taught: hook → intuition → symbols defined before
+  use → one-line derivation steps → tiny numeric example.
