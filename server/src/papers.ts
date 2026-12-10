@@ -31,7 +31,10 @@ const short = (id: string) => id.replace("https://openalex.org/", "");
 const arxivOf = (doi?: string | null) => doi?.toLowerCase().match(/10\.48550\/arxiv\.(.+)$/)?.[1];
 
 export class Papers {
-  constructor(private store: Store, private apiKey?: string, private fetcher: typeof fetch = (...a) => fetch(...a)) {} // bound call: Workers reject an unbound fetch
+  private store: Store; private apiKey?: string; private fetcher: typeof fetch;
+  constructor(store: Store, apiKey?: string, fetcher: typeof fetch = (...a) => fetch(...a)) { // bound call: Workers reject an unbound fetch
+    this.store = store; this.apiKey = apiKey; this.fetcher = fetcher;
+  }
 
   private async api(path: string, params: Record<string, string | number>): Promise<any> {
     const u = new URL(API + path);
