@@ -14,19 +14,28 @@ import BRUNO_SKILL from "../../plugin/skills/bruno-micro-lesson/SKILL.md";
 import { Learners } from "./paths.ts";
 import { whatsNew, DEFAULT_BRANCHES } from "./arxiv.ts";
 import type { Branch } from "../../shared/types.ts";
+import { ADAM_PAPER_ID, ADAM_REVISION, ADAM_SOURCE_URL, ADAM_VIDEO_PROMPT, adamLesson } from "./adam_lesson.ts";
+import { LessonVideoService } from "./lesson_video.ts";
 
 // ChatGPT caches HTML by resource URI. Keep the original entrypoint alias stable,
 // while every changed demo UI gets a deterministic new cache key.
 const demoPanelUri = `${PANEL_URI}/demo-${createHash("sha256").update(WIDGET_HTML).digest("hex").slice(0, 12)}`;
+const lessonPanelUri = `${PANEL_URI}/lesson-${createHash("sha256").update(WIDGET_HTML).digest("hex").slice(0, 12)}`;
 
 /** What a server instance needs; the Worker passes KV + secrets, local Node gets in-memory defaults. */
-export interface Deps { store: Store; openalexKey?: string; openaiKey?: string; openaiModel?: string; userId?: string; resourceMetadataUrl?: string }
+export interface Deps { store: Store; openalexKey?: string; openaiKey?: string; openaiModel?: string; userId?: string; resourceMetadataUrl?: string; heygenKey?: string; allowVideoGeneration?: boolean }
 const localStore = memoryStore();
 const env = (k: string) => (globalThis as any).process?.env?.[k] as string | undefined;
 
 export function createServer(deps: Deps = { store: localStore, openalexKey: env("OPENALEX_API_KEY"), openaiKey: env("OPENAI_API_KEY"), openaiModel: env("OPENAI_MODEL"), userId: env("BANYAN_LOCAL_USER") }) {
-  const server = new McpServer({ name: "tree-of-intelligence", version: "0.2.0" });
+  const server = new McpServer({ name: "tree-of-intelligence", version: "0.3.0" });
   const papers = new Papers(deps.store, deps.openalexKey);
+  const videos = new LessonVideoService({ store: deps.store, revision: ADAM_REVISION, sourceUrl: ADAM_SOURCE_URL, prompt: ADAM_VIDEO_PROMPT, apiKey: deps.heygenKey });
+  const videoState = async () => {
+    const state = await videos.read();
+    if (state.status === "idle" && !deps.allowVideoGeneration) return { ...state, status: "unavailable" as const, message: "讲解视频尚未发布；可先阅读下方精读与图解。" };
+    return state;
+  };
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
   const result = async () => ({
     content: [{ type: "text" as const, text: "Tree of Intelligence workspace is ready. No research content has been added." }],
@@ -52,11 +61,11 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     content: [{ type: "text" as const, text: `${DEMO_LABEL}. Opened ${DEMO_VIEW_LABELS[view]}. These fixed samples do not represent live research or your saved progress. Search, saving and research actions are not connected.` }],
     structuredContent: { ...getDemoView(view) },
   }));
-  for (const [name, uri] of [["research-panel", PANEL_URI], ["research-demo-panel", demoPanelUri]]) {
+  for (const [name, uri] of [["research-panel", PANEL_URI], ["research-demo-panel", demoPanelUri], ["research-lesson-panel", lessonPanelUri]]) {
     server.registerResource(name, uri, { mimeType: "text/html;profile=mcp-app" }, async () => ({
       contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: WIDGET_HTML,
         _meta: {
-          ui: { csp: { connectDomains: [], resourceDomains: [] } },
+          ui: { csp: { connectDomains: [], resourceDomains: ["https://resource.heygen.ai", "https://resource2.heygen.ai", "https://resource3.heygen.ai", "https://files.heygen.ai", "https://cdn.heygen.ai", "https://assets.heygen.ai"] } },
           "openai/ui": { availableDisplayModes: ["fullscreen"], preferredDisplayMode: "fullscreen" },
         },
       }],
@@ -120,7 +129,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     description: "Use this when the user wants to learn a paper or one of its roots. Returns 4-6 Bruno-style micro-cards (hook, intuition, one running example, definition, check question). Cards introduce ideas; only your follow-up questions should move the learner's level.",
     inputSchema: z.strictObject({ paperId: z.string().regex(/^W\d+$/).describe("OpenAlex id from search_papers or trace_lineage"), level: z.enum(["new", "some", "expert"]).optional(), learnerContext }),
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
-    _meta: { ...open, ui: { resourceUri: PANEL_URI }, "openai/toolInvocation/invoking": "Writing cards…", "openai/toolInvocation/invoked": "Cards ready." },
+    _meta: { ...open, ui: { resourceUri: lessonPanelUri }, "openai/toolInvocation/invoking": "Preparing lesson…", "openai/toolInvocation/invoked": "Lesson ready." },
   }, async ({ paperId, level, learnerContext: note }) => {
     const depth: Depth = level ?? "some";
     await learners?.noteContext(note);
@@ -131,6 +140,10 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     try {
       const work = (await papers.works([paperId])).get(paperId);
       if (!work) return fail(`Unknown paper ${paperId}. Use search_papers to find its id.`);
+      if (paperId === ADAM_PAPER_ID) return {
+        content: [{ type: "text" as const, text: "Opened the curated Adam v9 full-paper reading, source-linked diagrams and Chinese video lesson status. Includes original worked examples and separately attributed supplementary research. Video generation/playback is only available when its displayed status says so. The six introduction cards are fixed for this pilot; they do not adapt to learner level. Keep the check answer hidden until the learner tries." }],
+        structuredContent: { view: "cards", lesson: adamLesson(work.paper, await videoState()) },
+      };
       const hit = await deps.store.get(key);
       let cards = hit ? JSON.parse(hit) : null, cached = !!cards;
       const model = deps.openaiModel ?? "gpt-6.2-sol";
@@ -146,6 +159,32 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
         structuredContent: { view: "cards", lesson: { paper: work.paper, cards, model, cached } },
       };
     } catch (e) { console.error("[get_micro_lesson]", e); return fail("Could not write cards right now. Try again shortly."); }
+  });
+
+  server.registerTool("start_lesson_video", {
+    title: "Prepare paper video lesson",
+    description: "Prepare the versioned Adam video requested by Teach me, reusing its existing job. May incur HeyGen charges for the first generation. Only the signed-in local Node runtime may submit; shared Worker deployments serve operator-published videos. Other papers are not yet supported.",
+    inputSchema: z.strictObject({ paperId: z.literal(ADAM_PAPER_ID) }),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    _meta: { ...signedIn, ui: { resourceUri: lessonPanelUri } },
+  }, async () => {
+    if (!deps.userId) return needSignIn();
+    if (!deps.allowVideoGeneration) return fail("此服务只播放已发布的视频；请由维护者先生成并关联 Adam 样片。");
+    try {
+      const work = (await papers.works([ADAM_PAPER_ID])).get(ADAM_PAPER_ID)!;
+      const video = await videos.start();
+      return { content: [{ type: "text" as const, text: video.message }], structuredContent: { view: "cards", lesson: adamLesson(work.paper, video) } };
+    } catch { return fail("视频任务暂时无法保存或读取，请检查服务状态；不要重复提交生成。"); }
+  });
+  server.registerTool("get_lesson_video", {
+    title: "Check paper video status",
+    description: "Check the existing Adam video job or playback URL. Never starts or retries video generation.",
+    inputSchema: z.strictObject({ paperId: z.literal(ADAM_PAPER_ID) }),
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    _meta: open,
+  }, async () => {
+    try { const video = await videos.poll(); return { content: [{ type: "text" as const, text: video.message }], structuredContent: { video } }; }
+    catch { return fail("暂时无法读取视频状态，请稍后检查；未重新生成视频。"); }
   });
 
   const level = z.number().int().min(0).max(5);

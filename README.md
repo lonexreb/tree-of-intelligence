@@ -6,6 +6,14 @@ A ChatGPT/Codex plugin with a real MCP server, a conversation-panel entrypoint, 
 
 ## Start developing
 
+### Adam full-paper/video pilot
+
+The Adam pilot adds a curated, source-linked reading of arXiv:1412.6980v9, eleven reading chapters, six introduction cards, and an interactive scalar Adam example. `get_micro_lesson({paperId:"W2964121744"})` opens it without an OpenAI key. In local development, open `http://127.0.0.1:3001/?lesson=adam` to exercise the real tool route. This is a curated pilot, not a general PDF ingestion pipeline; other papers retain the existing card generator.
+
+Teach me opens the lesson and reuses its video state. `start_lesson_video` submits a HeyGen job only in authenticated local stdio; `get_lesson_video` only checks an existing job. HTTP/Worker serve operator-generated videos. There are now **14 registered tools**. Missing configuration and pending/failed video states remain explicit. A connected HeyGen chat plugin does not give the MCP server API credentials. Use the [operator commands](server/scripts/README.md) to attach a completed sample, or configure `HEYGEN_API_KEY` privately for local generation. See the [scope/acceptance record](docs/adam-video-plan.md) and [English production prompt](docs/adam-video-script.md).
+
+Live video generation and host playback acceptance are recorded separately from mock-backed tests. No deployment or publication is implied by this source change.
+
 Requires Node 24+ and npm.
 
 ```sh

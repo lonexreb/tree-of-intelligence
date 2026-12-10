@@ -15,7 +15,7 @@ const demoViews = ["trace", "cards", "roadmap", "path", "tree"] as const;
 const demoLabel = "Demo · sample data, not live research";
 async function verify(client: Client) {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(tool => tool.name).sort(), ["build_roadmap", "get_micro_lesson", "get_profile", "get_study_path", "get_workspace", "log_interaction", "open_demo_view", "open_research_panel", "save_to_path", "search_papers", "trace_lineage", "whats_new"]);
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ["build_roadmap", "get_lesson_video", "get_micro_lesson", "get_profile", "get_study_path", "get_workspace", "log_interaction", "open_demo_view", "open_research_panel", "save_to_path", "search_papers", "start_lesson_video", "trace_lineage", "whats_new"]);
   const entry = tools.find(tool => tool.name === "open_research_panel")!;
   assert.deepEqual(entry._meta?.["openai/ui"], { entrypoints: [{ type: "thread" }] });
   assert.equal((entry._meta?.ui as {resourceUri:string}).resourceUri, PANEL_URI);
@@ -25,6 +25,21 @@ async function verify(client: Client) {
   assert.deepEqual(initial.structuredContent.data, {});
   assert.deepEqual((await client.callTool({name:"get_workspace",arguments:{}})).structuredContent, initial.structuredContent);
   assert.equal((await client.callTool({name:entry.name,arguments:{paperId:"unexpected"}})).isError, true);
+  const adam = CallToolResultSchema.parse(await client.callTool({name:"get_micro_lesson",arguments:{paperId:"W2964121744"}}));
+  const lessonPayload = parsePanelPayload(adam.structuredContent);
+  assert.equal(lessonPayload.view, "cards");
+  const lessonTool = tools.find(tool => tool.name === "get_micro_lesson")!;
+  const lessonUri = (lessonTool._meta?.ui as {resourceUri:string}).resourceUri;
+  assert.match(lessonUri, /\/lesson-[a-f0-9]{12}$/);
+  assert.equal(lessonTool.annotations?.readOnlyHint,true);
+  if (lessonPayload.view === "cards") {
+    assert.equal(lessonPayload.lesson.reading?.sourceVersion, "arXiv:1412.6980v9");
+    assert.equal(lessonPayload.lesson.cards.length, 6);
+    assert.equal(lessonPayload.lesson.video?.status, "unavailable");
+  }
+  const video = await client.callTool({name:"get_lesson_video",arguments:{paperId:"W2964121744"}});
+  assert.equal((video.structuredContent as any)?.video.status, "unavailable");
+  assert.equal((await client.callTool({name:"start_lesson_video",arguments:{paperId:"W1"}})).isError, true);
   const demo = tools.find(tool => tool.name === "open_demo_view")!;
   const demoResourceUri = (demo._meta?.ui as {resourceUri:string}).resourceUri;
   const demoResourcePrefix = `${PANEL_URI}/demo-`;
@@ -50,6 +65,9 @@ async function verify(client: Client) {
     assert.equal((await client.callTool({name:demo.name,arguments:args})).isError, true, `reject unsupported demo arguments ${JSON.stringify(args)}`);
   }
   const resource = (await client.readResource({uri:PANEL_URI})).contents[0];
+  const lessonResource = (await client.readResource({uri:lessonUri})).contents[0];
+  assert.deepEqual(lessonResource._meta,resource._meta);
+  assert.ok("text" in lessonResource && "text" in resource && lessonResource.text === resource.text);
   assert.equal(resource.mimeType, "text/html;profile=mcp-app");
   assert.deepEqual(resource._meta?.["openai/ui"], {availableDisplayModes:["fullscreen"],preferredDisplayMode:"fullscreen"});
   assert.ok("text" in resource && resource.text.includes('<div id="root">'));

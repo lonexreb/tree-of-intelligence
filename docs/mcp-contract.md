@@ -4,6 +4,12 @@ This contract covers the implemented host shell and its integration with the tea
 
 ## Stable host interface
 
+The Adam pilot adds `start_lesson_video({paperId:"W2964121744"})` and `get_lesson_video({paperId:"W2964121744"})`, bringing the tool count to 14. The existing `get_micro_lesson` remains read-only and returns Adam's fixed full-paper package without model generation. `MicroLesson` can carry `reading` (versioned source locators and chapters) and `video` (explicit status and validated HTTPS playback URL). Other paper responses and all demo markers remain unchanged.
+
+`start_lesson_video` returns the same cards payload and may submit a paid HeyGen generation only for an authenticated local stdio caller. HTTP and Worker are playback/status-only. `get_lesson_video` returns data-only `{video}` and never submits. Provider requests remain server-side, with persistent revision-keyed state and same-process start/poll deduplication; ambiguous submissions are never auto-retried. Operator adoption is a local CLI, not an exposed MCP tool.
+
+Lesson render tools use `${PANEL_URI}/lesson-<12-character HTML hash>`, serving the same resource metadata and bridge. Canonical and demo aliases remain stable in behavior. Media CSP permits only the listed HeyGen asset origins; no nested frame or provider API access is added. The UI validates reading citations, diagrams, video revision, and media URLs before rendering. Video calls have a 60-second request budget while generation itself is asynchronous.
+
 | Surface | Contract |
 | --- | --- |
 | `open_research_panel` | Strict empty input `{}`; returns `WorkspacePayload`; opens the conversation panel |

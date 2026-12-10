@@ -1,0 +1,42 @@
+# Adam full-paper lesson and video — approved scope
+
+The user approved an Adam example connecting full-paper reading, source-linked diagrams and HeyGen narration on 2026-12-10. Teach me should open a clear video lesson. Work is on `codex/adam-video-lesson`; main, deployment and publication remain unchanged. The hackathon's existing PR workflow is used without reviving retired planning Issues.
+
+## Delivery
+
+- A curated reading of Adam, arXiv:1412.6980v9, covering algorithm, bias correction, experiments, theoretical assumptions, AdaMax and appendices. Distinguish original worked examples from reported experiments. Link each diagram to the relevant paper page/section; do not fabricate benchmark curves.
+- A Chinese narrated, landscape HeyGen lesson from a versioned script derived from that reading. Original diagrams and a one-dimensional bowl example follow the existing Bruno teaching style. Keep the 4–6-card introduction and provide chapter-based deeper reading alongside it.
+- Teach me opens the Adam lesson, shows the video state, and reuses an existing generation. Preserve existing cards for other papers and disabled demo actions. Missing credentials, authentication, pending generation and failures must be explicit.
+- HeyGen requests and credentials stay server-side. Use asynchronous submission and status polling, persistent state, bounded provider requests, and duplicate-submission protection. Do not restart ambiguous paid submissions automatically.
+- Tests cover algorithm examples, citation integrity, provider state transitions, repeat clicks, errors, demo restrictions and responsive UI. Real video output and host playback require separate live acceptance; mocks do not establish these.
+
+## Current dependencies
+
+No `HEYGEN_API_KEY` or `OPENAI_API_KEY` is exposed in this shell. The user connected HeyGen; after two incomplete authorization attempts the tool call succeeded. The complete script is in `docs/adam-video-script.md`. In response to script review the user requested English production prompts; narration remains Mandarin as stated in the reply. Do not claim a generated video until a real provider job completes and is inspected.
+
+The user broadened evidence to author/project pages, related posts and papers. The reading distinguishes the Adam v9 primary source, Kingma's author homepage, Goh's Distill momentum explainer, and Reddi/Kale/Kumar's ICLR 2018 follow-up. No separate official Adam project page was verified. Original diagrams and an interactive scalar Adam simulation provide visual explanation without inventing experimental curves.
+
+## Acceptance
+
+1. Open Adam through the real tool route; Teach me opens source-linked full-paper reading and a video state without needing OpenAI lesson generation.
+2. Every chapter has a supported source locator; the worked numerical example agrees with Algorithm 1 and labels itself as illustrative.
+3. Repeated clicks reuse the same job or completed video. Unknown submission outcomes never initiate another paid job automatically.
+4. A completed live HeyGen job yields playable video with Chinese narration, correct equations and visible source references. Record this as pending until actually verified.
+5. All established build/typechecks/server/browser checks pass and the implementation is delivered as a draft PR for review.
+
+## Implementation decisions
+
+- `get_micro_lesson` remains read-only and returns the curated Adam package without an OpenAI call. This pilot's six cards and full-paper reading are fixed, not personalized; other papers retain the existing generated card path.
+- `start_lesson_video` is explicit paid generation and requires local stdio plus a learner. HTTP/Worker deployments only read previously generated samples, avoiding duplicate paid submissions through non-atomic KV.
+- `get_lesson_video` only polls. Node requests share an in-flight lookup and a 10-second freshness window. Ambiguous submissions never auto-retry.
+- An operator CLI adopts verified HeyGen-plugin output without an API key. Stop the Node process while importing into its JSON store, then restart. Plugin connection credentials are not extracted or passed into the app.
+- A hashed lesson resource alias avoids previously cached canonical HTML; canonical and demo aliases remain available.
+
+## Validation record
+
+- Build, both TypeScript checks and web skill-map/diagram checks passed.
+- 30 server tests passed, including versioned citations, scalar Adam arithmetic, persistent video lifecycle, concurrent polls and the 14-tool stdio/HTTP contract.
+- 35 Chrome browser tests passed, including actual Adam tool output, mobile layout, source links, interactive updates, same-job reuse, expired playback recovery, Refresh retaining the reading, rejected generation, and all existing demos.
+- Worker `wrangler deploy --dry-run` passed from `server/`; no deployment performed. The first invocation from the repository root failed to locate its configuration and was corrected.
+- Local screenshots inspected at desktop/mobile sizes. Live ChatGPT playback is not established by local browser checks.
+- HeyGen speech synthesis succeeded once for the unchanged Chinese narration. Measured duration: 84.46 seconds; the renderer preserves natural 1.0× audio rather than stretching to the estimated 150 seconds. Motion graphics, captions and final video verification are in progress.

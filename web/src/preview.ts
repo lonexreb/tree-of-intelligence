@@ -16,6 +16,8 @@ async function start() {
   const fixtures: Record<string, unknown> = {trace, cards, path, roadmap, tree:{view:"tree"}};
   const fixture = fixtureName ? fixtures[fixtureName] : undefined;
   if (fixture) result = CallToolResultSchema.parse({content:[{type:"text",text:"Development fixture — not live research data"}],structuredContent:fixture});
+  const adam = !fixture && new URLSearchParams(location.search).get("lesson") === "adam";
+  if (adam) result = CallToolResultSchema.parse(await client.callTool({ name: "get_micro_lesson", arguments: { paperId: "W2964121744" } }));
   const resource = await client.readResource({ uri: PANEL_URI });
   const html = resource.contents.find(item => "text" in item)?.text;
   if (typeof html !== "string") throw new Error("Missing widget resource");
@@ -24,7 +26,7 @@ async function start() {
   bridge.oninitialized = async () => {
     await bridge.sendToolInput({ arguments: fixtureName === "trace" ? {paper:"Attention Is All You Need"} : {} });
     await bridge.sendToolResult(result);
-    document.querySelector("#host-status")!.textContent = `MCP connected · local test host (not ChatGPT)${fixture ? " · Sample fixture: " + fixtureName + " (not live data)" : ""}`;
+    document.querySelector("#host-status")!.textContent = `MCP connected · local test host (not ChatGPT)${fixture ? " · Sample fixture: " + fixtureName + " (not live data)" : adam ? " · Adam curated full-paper lesson (real tool)" : ""}`;
   };
   await bridge.connect(new PostMessageTransport(frame.contentWindow!, frame.contentWindow!));
   frame.srcdoc = html;

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { App } from "@modelcontextprotocol/ext-apps";
 import type { DemoMetadata, Lineage, Paper, TraceLevels, WidgetPayload } from "../../shared/types";
 import { BanyanAscii, toTraceModel } from "./ascii/BanyanAscii";
-import { CardsView, PathView, RoadmapView, TreeView, saveToPath, setSendMessage, type Call } from "./views";
+import { CardsView, PathView, RoadmapView, TreeView, saveToPath, setSendMessage, teachPaper, type Call } from "./views";
+import { actionError } from "./LessonReading";
 import type { WorkspaceBridge } from "./bridge";
 declare global {
   interface Window { openai?: { widgetState?: any; setWidgetState?: (s: any) => void } }
@@ -12,7 +13,14 @@ function TraceView({ lineage, levels, query, fresh, app, call, demo }: { lineage
   const ref = useRef<HTMLCanvasElement>(null);
   const [sel, setSel] = useState<Paper | null>(null);
   const [note, setNote] = useState("");
-  const act = (f: () => Promise<unknown>, done?: string) => f().then(() => done && setNote(done), () => setNote("That failed. Try again."));
+  const [busy, setBusy] = useState(false);
+  const act = async (f: () => Promise<unknown>, done?: string) => {
+    if (demo || busy) return;
+    setBusy(true); setNote("");
+    try { await f(); if (done) setNote(done); }
+    catch (error) { setNote(actionError(error)); }
+    finally { setBusy(false); }
+  };
   const byId = new Map(lineage.nodes.map((p) => [p.id, p]));
   const main = lineage.mainLine.map((id) => byId.get(id)).filter(Boolean) as Paper[];
 
@@ -66,9 +74,9 @@ function TraceView({ lineage, levels, query, fresh, app, call, demo }: { lineage
           <b>{sel.title}</b>
           <span>{sel.year} · {sel.citedBy.toLocaleString()} citations</span>
           <a href={sel.url} target="_blank" rel="noreferrer">Source</a>
-          <button className="act" disabled={demo} onClick={() => act(() => call("get_micro_lesson", { paperId: sel.id }))}>Teach me</button>
-          <button className="act" disabled={demo} onClick={() => act(() => saveToPath(call, sel.id, pathId()), "Saved")}>Save</button>
-          {sel.id !== lineage.seed && <button className="act" disabled={demo} onClick={() => act(() => call("trace_lineage", { paper: sel.id }))}>Trace this</button>}
+          <button className="act" disabled={demo || busy} onClick={() => void act(() => teachPaper(call, sel.id))}>Teach me</button>
+          <button className="act" disabled={demo || busy} onClick={() => void act(() => saveToPath(call, sel.id, pathId()), "Saved")}>Save</button>
+          {sel.id !== lineage.seed && <button className="act" disabled={demo || busy} onClick={() => void act(() => call("trace_lineage", { paper: sel.id }))}>Trace this</button>}
           {note && <span role="status">{note}</span>}
           <button onClick={() => { setSel(null); setNote(""); }} aria-label="Close">×</button>
         </div>

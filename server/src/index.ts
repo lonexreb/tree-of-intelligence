@@ -11,6 +11,9 @@ const store = fileStore();
 const deps = (stdio: boolean): Deps => ({
   store, openalexKey: process.env.OPENALEX_API_KEY, openaiKey: process.env.OPENAI_API_KEY, openaiModel: process.env.OPENAI_MODEL,
   userId: process.env.BANYAN_LOCAL_USER ?? (stdio ? "local" : undefined), // HTTP (tunnel) stays signed out unless set
+  heygenKey: process.env.HEYGEN_API_KEY,
+  // Paid submissions are local stdio only. Public HTTP serves operator-generated videos.
+  allowVideoGeneration: stdio,
 });
 
 async function main() {
