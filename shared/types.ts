@@ -90,3 +90,22 @@ export interface LearnerProfile {
 export type InteractionEvent = "card_open" | "reveal_early" | "check_answer";
 
 export interface NewPaperEvent { arxivId: string; title: string; branch: Branch; url: string; why: string; } // MCP Events payload
+
+/** The transport envelope only. Research-specific types belong to the teammate. */
+export interface WorkspacePayload {
+  schemaVersion: "1.0";
+  view: "empty";
+  title: string;
+  data: Record<string, unknown>;
+}
+
+export const PANEL_URI = "ui://tree-of-intelligence/research-panel";
+
+export function isWorkspacePayload(value: unknown): value is WorkspacePayload {
+  if (!value || typeof value !== "object") return false;
+  const p = value as Partial<WorkspacePayload>;
+  return p.schemaVersion === "1.0" && p.view === "empty" &&
+    typeof p.title === "string" && !!p.data && typeof p.data === "object" && !Array.isArray(p.data);
+}
+
+export type PanelPayload = WorkspacePayload | WidgetPayload;

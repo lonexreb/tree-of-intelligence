@@ -1,3 +1,8 @@
 node_modules/
 web/dist/
 .env*
+plugin/*/dist/
+web/test-results/
+web/playwright-report/
+plugin/tree-of-intelligence/skills/
+.dev.vars
