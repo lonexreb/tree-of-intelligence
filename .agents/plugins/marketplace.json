@@ -1,0 +1,10 @@
+{
+  "name": "tree-of-intelligence-dev",
+  "interface": { "displayName": "Tree of Intelligence Dev" },
+  "plugins": [{
+    "name": "tree-of-intelligence",
+    "source": { "source": "local", "path": "./plugin/tree-of-intelligence" },
+    "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+    "category": "Productivity"
+  }]
+}

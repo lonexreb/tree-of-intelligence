@@ -1,26 +1,35 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Grid } from "./ascii/grid";
-import { growBanyan } from "./ascii/tree";
+import type { WorkspacePayload } from "../../shared/types.ts";
+import { createBridge, type WorkspaceBridge } from "./bridge";
+import { Content } from "./Content";
 
-const CW = 9, CH = 16, ROWS = 28; // 28 rows * 16 px = 448 px, leaves room for the legend under 480
-
-function Banyan() {
-  const ref = useRef<HTMLCanvasElement>(null);
+function Workspace() {
+  const [payload, setPayload] = useState<WorkspacePayload | null>(null);
+  const [status, setStatus] = useState("Connecting…");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const bridge = useRef<WorkspaceBridge | null>(null);
   useEffect(() => {
-    const canvas = ref.current!;
-    const cols = Math.max(48, Math.floor(canvas.parentElement!.clientWidth / CW));
-    const grid = new Grid(canvas, cols, ROWS, CW, CH);
-    const tree = growBanyan(7, cols, ROWS);
-    tree.cells.forEach((c, i) => c && grid.set(i % cols, Math.floor(i / cols), c.ch, c.color));
-    document.fonts.load(grid.font).finally(() => grid.draw());
+    let mounted = true;
+    const connection = createBridge(p => { if (mounted) setPayload(p); }, s => { if (mounted) setStatus(s); });
+    bridge.current = connection;
+    void connection.connect().catch(e => { if (mounted) { setStatus("Not connected"); setError(e.message); } });
+    return () => { mounted = false; void connection.close(); };
   }, []);
-  return (
-    <>
-      <canvas ref={ref} aria-hidden="true" />
-      <p className="sr-only">Banyan tree. No lineage loaded.</p>
-    </>
-  );
+  const refresh = async () => {
+    setBusy(true); setError("");
+    try { await bridge.current?.refresh(); }
+    catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  return <main>
+    <header><div><span className="eyebrow">RESEARCH WORKSPACE</span><h1>{payload?.title ?? "Tree of Intelligence"}</h1></div>
+      <button onClick={refresh} disabled={busy || status !== "Connected"} aria-label="Refresh workspace">{busy ? "Refreshing…" : "Refresh"}</button>
+    </header>
+    {error && <p className="error" role="alert">{error}</p>}
+    {payload && bridge.current ? <Content payload={payload} bridge={bridge.current} /> : <section className="content-slot" aria-label="Research workspace"><p className="waiting">Waiting for workspace…</p></section>}
+    <footer><span className={status === "Connected" ? "dot connected" : "dot"} aria-hidden="true"/><span role="status">{status}</span></footer>
+  </main>;
 }
-
-createRoot(document.getElementById("root")!).render(<Banyan />);
+createRoot(document.getElementById("root")!).render(<Workspace />);

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "tree-of-intelligence": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/dist/server.cjs",
+        "--stdio"
+      ],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

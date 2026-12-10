@@ -1,46 +1,63 @@
-# Banyan Tree — tree of intelligence
+# Tree of Intelligence — plugin starter
 
-A ChatGPT plugin (MCP App) that traces how AI papers descend from each other and draws the lineage as an animated ASCII banyan tree: roots 1760–1940, trunk 1940–2010, canopy 2010–now.
+An empty ChatGPT/Codex plugin with a real MCP server, a conversation-panel entrypoint, and a React content slot. This branch supplies the integration shell; research content is being built by the teammate.
 
-## Who owns what
+## Start developing
 
-| Path | Owner | What |
-|---|---|---|
-| `AGENTS.md` | both | Source of truth: product, rules, contract, publishing |
-| `shared/types.ts` | both (change by agreement) | The contract between widget and server |
-| `server/`, `plugin/` | Codex | MCP server and plugin manifest |
-| `web/`, `data/` | Claude Code | Widget (ASCII tree, views) and OpenAlex snapshot scripts |
-| `server/src/widget_html.ts` | generated | Written by `web/build.mjs`; don't edit by hand |
-
-Lane details: [`CLAUDE.md`](CLAUDE.md) for Claude Code; [`AGENTS.md`](AGENTS.md) for everything else.
-
-## Setup
-
-Requires Node 24+ (the tests run TypeScript directly).
+Requires Node 24+ and npm.
 
 ```sh
-git clone https://github.com/lonexreb/tree-of-intelligence.git
-cd tree-of-intelligence/web
-npm install
-npm test          # tree renders deterministically; prints the ASCII banyan
-npm run build     # writes server/src/widget_html.ts and web/dist/index.html
+npm run setup
+npm run dev
 ```
 
-Preview the widget: `cd web/dist && python3 -m http.server 5173`, then open http://127.0.0.1:5173/.
+Open **http://127.0.0.1:3001/** for the local MCP test host. It invokes the real server at `/mcp`, reads the HTML resource, and connects the iframe through the MCP Apps bridge. This preview is not ChatGPT; opening `web/dist/index.html` directly cannot provide host capabilities.
 
-The snapshot script reads `OPENALEX_API_KEY` from the environment. Never commit keys; `.env*` is gitignored.
+## Install the local desktop plugin
 
-## Status
+Build before installing: the marketplace points to the self-contained generated server bundle.
 
-- [x] ASCII engine: deterministic procedural banyan + canvas grid (`web/src/ascii/`)
-- [x] Single-file widget build, no network requests (`web/build.mjs`)
-- [ ] `shared/types.ts` contract
-- [ ] Bridge, trace view, cards/roadmap/path/tree views
-- [ ] OpenAlex snapshot (`data/`)
+```sh
+npm run build
+codex plugin marketplace add .
+codex plugin add tree-of-intelligence@tree-of-intelligence-dev
+```
 
-## Rules that disqualify (hackathon)
+Use the Codex CLI bundled with the desktop app if `codex` is not on PATH. Open a new conversation, select **Tree of Intelligence**, and ask: **Open the Tree of Intelligence research workspace.** If the plugin list is stale, restart the desktop app. Local marketplace discovery and UI support depend on the host. The package advertises a `thread` entrypoint; the actual panel placement is host-controlled.
 
-- Imported prior code goes in its own `prior-work: …` commit first and is listed in `PRIOR_WORK.md`.
-- No banyan photograph without a confirmed license; the tree is procedural.
-- Widget makes no network requests: font and code are inlined.
-- Claude Code commit prefixes: `web:`, `data:`, `prior-work:`, `docs:`.
+After changing code, rebuild and run the install command again to refresh the installed copy. No public publication is needed for local development. The bundle runs through stdio and requires Node on the host's PATH.
+
+## Connect ChatGPT on the web
+
+The same server also exposes Streamable HTTP:
+
+```sh
+NODE_ENV=production PORT=3001 node plugin/tree-of-intelligence/dist/server.cjs --http
+```
+
+Publish or tunnel `/mcp` through an HTTPS endpoint you control, then use **Plugins → + → Add custom MCP server** in ChatGPT and enter that endpoint. Localhost and local stdio packages are not accessible from ChatGPT web. For a shared remote package, replace the stdio entry in `mcp.json` with `type: "streamable-http"` and the actual verified HTTPS `url`; keep the compatibility manifest synchronized. No URL or registered app ID has been fabricated here.
+
+The listener defaults to `127.0.0.1`; set `HOST` only when required by your hosting environment. This starter is empty and read-only, without authentication. Add authorization before connecting private research or write tools. Development preview is disabled when `NODE_ENV=production`.
+
+## Where to add content
+
+| Owner | Files | Work |
+| --- | --- | --- |
+| Tommy: plugin shell | `plugin/`, `.agents/plugins/`, `web/src/bridge.ts`, `web/src/main.tsx`, MCP transport and resource registration | Host connection, packaging, empty panel |
+| Teammate: research product | `web/src/Content.tsx`, existing `web/src/ascii/`, new view components, `data/`, `server/src/workspace.ts`, research tool handlers | ASCII tree, all five views, 5,000-article ingestion, research backend |
+| Shared boundary | `shared/types.ts`, `docs/mcp-contract.md` | Small versioned transport envelope; extend by coordination |
+| Generated | `server/src/widget_html.ts`, `web/dist/`, `plugin/tree-of-intelligence/dist/` | Run the build; don't edit generated files |
+
+See [the MCP handoff contract](docs/mcp-contract.md). The existing ASCII engine is retained unchanged but is not mounted in the empty template. Coordinate research features directly with the teammate; the earlier planning proposals and Issues have been retired.
+
+## Verify
+
+```sh
+npm test
+```
+
+This builds the package, typechecks both projects, runs existing ASCII checks and MCP protocol tests, and tests the real HTTP/iframe bridge at 360px and 900px plus refresh failure/recovery. Browser tests use installed Chrome on macOS by default; set `CHROME_PATH` to your Chrome/Chromium executable on other machines.
+
+The plugin bundle contains its runtime dependencies, so the installed package does not require `node_modules`. Source development uses the two committed lockfiles. Builds inline JavaScript and the IBM Plex Mono font. The Zod override in `web/package.json` ensures the Extensions SDK uses the patched 4.6.7 version.
+
+Existing project constraints remain: preserve prior-work provenance; do not import unlicensed imagery; never commit API keys (`.env*` is ignored). Public submission, deployment, live ChatGPT acceptance, merging and Issue closure remain separate steps.
