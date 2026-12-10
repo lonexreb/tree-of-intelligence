@@ -6,6 +6,14 @@ A ChatGPT/Codex plugin with a real MCP server, a conversation-panel entrypoint, 
 
 ## Start developing
 
+### Adam full-paper/video pilot
+
+The Adam pilot adds an English, curated, source-linked reading of arXiv:1412.6980v9, eleven reading chapters, six introduction cards, and an interactive scalar Adam example. `get_micro_lesson({paperId:"W2964121744"})` opens it without an OpenAI key. In local development, open `http://127.0.0.1:3001/?lesson=adam` to exercise the real tool route. This is a curated pilot, not a general PDF ingestion pipeline; other papers use the host-authored lesson brief → show_lesson flow.
+
+Teach me opens the lesson and reuses its video state. `start_lesson_video` submits a HeyGen job only in authenticated local stdio; `get_lesson_video` only checks an existing job. HTTP/Worker serve operator-generated videos. There are now **15 registered tools**. Missing configuration and pending/failed video states remain explicit. A connected HeyGen chat plugin does not give the MCP server API credentials. Use the [operator commands](server/scripts/README.md) to attach a completed sample, or configure `HEYGEN_API_KEY` privately for local generation. The completed English sample and its verification are recorded in [video production](docs/adam-video-production.md). See the [scope/acceptance record](docs/adam-video-plan.md) and [English script and production prompt](docs/adam-video-script.md).
+
+Live video generation and host playback acceptance are recorded separately from mock-backed tests. No deployment or publication is implied by this source change.
+
 Requires Node 24+ and npm.
 
 ```sh
@@ -37,7 +45,7 @@ All five demos use fixed bundled fixtures, visibly marked **Demo · sample data,
 
 ## Research backend status
 
-Main through `10777e6` supplies nine research/profile handlers: `search_papers`, `trace_lineage`, `get_micro_lesson`, `save_to_path`, `get_study_path`, `log_interaction`, `get_profile`, `whats_new`, and `build_roadmap`. Together with the three shell/demo tools, the integrated server registers **12 tools**. Lookup and roadmaps use the **4,876-paper snapshot**; lookup can fall back to OpenAlex, lessons use OpenAI, and `whats_new` fetches arXiv without a key and caches responses for one hour.
+Main through `10777e6` supplies nine research/profile handlers: `search_papers`, `trace_lineage`, `get_micro_lesson`, `save_to_path`, `get_study_path`, `log_interaction`, `get_profile`, `whats_new`, and `build_roadmap`. That historical integration registered **12 tools**. Current source adds `show_lesson` and the two Adam video tools for **15 tools**. Lookup and roadmaps use the **4,876-paper snapshot**; lookup can fall back to OpenAlex, non-Adam lesson cards are written by the host model and validated by `show_lesson`, and `whats_new` fetches arXiv without a key and caches responses for one hour.
 
 The Node entry persists state to `~/.banyan-tree/store.json` (`BANYAN_STORE` overrides the path). Stdio uses learner `local` by default; HTTP stays signed out unless `BANYAN_LOCAL_USER` is explicitly set. The Cloudflare Worker separately implements OAuth 2.1 with GitHub sign-in and uses `OAUTH_KV` storage.
 
