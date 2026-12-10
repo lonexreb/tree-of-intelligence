@@ -1,5 +1,21 @@
 # ChatGPT side-panel and skill verification
 
+## Personal cloud tree — 2026-12-10
+
+The new Personal plugin connects to the Node v0.3.0 tree server using
+`--http --public-tree`. The four advertised tools allow anonymous research
+lookup and panel refresh. ChatGPT assigned the installed cloud plugin version
+1.0.0 and requires subsequent releases to increase that number.
+
+In a fresh foreground Codex chat the hosted cloud tool returned a live 22-paper
+Attention trace and opened its native panel. Entering arXiv `1512.03385`
+switched to the 24-paper ResNet tree. Entering `1810.04805` switched to BERT.
+Two native panel captures 6.6 seconds apart showed the citation highlight
+advance during the animation. The panel remained open on BERT.
+
+The Personal connection uses a temporary HTTPS tunnel with an isolated local
+cache. Keep the Node server and tunnel running for the connection to work.
+
 ## Local live-tree package v0.3.0
 
 The local package was installed from `tree-of-intelligence-dev`. MCP Inspector
@@ -11,9 +27,8 @@ a failed lookup, retry, the new tree's animation, and Refresh.
 In a separate stdio check with an isolated cache, that same graph took 448 ms on
 first lookup and 2 ms from the cache after restarting the server.
 
-The previously opened native Codex panel still shows the five explicit demo views
-from the private cloud plugin. The new native animation remains unverified. The
-local install and private cloud release have separate version histories.
+The earlier private cloud plugin used the five explicit demo views. The local
+install and Personal cloud release have separate version histories.
 
 To debug a connected release, check tool discovery and its `_meta.ui.resourceUri`
 with MCP Inspector first. Call `trace_lineage` for arXiv `2006.11239` and check

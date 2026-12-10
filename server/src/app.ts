@@ -22,7 +22,7 @@ const demoPanelUri = `${PANEL_URI}/demo-${widgetHash}`;
 const tracePanelUri = `${PANEL_URI}/trace-${widgetHash}`;
 
 /** What a server instance needs; the Worker passes KV + secrets, local Node gets in-memory defaults. */
-export interface Deps { store: Store; cache?: Store; openalexKey?: string; userId?: string; resourceMetadataUrl?: string }
+export interface Deps { store: Store; cache?: Store; openalexKey?: string; userId?: string; resourceMetadataUrl?: string; publicTree?: boolean }
 const localStore = memoryStore();
 const env = (k: string) => (globalThis as any).process?.env?.[k] as string | undefined;
 
@@ -33,6 +33,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
   const cache = deps.cache ?? deps.store;
   const papers = new Papers(cache, deps.openalexKey);
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+  const noAuth = { securitySchemes: [{ type: "noauth" }] };
   const result = () => ({
     content: [{ type: "text" as const, text: "Opened the Tree of Intelligence on a saved citation trace for Attention Is All You Need. Call trace_lineage to draw a different paper." }],
     structuredContent: getWorkspace(),
@@ -41,23 +42,16 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     title: "Tree of Intelligence",
     description: "Use this when the user wants to open the interactive research tree without naming a paper. Starts with Attention Is All You Need and lets the user trace another paper.",
     inputSchema: z.strictObject({}), annotations: readOnly,
-    _meta: { ui: { resourceUri: PANEL_URI }, "openai/ui": { entrypoints: [{ type: "thread" }] } },
+    _meta: { ...noAuth, ui: { resourceUri: PANEL_URI }, "openai/ui": { entrypoints: [{ type: "thread" }] } },
   }, result);
   server.registerTool("get_workspace", {
     title: "Refresh workspace", description: "Read the current workspace payload.",
     inputSchema: z.strictObject({}), annotations: readOnly,
+    _meta: noAuth,
   }, result);
-  server.registerTool("open_demo_view", {
-    title: "Open research demo view",
-    description: "Use only for an explicitly requested fixed sample of the ASCII trace, cards, roadmap, path or paper browser. Use trace_lineage for a named paper or open_research_panel for the interactive tree.",
-    inputSchema: z.strictObject({ view: z.enum(DEMO_VIEWS).describe("trace = animated ASCII knowledge tree; cards = sample lesson; roadmap = sample learning roadmap; path = sample study progress; tree = paper browser shell") }),
-    annotations: readOnly,
-    _meta: { ui: { resourceUri: demoPanelUri } },
-  }, async ({ view }) => ({
-    content: [{ type: "text" as const, text: `${DEMO_LABEL}. Opened ${DEMO_VIEW_LABELS[view]}. These fixed samples do not represent live research or your saved progress. Search, saving and research actions are not connected.` }],
-    structuredContent: { ...getDemoView(view) },
-  }));
-  for (const [name, uri] of [["research-panel", PANEL_URI], ["research-demo-panel", demoPanelUri], ["research-trace-panel", tracePanelUri]]) {
+  const resources = [["research-panel", PANEL_URI], ["research-trace-panel", tracePanelUri]];
+  if (!deps.publicTree) resources.push(["research-demo-panel", demoPanelUri]);
+  for (const [name, uri] of resources) {
     server.registerResource(name, uri, { mimeType: "text/html;profile=mcp-app" }, async () => ({
       contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: WIDGET_HTML,
         _meta: {
@@ -68,9 +62,9 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     }));
   }
   // Research tools. Signed-out users may call these (noauth); signed-in users get their levels too.
-  const open = { securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["paths"] }] };
+  const open = deps.publicTree ? noAuth : { securitySchemes: [...noAuth.securitySchemes, { type: "oauth2", scopes: ["paths"] }] };
   const fail = (text: string) => ({ isError: true, content: [{ type: "text" as const, text }] });
-  const learners = deps.userId ? new Learners(deps.store, deps.userId) : null;
+  const learners = !deps.publicTree && deps.userId ? new Learners(deps.store, deps.userId) : null;
   const signedIn = { securitySchemes: [{ type: "oauth2", scopes: ["paths"] }] };
   // No token: ChatGPT shows its sign-in prompt when it sees this challenge (OpenAI auth docs).
   const needSignIn = () => ({
@@ -119,6 +113,19 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
       };
     } catch (e) { console.error("[trace_lineage]", e); return fail("The trace failed partway. Try again, or trace one of its references."); }
   });
+
+  if (deps.publicTree) return server;
+
+  server.registerTool("open_demo_view", {
+    title: "Open research demo view",
+    description: "Use only for an explicitly requested fixed sample of the ASCII trace, cards, roadmap, path or paper browser. Use trace_lineage for a named paper or open_research_panel for the interactive tree.",
+    inputSchema: z.strictObject({ view: z.enum(DEMO_VIEWS).describe("trace = animated ASCII knowledge tree; cards = sample lesson; roadmap = sample learning roadmap; path = sample study progress; tree = paper browser shell") }),
+    annotations: readOnly,
+    _meta: { ...noAuth, ui: { resourceUri: demoPanelUri } },
+  }, async ({ view }) => ({
+    content: [{ type: "text" as const, text: `${DEMO_LABEL}. Opened ${DEMO_VIEW_LABELS[view]}. These fixed samples do not represent live research or your saved progress. Search, saving and research actions are not connected.` }],
+    structuredContent: { ...getDemoView(view) },
+  }));
 
   // Cards are written by the host model from this brief (no provider key on the server), then rendered by show_lesson.
   server.registerTool("get_micro_lesson", {

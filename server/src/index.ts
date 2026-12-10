@@ -12,6 +12,7 @@ const store = fileStore();
 const cache = fileStore(`${defaultStorePath()}.research-cache`);
 const deps = (stdio: boolean): Deps => ({
   store, cache, openalexKey: process.env.OPENALEX_API_KEY,
+  publicTree: !stdio && process.argv.includes("--public-tree"),
   userId: process.env.BANYAN_LOCAL_USER ?? (stdio ? "local" : undefined), // HTTP (tunnel) stays signed out unless set
 });
 

@@ -66,6 +66,10 @@ The same server also exposes Streamable HTTP:
 NODE_ENV=production PORT=3001 node plugin/tree-of-intelligence/dist/server.cjs --http
 ```
 
+For an anonymous tree-only connection, pass `--public-tree` with `--http`. This
+advertises paper search, trace, open, and refresh with `noauth`. Keep OAuth-backed
+learner tools on the configured Worker.
+
 Use a public HTTPS `/mcp` endpoint, or configure Secure MCP Tunnel for the local stdio/HTTP server. In **Plugins → + → Add custom MCP server**, select the corresponding endpoint or Tunnel connection. Localhost and local stdio packages are not accessible from ChatGPT web. For a shared remote package, replace the stdio entry in `mcp.json` with `type: "streamable-http"` and the actual verified HTTPS `url`; keep the compatibility manifest synchronized. The verified private cloud connection is separate from the local stdio package; keep temporary tunnel URLs out of the package manifests.
 
 The Node listener defaults to `127.0.0.1`; set `HOST` only when required by your hosting environment. The starter tree and sample-view tool are read-only and need no provider keys. The separate Worker entry owns GitHub OAuth and KV-backed research state; the Node tunnel is not a Worker OAuth deployment. `BANYAN_LOCAL_USER` is for local development, not a public shared identity. Development preview is disabled when `NODE_ENV=production`; the explicit demo MCP tool remains available.

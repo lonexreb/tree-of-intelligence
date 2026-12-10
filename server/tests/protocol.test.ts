@@ -84,9 +84,9 @@ test("installed stdio bundle discovers the starter tree, live trace, and labeled
   try { await client.connect(new StdioClientTransport({command:process.execPath,args:[executable,"--stdio"],env:{BANYAN_STORE:join(storeDir,"store.json")}})); await verify(client); }
   finally { await client.close(); await rm(storeDir,{recursive:true,force:true}); }
 });
-test("HTTP transport supports the same MCP contract", async () => {
+async function verifyHttp(check: (client: Client) => Promise<void>, args: string[] = []) {
   const storeDir = await mkdtemp(join(tmpdir(), "toi-protocol-"));
-  const server = spawn(process.execPath,[executable,"--http"],{env:{...process.env,PORT:"0",BANYAN_STORE:join(storeDir,"store.json")},stdio:["ignore","ignore","pipe"]});
+  const server = spawn(process.execPath,[executable,"--http",...args],{env:{...process.env,PORT:"0",BANYAN_STORE:join(storeDir,"store.json")},stdio:["ignore","ignore","pipe"]});
   try {
     // Port 0 gets an ephemeral listener; server logs its actual bound address.
     const url = await new Promise<string>((resolve,reject) => {
@@ -96,8 +96,25 @@ test("HTTP transport supports the same MCP contract", async () => {
       server.stderr.on("data",chunk=>{const match=String(chunk).match(/MCP endpoint: (http:\/\/[^\s]+)/);if(match){clearTimeout(timer);resolve(match[1]);}});
     });
     const client=new Client({name:"test",version:"1"});
-    try { await client.connect(new StreamableHTTPClientTransport(new URL(url))); await verify(client); }
+    try { await client.connect(new StreamableHTTPClientTransport(new URL(url))); await check(client); }
     finally { await client.close(); }
     assert.equal((await fetch(url)).status,405);
   } finally { server.kill(); await rm(storeDir,{recursive:true,force:true}); }
+}
+test("HTTP transport supports the same MCP contract", () => verifyHttp(verify));
+
+test("the public tree publishes only anonymous lookup tools and serves its live-trace widget", () => {
+  return verifyHttp(async client => {
+    const { tools } = await client.listTools();
+    assert.deepEqual(tools.map(tool => tool.name).sort(), ["get_workspace", "open_research_panel", "search_papers", "trace_lineage"]);
+    for (const tool of tools) assert.deepEqual(tool._meta?.securitySchemes, [{ type: "noauth" }]);
+    const trace = tools.find(tool => tool.name === "trace_lineage")!;
+    const uri = (trace._meta?.ui as {resourceUri:string}).resourceUri;
+    assert.equal((await client.readResource({uri})).contents[0].mimeType, "text/html;profile=mcp-app");
+    const result = await client.callTool({name:"trace_lineage", arguments:{paper:"1512.03385"}});
+    const payload = parsePanelPayload(result.structuredContent);
+    assert.equal(payload.view, "trace");
+    assert.equal(payload.lineage.nodes[0].title, "Deep Residual Learning for Image Recognition");
+    assert.equal(payload.levels, undefined);
+  }, ["--public-tree"]);
 });
