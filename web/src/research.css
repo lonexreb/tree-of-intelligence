@@ -39,3 +39,70 @@ canvas{display:block}
 .card .act{margin:4px 6px 4px 0}
 
 .paper-results{position:relative}.search input{min-width:0}.nav button[aria-current="step"]{text-shadow:0 0 8px #ffd27a88}
+
+/* The workbench owns the viewport; each research view scrolls within its stage. */
+.workbench .research-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  border-radius: 0;
+  background: var(--wb-bg, #111214);
+  color: var(--wb-ink, #e8e6e3);
+}
+.workbench .research-content .grid {
+  max-height: none;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding: 18px 20px;
+  overflow: auto;
+  font-size: 12px;
+}
+.workbench .research-content canvas { max-width: none; }
+.workbench .research-content .grid:has(.card-stage) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  overflow: hidden;
+}
+.workbench .research-content .head { margin: 0; color: var(--wb-muted, #969c93); font-size: 11px; overflow-wrap: anywhere; }
+.workbench .research-content .card-stage { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
+.workbench .research-content .card { width: 100%; min-height: 100%; padding: 18px 20px; border: 1px dashed var(--wb-line, #3a443b); border-radius: 0; }
+.workbench .research-content .card h3 { max-width: 70ch; margin: 8px 0 12px; color: var(--wb-ink, #e8e6e3); font-size: 16px; line-height: 1.6; }
+.workbench .research-content .card p { max-width: 74ch; margin: 9px 0; font-size: 13px; line-height: 1.75; }
+.workbench .research-content .badge { color: var(--wb-leaf, #8ee07f); font-size: 10px; letter-spacing: 0; text-transform: none; }
+.workbench .research-content .diagram, .workbench .research-content .math { border-left: 2px solid #566246; background: #0d100e; border-radius: 0; padding: 12px; line-height: 1.8; }
+.workbench .research-content .caption { color: #a8ada2; }
+.workbench .research-content .card .act { margin: 4px 6px 4px 0; }
+.workbench .research-content .nav { position: relative; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px solid var(--wb-line, #3a443b); }
+.workbench .research-content .nav button:not(.act) { min-width: 30px; min-height: 32px; padding: 4px; border-radius: 0; }
+.workbench .research-content .nav .dot { width: auto; height: auto; background: transparent; }
+.workbench .research-content .act { padding: 5px 9px; border-radius: 1px; color: var(--wb-accent, #e8c27a); background: transparent; font-size: 11px; }
+.workbench .research-content .act:hover:not(:disabled) { background: #242a21; border-color: var(--wb-accent, #e8c27a); }
+.workbench .research-content .prow { min-height: 48px; gap: 8px; padding: 9px 0; border-bottom: 1px dotted #333d34; }
+.workbench .research-content .prow .t { line-height: 1.6; }
+.workbench .research-content .prow .yr { margin-right: 4px; font-size: 11px; }
+.workbench .research-content .band { margin-bottom: 20px; }
+.workbench .research-content .rule { color: #bda376; font-size: 11px; }
+.workbench .research-content .row { min-width: max-content; padding: 7px 0; border-radius: 0; }
+.workbench .research-content .row pre { line-height: 1.8; }
+.workbench .research-content .pop { border-radius: 0; border-color: var(--wb-accent, #e8c27a); box-shadow: 0 8px 32px #0008; }
+.workbench.wb-focus .research-content .grid:has(.card-stage) { padding: 12px 24px 8px; }
+.workbench.wb-focus .research-content .card { border: 0; border-left: 1px dashed var(--wb-line, #3a443b); padding: 16px 24px; }
+.workbench.wb-focus .research-content .card h3 { font-size: 18px; }
+.workbench.wb-focus .research-content .card p { font-size: 14px; line-height: 1.85; }
+@media (max-width: 760px) {
+  .workbench .research-content .grid { padding: 12px; }
+  .workbench .research-content .card { padding: 12px; }
+  .workbench .research-content .card h3 { font-size: 14px; }
+  .workbench .research-content .card p { font-size: 12px; line-height: 1.75; }
+  .workbench .research-content .nav { gap: 4px; }
+  .workbench .research-content .nav button:not(.act) { min-width: 26px; }
+  .workbench .research-content .prow { gap: 6px; }
+  .workbench.wb-focus .research-content .grid:has(.card-stage) { padding: 8px 12px; }
+  .workbench.wb-focus .research-content .card { padding: 10px 12px; }
+  .workbench.wb-focus .research-content .card h3 { font-size: 15px; }
+  .workbench.wb-focus .research-content .card p { font-size: 12px; line-height: 1.8; }
+}

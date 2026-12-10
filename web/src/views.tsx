@@ -207,7 +207,7 @@ export function RoadmapView({ roadmap, call, demo }: { roadmap: Roadmap; call: C
   );
 }
 
-function PaperRow({ p, call, demo }: { p: Paper; call: Call; demo?: boolean }) {
+export function PaperRow({ p, call, demo }: { p: Paper; call: Call; demo?: boolean }) {
   return (
     <div className="prow">
       <span className="yr">{p.year}</span> <span className="t">{p.title}</span>
@@ -219,48 +219,10 @@ function PaperRow({ p, call, demo }: { p: Paper; call: Call; demo?: boolean }) {
 
 /* ---------- tree: search the snapshot, then trace ---------- */
 // ponytail: search + list only; the labeled fullscreen banyan needs a whole-snapshot layout, add after P0 views land.
-export function TreeView({ call, demo }: { call: Call; demo?: boolean }) {
-  const [q, setQ] = useState("");
-  const [res, setRes] = useState<Paper[] | null>(null);
-  const [err, setErr] = useState("");
-  const [pending, setPending] = useState(false);
-  const request = useRef(0);
-  useEffect(() => () => { request.current++; }, []);
-  const search = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (demo || !q.trim()) return;
-    const id = ++request.current;
-    setErr(""); setPending(true);
-    try {
-      const data = await call("search_papers", { query: q.trim(), limit: 10 });
-      if (id === request.current) setRes(data?.papers ?? []);
-    } catch {
-      if (id === request.current) setErr("Search failed. Try an arXiv id.");
-    } finally {
-      if (id === request.current) setPending(false);
-    }
-  };
-  return (
-    <motion.div layoutScroll className="grid">
-      <form onSubmit={search} className="search" aria-busy={pending}>
-        <label className="sr-only" htmlFor="q">Search papers</label>
-        <input id="q" disabled={demo} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={e => {
-          if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); void search(); }
-        }} placeholder="Search a paper or arXiv id" />
-        <button className="act" disabled={demo} type="button" onClick={() => void search()}>Search</button>
-      </form>
-      <div className="search-feedback">
-        <AnimatePresence initial={false}>{pending && <Reveal key="pending"><p className="msg" role="status">Searching…</p></Reveal>}</AnimatePresence>
-      </div>
-      <AnimatePresence initial={false}>
-        {err && <Reveal key="error"><p className="msg" role="alert">{err}</p></Reveal>}
-        {!pending && res && !res.length && <Reveal key="empty"><p className="msg">No papers found.</p></Reveal>}
-      </AnimatePresence>
-      <div className="paper-results">
-        <AnimatePresence mode="popLayout">
-          {res?.map((p, index) => <MotionRow key={p.id} index={index}><PaperRow p={p} call={call} demo={demo} /></MotionRow>)}
-        </AnimatePresence>
-      </div>
-    </motion.div>
-  );
+export function TreeView({ demo }: { call: Call; demo?: boolean }) {
+  return <div className="grid tree-start">
+    <pre aria-hidden="true">{"    ┌─ paper\n >_ ┤\n    └─ connections"}</pre>
+    <h2>Find a starting point</h2>
+    <p>{demo ? "Paper search is disabled in this sample. Use live search to explore." : "Search at the top by paper title, paper ID or arXiv ID."}</p>
+  </div>;
 }

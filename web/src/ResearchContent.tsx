@@ -4,7 +4,7 @@ import { Reveal } from "./motion";
 import type { App } from "@modelcontextprotocol/ext-apps";
 import type { DemoMetadata, Lineage, Paper, TraceLevels, WidgetPayload } from "../../shared/types";
 import { BanyanAscii, toTraceModel } from "./ascii/BanyanAscii";
-import { CardsView, PathView, RoadmapView, TreeView, saveToPath, setSendMessage, teach, type Call } from "./views";
+import { CardsView, PathView, RoadmapView, TreeView, saveToPath, teach, type Call } from "./views";
 import type { WorkspaceBridge } from "./bridge";
 declare global {
   interface Window { openai?: { widgetState?: any; setWidgetState?: (s: any) => void } }
@@ -82,14 +82,6 @@ function TraceView({ lineage, levels, query, fresh, app, call, demo }: { lineage
 /** Main's research view router, connected to the plugin's single App instance. */
 export function ResearchContent({ payload: p, bridge }: { payload: WidgetPayload & { demo?: DemoMetadata }; bridge: WorkspaceBridge }) {
   const demo = !!p.demo;
-  const [, setMessageReady] = useState(false);
-  useEffect(() => {
-    const app = bridge.app;
-    setSendMessage(app.getHostCapabilities()?.message
-      ? text => app.sendMessage({ role: "user", content: [{ type: "text", text }] }) : null);
-    setMessageReady(true);
-    return () => setSendMessage(null);
-  }, [bridge]);
   const call: Call = async (name, args) => {
     const sc = await bridge.call(name, args);
     const result = sc as { path?: { pathId?: string } } | undefined;

@@ -13,8 +13,17 @@ async function start() {
   await client.connect(new StreamableHTTPClientTransport(new URL("/mcp", location.href)));
   let result = CallToolResultSchema.parse(await client.callTool({ name: "open_research_panel", arguments: {} }));
   const fixtureName = new URLSearchParams(location.search).get("fixture");
-  document.querySelectorAll<HTMLAnchorElement>("nav a").forEach(link => {
-    if (new URL(link.href).searchParams.get("fixture") === fixtureName) link.setAttribute("aria-current", "page");
+  const requestedLayout = new URLSearchParams(location.search).get("layout");
+  const layout = ["compact", "studio", "focus"].includes(requestedLayout ?? "") ? requestedLayout! : "compact";
+  const demoView = new URLSearchParams(location.search).get("demo");
+  if (demoView && ["trace", "cards", "roadmap", "path", "tree"].includes(demoView)) {
+    result = CallToolResultSchema.parse(await client.callTool({ name: "open_demo_view", arguments: {view: demoView} }));
+  }
+  document.querySelectorAll<HTMLAnchorElement>(".preview-layouts a").forEach(link => {
+    const candidate = link.dataset.layout!;
+    const url = new URL(location.href); url.searchParams.set("layout", candidate);
+    link.href = url.href;
+    if (candidate === layout) link.setAttribute("aria-current", "page");
   });
   const fixtures: Record<string, unknown> = {trace, cards, path, roadmap, tree:{view:"tree"}};
   const fixture = fixtureName ? fixtures[fixtureName] : undefined;
@@ -30,6 +39,6 @@ async function start() {
     document.querySelector("#host-status")!.textContent = `MCP connected · local test host (not ChatGPT)${fixture ? " · Sample fixture: " + fixtureName + " (not live data)" : ""}`;
   };
   await bridge.connect(new PostMessageTransport(frame.contentWindow!, frame.contentWindow!));
-  frame.srcdoc = html;
+  frame.srcdoc = html.replace('<html lang="en">', `<html lang="en" data-workbench="${layout}" data-preview="true"${fixture ? ` data-fixture="${fixtureName}"` : ""}>`);
 }
 void start().catch(error => { document.querySelector("#host-status")!.textContent = `Connection failed: ${error.message}`; });
