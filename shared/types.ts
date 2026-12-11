@@ -45,7 +45,25 @@ export interface MicroCard {
   diagram?: Diagram; caption?: string;  // caption stands alone: what to look at
   question?: { n: number; ask: string; answer: string; type: "conceptual" | "computational" | "derivation" | "reflective" }; // check cards
 }
-export interface MicroLesson { paper: Paper; cards: MicroCard[]; model: string; cached: boolean; }
+export interface LessonSource { id: string; label: string; url: string; page?: number; section: string; }
+export interface ReadingChapter {
+  id: string; title: string; question: string; explanation: string;
+  diagram: Diagram; caption: string; sourceIds: string[];
+  kind: "paper" | "worked-example" | "critical-reading";
+}
+export interface PaperReading {
+  revision: string; language: "en"; sourceUrl: string; sourceVersion: string;
+  provenance: string; sources: LessonSource[]; chapters: ReadingChapter[];
+}
+export interface LessonVideo {
+  status: "unavailable" | "idle" | "queued" | "processing" | "ready" | "failed" | "unknown";
+  message: string; revision: string;
+  url?: string; pageUrl?: string; videoId?: string; sessionId?: string;
+}
+export interface MicroLesson {
+  paper: Paper; cards: MicroCard[]; model: string; cached: boolean;
+  reading?: PaperReading; video?: LessonVideo;
+}
 
 export interface RoadmapStage { label: string; branch: Branch; papers: Paper[]; }
 export interface Roadmap { goal: string; stages: RoadmapStage[]; }

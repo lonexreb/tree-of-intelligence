@@ -2,7 +2,7 @@
 
 Approved direction: implement three functioning application layouts around the
 five existing research views. This is a reversible design exploration on
-`codex/workbench-three-variants`, isolated from the video-lesson worktree.
+`codex/workbench-three-variants`, with the approved Adam video lesson integrated into this branch.
 
 ## Design plan
 
@@ -40,7 +40,7 @@ no document overflow, local scrolling, reduced motion, and existing regressions.
 Local preview links select a layout and open the existing trace sample; no host
 installation, main merge or deployment is included in this request.
 
-## Delivery verification
+## Initial workbench verification
 
 - Build, web/server typechecks and web shape/skill-map check pass.
 - 11 server tests pass, including both MCP transports and all five legacy demo payloads.
@@ -59,3 +59,38 @@ Preview on port 3005: `?layout=compact&demo=trace`,
 `?layout=studio&demo=trace`, `?layout=focus&demo=cards`.
 The in-widget layout selector preserves the current card/answer; comparison
 links reload the local preview. Main and the teammate's video worktree are unchanged.
+
+
+## Adam lesson integration
+
+At the user’s request, this branch now includes the English Adam full-paper lesson
+and HeyGen video feature previously developed on `codex/adam-video-lesson`.
+Global search results, the Trace popup, and roadmap rows share the same Teach me
+handler. Adam opens six cards, eleven cited chapters, an interactive parameter
+update and the existing video state. Other papers retain host-authored teaching.
+
+All three layouts preserve chapter, card and simulation state when switching.
+The full reading uses the workbench’s internal scroll area, square surfaces and
+context inspector. No extra host connection or video generation is introduced by
+layout changes. Exact bundled paper titles do not depend on OpenAlex; provider
+failures retain real bundled matches instead of hiding them.
+
+The completed English video is reused; no new paid generation is needed. Preview
+with `?layout=compact&lesson=adam` (or `studio` / `focus`). Adopt the completed asset
+into the local store using `server/scripts/README.md` to enable playback. The
+original app walkthrough documents the earlier layout, not this workbench.
+
+
+### Integrated verification
+
+- Final build, both TypeScript checks, web shape/skill-map checks, 32 server tests
+  and 63 browser tests pass. All six new desktop/mobile Adam search-to-lesson
+  cases pass across Compact, Studio and Focus.
+- The first integration run exposed two OpenAlex-rate-limit failures for known
+  Adam searches. Exact snapshot titles now bypass external supplementation;
+  focused tests also confirm local fallback and truthful errors for unknown works.
+- Actual 1080p English video playback continued through all three layout switches
+  without restarting or submitting a generation. Local desktop/mobile screenshots
+  were inspected, including source-linked reading. No page or media errors.
+- Worker dry-run passed without deployment. ChatGPT-host playback remains a
+  separate acceptance step. The prior walkthrough is not evidence for this UI.

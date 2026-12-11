@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useReducedMotion, useIsPresent, useMotionValue, useTransform } from "motion/react";
 import { Reveal, MotionRow } from "./motion";
 import { diagramLines, diagramAlt } from "./diagrams";
+import { LessonReading, actionError, startLessonVideo } from "./LessonReading";
 import type { MicroLesson, Paper, PathItem, Roadmap, StudyPath } from "../../shared/types";
 
 // Tool caller injected by main.tsx (keeps the App instance in one place).
@@ -9,6 +10,19 @@ export type Call = (name: string, args: Record<string, unknown>) => Promise<any>
 const newAttempt = () => (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`);
 export const saveToPath = (call: Call, paperId: string, pathId?: string) =>
   call("save_to_path", { paperId, attemptId: newAttempt(), ...(pathId ? { pathId } : {}) });
+
+/** A click is explicit intent to prepare the supported paper video. Read-only opens never submit jobs. */
+export async function teachPaper(call: Call, paperId: string, title = paperId) {
+  // The curated video pilot is Adam-only. Preserve host-authored lessons for other papers.
+  if (paperId !== "W2964121744" && sendMessage) return teach(call, { id: paperId, title });
+  const result = await call("get_micro_lesson", { paperId });
+  if (result?.lesson?.reading && result?.lesson?.video?.status === "idle") {
+    // The rendered lesson is authoritative if lookup normalized a paper identifier.
+    // Submission state must use the same id as the mounted player.
+    await startLessonVideo(call, result.lesson.paper.id);
+  }
+  return result;
+}
 
 
 /* ---------- path: the Socratic tutor's skill map ---------- */
@@ -136,7 +150,8 @@ export function CardsView({ lesson, call, pathId, demo }: { lesson: MicroLesson;
   const lines = d ? diagramLines(d) : [];
 
   return (
-    <div className="grid" tabIndex={0} onKeyDown={(e) => { if (e.target instanceof HTMLTextAreaElement) return; if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); }}>
+    <div className={`grid${lesson.reading ? " full-lesson" : ""}`} tabIndex={0} onKeyDown={(e) => { if (e.target instanceof HTMLElement && e.target.closest("textarea,input,video,.lesson-reading")) return; if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); }}>
+      <LessonReading lesson={lesson} call={call} demo={demo} />
       <div className="head">Card {i + 1} of {n} · {where}</div>
       <div className="card-stage" aria-live="polite">
       <AnimatePresence initial={false} mode="popLayout" custom={direction}>
@@ -208,11 +223,21 @@ export function RoadmapView({ roadmap, call, demo }: { roadmap: Roadmap; call: C
 }
 
 export function PaperRow({ p, call, demo }: { p: Paper; call: Call; demo?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const teach = async () => {
+    if (demo || busy) return;
+    setBusy(true); setError("");
+    try { await teachPaper(call, p.id, p.title); }
+    catch (e) { setError(actionError(e)); }
+    finally { setBusy(false); }
+  };
   return (
     <div className="prow">
       <span className="yr">{p.year}</span> <span className="t">{p.title}</span>
       <button className="act" disabled={demo} onClick={() => call("trace_lineage", { paper: p.id })}>Trace</button>
-      <button className="act" disabled={demo} onClick={() => teach(call, p).catch(() => {})}>Teach me</button>
+      <button className="act" disabled={demo || busy} onClick={() => void teach()}>{busy ? "Opening…" : "Teach me"}</button>
+      {error && <span role="alert" className="lesson-error">{error}</span>}
     </div>
   );
 }

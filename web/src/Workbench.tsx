@@ -27,6 +27,10 @@ export function workspaceContext(payload: PanelPayload | null) {
   } else if (payload?.view === "cards") {
     paper = payload.lesson.paper; title = paper.title; meta = `${paper.year} / ${payload.lesson.cards.length} learning cards`;
     facts.push(["Cards", String(payload.lesson.cards.length)]);
+    if (payload.lesson.reading) {
+      meta = `${paper.year} / ${payload.lesson.reading.chapters.length} reading chapters / English`;
+      facts.push(["Reading chapters", String(payload.lesson.reading.chapters.length)], ["Language", "English"]);
+    }
   } else if (payload?.view === "roadmap") {
     title = payload.roadmap.goal; meta = `${payload.roadmap.stages.length} stages / roots to canopy`;
     facts.push(["Stages", String(payload.roadmap.stages.length)]);

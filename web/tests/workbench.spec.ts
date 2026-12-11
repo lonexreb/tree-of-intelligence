@@ -165,3 +165,41 @@ test("reduced motion keeps layout changes immediate while preserving the active 
     expect(moving).toBe(0);
   }
 });
+
+
+for (const layout of layouts) {
+  for (const width of [360,1280]) {
+    test(`${layout} opens the real Adam reading from global search at ${width}px`,async({page}) => {
+      await page.setViewportSize({width,height:900});
+      await page.emulateMedia({reducedMotion:"reduce"});
+      const calls:string[]=[];
+      await mockTelemetry(page,calls);
+      await page.goto(`/?layout=${layout}`);
+      const panel=page.frameLocator("iframe");
+      await expect(panel.getByRole("textbox",{name:"Search papers"})).toBeEnabled();
+      await panel.getByRole("textbox",{name:"Search papers"}).fill("Adam: A Method for Stochastic Optimization");
+      await panel.getByRole("button",{name:"Search",exact:true}).click();
+      const row=panel.locator(".prow").filter({has:panel.getByText("Adam: A Method for Stochastic Optimization",{exact:true})});
+      await row.getByRole("button",{name:"Teach me",exact:true}).click();
+      await expect(panel.locator(".lesson-reading")).toHaveAttribute("lang","en");
+      await expect(panel.getByRole("navigation",{name:"Reading chapters"}).getByRole("button")).toHaveCount(11);
+      await expect(panel.locator(".wb-meta")).toContainText("11 reading chapters / English");
+      await expect(panel.locator(".wb-search-layer")).toBeHidden();
+      await panel.getByRole("button",{name:"2. Two memories",exact:true}).click();
+      await expect(panel.getByRole("link",{name:"Gabriel Goh · Why Momentum Really Works",exact:true})).toBeVisible();
+      await panel.getByRole("button",{name:"Take one Adam step",exact:true}).click();
+      await expect(panel.getByLabel("Current parameter",{exact:true})).toHaveText("1.9000");
+      await panel.getByRole("button",{name:"Next card",exact:true}).click();
+      await expect(panel.locator(".card-stage").getByRole("heading",{name:"A pointer and a ruler",exact:true})).toBeInViewport();
+      const before=calls.length;
+      await panel.getByLabel("Workspace layout").selectOption(layout==="compact"?"focus":"compact");
+      await expect(panel.locator(".card-stage").getByRole("heading",{name:"A pointer and a ruler",exact:true})).toBeVisible();
+      await expect(panel.getByLabel("Current parameter",{exact:true})).toHaveText("1.9000");
+      await expect(panel.getByRole("button",{name:"2. Two memories",exact:true})).toHaveAttribute("aria-current","step");
+      expect(calls.length).toBe(before);
+      expect(await panel.locator("main.workbench").evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight+1)).toBe(true);
+      expect(calls.filter(name=>name==="get_micro_lesson")).toHaveLength(1);
+      expect(calls).not.toContain("start_lesson_video");
+    });
+  }
+}
