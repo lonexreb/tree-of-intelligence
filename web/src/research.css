@@ -1,6 +1,16 @@
 .research-content{background:#111214;color:#d7d2c8;font-family:"IBM Plex Mono",monospace;min-width:0;border-radius:12px;overflow:hidden}
 @scope (.research-content) {
-canvas{display:block}
+canvas{display:block;max-width:100%}
+.trace-selection{position:sticky;top:0;z-index:2;margin:12px;padding:12px;border:1px solid #e8c27a;background:#1c1b17;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12px;overflow-wrap:anywhere}
+.trace-selection-title{flex-basis:100%;min-width:0}.trace-selection h2{margin:4px 0 0;font-size:14px;line-height:1.5;color:#fff0c2}
+.trace-selection>span{color:#c9b992}.trace-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.trace-actions a{color:#fff0c2}
+.trace-status{margin:8px 14px;font-size:12px;line-height:1.5;color:#bcb7ad}
+.trace-list-title{font-size:13px;margin:18px 14px 8px}.trace-list-title span{color:#bcb7ad;font-weight:normal}
+.trace-papers{list-style:none;margin:0 12px 12px;padding:0;max-height:260px;overflow:auto;scrollbar-gutter:stable;border:1px solid #3a3d42}
+.trace-papers button{display:grid;grid-template-columns:4ch minmax(0,1fr);gap:6px 12px;width:100%;padding:10px;text-align:left;font:inherit;font-size:12px;line-height:1.5;color:#d7d2c8;background:transparent;border:0;border-bottom:1px solid #2c2e32;cursor:pointer}
+.trace-papers button[aria-pressed="true"]{background:#332b1b;box-shadow:inset 3px 0 #e8c27a;color:#fff0c2}
+.trace-papers button:hover{background:#28271f}.trace-papers button:focus-visible{outline:2px solid #e8c27a;outline-offset:-3px}
+.trace-paper-title{overflow-wrap:anywhere}.trace-paper-kind,.trace-paper-progress{grid-column:2;color:#bcb7ad;font-size:11px}
 .msg{margin:0;padding:16px;font-size:13px;color:#8d8a85}
 .pop-shell{position:absolute;left:12px;right:12px;bottom:12px;z-index:1}.pop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:100%;padding:8px 12px;background:#16181b;border:1px dashed #e8c27a;border-radius:6px;font-size:12px}
 .pop span{color:#e8c27a}.pop a{color:#fff0c2}
@@ -112,7 +122,7 @@ canvas{display:block}
   overflow: auto;
   font-size: 12px;
 }
-.workbench .research-content canvas { max-width: none; }
+.workbench .research-content canvas { max-width: 100%; }
 .workbench .research-content .grid:has(.card-stage) {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;

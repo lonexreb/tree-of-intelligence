@@ -52,13 +52,16 @@ export class BanyanAscii {
   /* ---------- geometry ---------- */
   resize() {
     const inline = this.opts.mode === "inline";
-    const W = Math.max(560, this.c.parentElement?.clientWidth || 900);
-    const H = inline ? 480 : Math.round(W * 0.5625);
+    const W = Math.max(240, this.c.parentElement?.clientWidth || 900);
+    // Reserve one readable row per route node, including same-year roots.
+    const count = 1 + (this.model?.back.length || 0) + (this.model?.forward.length || 0);
+    const H = Math.max(inline ? 480 : Math.min(640, Math.max(420, Math.round(W * 0.5625))), count * 24 + 100);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     this.W = W; this.H = H; this.c.width = W * dpr; this.c.height = H * dpr; this.c.style.height = H + "px";
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.cw = inline ? 7.2 : 9.5; this.chh = inline ? 12.5 : 17;
-    this.fs = inline ? 11 : 15;
+    const compact = inline || W < 600;
+    this.cw = compact ? 7.2 : 9.5; this.chh = compact ? 12.5 : 17;
+    this.fs = compact ? 11 : 15;
     this.cols = Math.floor(W / this.cw); this.rows = Math.floor(H / this.chh);
     this.ox = (W - this.cols * this.cw) / 2;
     this._build(); this._treeCache = null;
@@ -95,7 +98,7 @@ export class BanyanAscii {
     this.cx = Math.round(C * 0.5);
     const G = this.GROUND, B = this.BEAM, T = this.TOP, BOT = this.BOTTOM;
     this.anchors = [[2026, T], [2017, T + (B - T) * 0.42], [2000, B + 0.5], [1940, G],
-                    [1900, G + (BOT - G) * 0.30], [1850, G + (BOT - G) * 0.55], [1800, G + (BOT - G) * 0.80], [1763, BOT]];
+                    [1900, G + (BOT - G) * 0.30], [1850, G + (BOT - G) * 0.55], [1800, G + (BOT - G) * 0.80], [1760, BOT]];
     const cells = this.cells = new Array(C * N).fill(null);
     const put = (x, y, ch, color, a = 1, kind = "leaf") => {
       x = Math.round(x); y = Math.round(y);
@@ -165,10 +168,10 @@ export class BanyanAscii {
       }
     };
     for (let k = 0; k < 13; k++) { const dir = lerp(-2.6, 2.6, k / 12) + (R() - 0.5) * 0.4; walk(this.trunkX(G) + dir * 2.5, G, dir, (BOT - G) * (0.55 + R() * 0.45), 3); }
-    // birth time = the cell's year, so the tree grows from the roots up (1763 → 2026)
+    // birth time = the cell's year, so the tree grows from the roots up (1760 → 2026)
     for (let y = 0; y < N; y++) for (let x = 0; x < C; x++) {
       const c = cells[y * C + x]; if (!c) continue;
-      c.birth = clamp((this.yearOf(y) - 1763) / (2026 - 1763), 0, 1) * 0.92 + R() * 0.08;
+      c.birth = clamp((this.yearOf(y) - 1760) / (2026 - 1760), 0, 1) * 0.92 + R() * 0.08;
     }
   }
 
@@ -214,7 +217,7 @@ export class BanyanAscii {
 
   play(model) {
     this.animation?.stop(); this.animation = null;
-    this.model = model; this.route = this._route(model);
+    this.model = model; this.selectedId = model.seed.id; this.progress = 0; this.resize();
     if (this.reduced) return this.showFinal(model);
     this.progress = 0;
     this._draw(0);
@@ -230,8 +233,22 @@ export class BanyanAscii {
   }
   showFinal(model) {
     this.animation?.stop(); this.animation = null;
-    this.model = model; this.route = this._route(model); this.progress = 1;
+    this.model = model; this.selectedId = model.seed.id; this.progress = 1; this.resize();
     this._draw(this.timeline().final[1]);
+  }
+
+  select(id) {
+    // An explicit selection should be visible immediately, even before the
+    // animated trace has reached this historical node.
+    this.animation?.stop(); this.animation = null; this.progress = 1;
+    this.selectedId = id;
+    if (this.model) this._draw(this.progress * this.timeline().final[1]);
+  }
+  _fit(text, width) {
+    if (this.ctx.measureText(text).width <= width) return text;
+    let end = text.length;
+    while (end > 0 && this.ctx.measureText(text.slice(0, end) + "…").width > width) end--;
+    return end ? text.slice(0, end) + "…" : "";
   }
 
   /* ---------- drawing ---------- */
@@ -282,7 +299,7 @@ export class BanyanAscii {
       ctx.globalAlpha = ease(seg(TL.type[0], TL.type[0] + 0.3, t)) * (1 - seg(TL.back[0] - 0.4, TL.back[0], t));
       ctx.strokeStyle = PAL.year; ctx.setLineDash([3, 3]); ctx.strokeRect(bx, by, bw, this.fs + 12); ctx.setLineDash([]);
       ctx.fillStyle = "#16181b"; ctx.fillRect(bx + 1, by + 1, bw - 2, this.fs + 10);
-      ctx.font = `${this.fs}px ${MONO}`; ctx.fillStyle = PAL.title; ctx.fillText("> " + q.slice(0, n) + (n < q.length ? caret : ""), bx + 8, by + this.fs + 3);
+      ctx.font = `${this.fs}px ${MONO}`; ctx.fillStyle = PAL.title; ctx.fillText(this._fit("> " + q.slice(0, n) + (n < q.length ? caret : ""), bw - 16), bx + 8, by + this.fs + 3);
       if (t >= TL.found[0]) {
         ctx.fillStyle = PAL.year; ctx.globalAlpha *= ease(seg(TL.found[0], TL.found[1], t));
         ctx.fillText(`found · ${m.seed.year} · ${m.seed.meta || ""}`.replace(/ · $/, ""), bx + 8, by + this.fs * 2 + 14);
@@ -299,17 +316,18 @@ export class BanyanAscii {
     // top-3 references box
     if (t >= TL.top3[0] && t < TL.back[0] + 0.6 && m.top3?.length) {
       const a = ease(seg(TL.top3[0], TL.top3[0] + 0.3, t)) * (1 - seg(TL.back[0], TL.back[0] + 0.6, t));
-      const bw = cw * 46, bx = Math.min(X(R.seed.x) + cw * 4, this.W - bw - 10), by = Y(R.seed.row) + chh * 1.2, lh = this.fs + 5;
+      const bw = Math.min(cw * 46, this.W - 20), bx = Math.max(10, Math.min(X(R.seed.x) + cw * 4, this.W - bw - 10)), lh = this.fs + 5;
+      const by = Math.min(Y(R.seed.row) + chh * 1.2, this.H - lh * (m.top3.length + 2) - 10);
       ctx.globalAlpha = a; ctx.fillStyle = "rgba(17,18,20,0.92)"; ctx.fillRect(bx, by, bw, lh * (m.top3.length + 2));
       ctx.strokeStyle = PAL.faint; ctx.setLineDash([2, 3]); ctx.strokeRect(bx, by, bw, lh * (m.top3.length + 2)); ctx.setLineDash([]);
-      ctx.font = `${this.fs - 1}px ${MONO}`; ctx.fillStyle = PAL.title; ctx.fillText("TOP 3 REFERENCES · weighted by citations", bx + 8, by + lh);
+      ctx.font = `${this.fs - 1}px ${MONO}`; ctx.fillStyle = PAL.title; ctx.fillText(this._fit("TOP 3 · total citations across papers", bw - 16), bx + 8, by + lh);
       const maxW = Math.max(...m.top3.map((r) => r.weight));
       m.top3.forEach((r, i) => {
         const fill = ease(seg(TL.top3[0] + 0.3 + i * 0.2, TL.top3[0] + 1.1 + i * 0.2, t));
-        const bars = "#".repeat(Math.max(1, Math.round((r.weight / maxW) * 12 * fill)));
+        const bars = "#".repeat(Math.max(1, Math.round((r.weight / (maxW || 1)) * 5 * fill)));
         ctx.fillStyle = PAL.year; ctx.fillText(String(r.year), bx + 8, by + lh * (i + 2.2));
-        ctx.fillStyle = PAL.title; ctx.fillText(r.title.length > 24 ? r.title.slice(0, 23) + "…" : r.title, bx + 8 + cw * 6, by + lh * (i + 2.2));
-        ctx.fillStyle = PAL.glow; ctx.fillText(bars, bx + cw * 31, by + lh * (i + 2.2));
+        ctx.fillStyle = PAL.title; ctx.fillText(this._fit(r.title, bw - cw * 13 - 16), bx + 8 + cw * 6, by + lh * (i + 2.2));
+        ctx.fillStyle = PAL.glow; ctx.fillText(bars, bx + bw - cw * 6, by + lh * (i + 2.2));
       });
       ctx.globalAlpha = 1;
     }
@@ -319,7 +337,7 @@ export class BanyanAscii {
       const a = ease(seg(TL.back[0], TL.back[0] + 0.6, t));
       ctx.globalAlpha = a * 0.7; ctx.font = `${this.fs - 3}px ${MONO}`; ctx.fillStyle = PAL.faint;
       ctx.fillRect(40, Y(this.TOP) - chh, 1, Y(this.BOTTOM) - Y(this.TOP) + chh);
-      for (const yr of [2026, 2017, 2000, 1980, 1960, 1940, 1900, 1850, 1800, 1763]) {
+      for (const yr of [2026, 2017, 2000, 1980, 1960, 1940, 1900, 1850, 1800, 1760]) {
         if (yr < R.oldest.year - 5) continue;
         ctx.fillText(String(yr), 12, Y(this.rowOf(yr)) - chh * 0.3);
       }
@@ -355,45 +373,52 @@ export class BanyanAscii {
     if (t >= TL.fwd[0]) head = drawPath(R.fwdPath, fwdP) || head;
     if (head && t < TL.final[0]) this._halo(X(head.x + 0.5), Y(head.y) - chh * 0.3, 16, 0.9);
 
-    // node labels (appear as the head passes); final state: years only, except the seed
+    // Persistent titles with bounded, non-overlapping label/hit rectangles.
     this.hits = [];
-    const occupied = [];
-    const label = (n, full, a) => {
-      let row = Math.round(n.row);
-      while (occupied.some((r) => Math.abs(r - row) < 1)) row += n.row > R.seed.row ? 1 : -1;
-      occupied.push(row);
-      const lx = X(n.x) + cw * 4, ly = Y(row) - chh * 0.15;
-      ctx.globalAlpha = a; ctx.font = `${this.fs - 1}px ${MONO}`;
+    const all = [R.seed, ...R.back, ...R.fwd].sort((a, b) => a.row - b.row);
+    const gap = 24, labelY = new Map();
+    let last = 40;
+    for (const n of all) { last = Math.max(last + gap, Y(n.row) - chh * 0.15); labelY.set(n.id, last); }
+    last = this.H - 36;
+    for (const n of [...all].reverse()) { last = Math.min(last, labelY.get(n.id)); labelY.set(n.id, last); last -= gap; }
+    const label = (n) => {
+      const ly = labelY.get(n.id), lx = Math.max(52, Math.min(X(n.x) + cw * 4, this.W * 0.46));
+      ctx.font = `${this.fs - 1}px ${MONO}`;
+      const selected = this.selectedId === n.id;
+      ctx.fillStyle = selected ? "#39301e" : "rgba(17,18,20,0.88)";
+      ctx.fillRect(lx - 5, ly - this.fs - 4, this.W - lx - 5, 22);
+      if (selected) { ctx.strokeStyle = PAL.year; ctx.strokeRect(lx - 5, ly - this.fs - 4, this.W - lx - 5, 22); }
+      ctx.strokeStyle = selected ? PAL.year : PAL.faint;
+      ctx.beginPath(); ctx.moveTo(X(n.x), Y(n.row) - chh * 0.3); ctx.lineTo(lx - 7, ly - 4); ctx.stroke();
       ctx.fillStyle = PAL.year; ctx.fillText(String(n.year), lx, ly);
       let w = ctx.measureText(String(n.year)).width;
-      if (full) { const tt = n.title.length > 58 ? n.title.slice(0, 57) + "…" : n.title; ctx.fillStyle = PAL.title; ctx.fillText(tt, lx + w + cw * 1.5, ly); w += cw * 1.5 + ctx.measureText(tt).width; }
-      ctx.fillStyle = PAL.trace; ctx.fillText("—", X(n.x) + cw * 2, ly);
-      // Learner progress (signed in): 5-cell meter, amber brightening with level, green once mastered; ⟳ = review due.
       const L = m.levels, lv = L?.byId?.[n.id];
-      if (lv !== undefined) {
+      const meter = lv !== undefined ? "█".repeat(lv) + "░".repeat(5 - lv) + (L.due?.includes(n.id) ? " ⟳" : "") : "";
+      const meterW = meter ? ctx.measureText(meter).width + cw : 0;
+      const title = this._fit(n.title, this.W - lx - w - cw * 1.5 - meterW - 12);
+      ctx.fillStyle = PAL.title; ctx.fillText(title, lx + w + cw * 1.5, ly);
+      w += cw * 1.5 + ctx.measureText(title).width;
+      if (meter) {
         const mx = lx + w + cw, done = lv >= (L.target ?? 4);
         if (L.focus === n.id) this._halo(mx + cw * 2.5, ly - chh * 0.3, 14, 0.6);
-        ctx.fillStyle = done ? PAL.leaf[4] : PAL.glow; ctx.globalAlpha = a * (done ? 1 : 0.45 + 0.11 * lv);
-        ctx.fillText("█".repeat(lv) + "░".repeat(5 - lv) + (L.due?.includes(n.id) ? " ⟳" : ""), mx, ly);
-        ctx.globalAlpha = a; w += cw * 8;
+        ctx.fillStyle = done ? PAL.leaf[4] : PAL.glow;
+        ctx.fillText(meter, mx, ly);
       }
-      this.hits.push({ node: n, x: X(n.x) - cw, y: ly - chh, w: w + cw * 6, h: chh * 1.3 });
-      ctx.globalAlpha = 1;
+      this.hits.push({ node: n, x: lx - 5, y: ly - this.fs - 4, w: this.W - lx - 5, h: 22 });
     };
-    const final = t >= TL.final[0], fa = ease(seg(TL.final[0], TL.final[1], t));
-    if (t >= TL.found[0]) label(R.seed, true, 1);
+    if (t >= TL.found[0]) label(R.seed);
     if (tracing) for (const n of R.back) {
       const reach = (n.row - R.seed.row) / Math.max(1, R.oldest.row - R.seed.row);
-      if (backP >= reach - 0.001) label(n, !final || fa < 0.5, 1);
+      if (backP >= reach - 0.001) label(n);
     }
     if (t >= TL.fwd[0]) for (const n of R.fwd) {
       const reach = (R.seed.row - n.row) / Math.max(1, R.seed.row - R.newest.row);
-      if (fwdP >= reach - 0.001) label(n, !final || fa < 0.5, 1);
+      if (fwdP >= reach - 0.001) label(n);
     }
 
     if (t >= TL.final[0] && m.stoppedBecause === "no-references") {
       ctx.globalAlpha = 0.7; ctx.font = `${this.fs - 2}px ${MONO}`; ctx.fillStyle = PAL.dim;
-      ctx.fillText("roots go deeper — data ends here", X(R.oldest.x) + cw * 4, Math.min(this.H - 6, Y(R.oldest.row) + chh * 1.1));
+      ctx.fillText(this._fit("Available reference data ends here", this.W - 28), 14, this.H - 8);
       ctx.globalAlpha = 1;
     }
 
@@ -425,10 +450,10 @@ export class BanyanAscii {
     this.ctx.fillStyle = g; this.ctx.beginPath(); this.ctx.arc(x, y, r * 2, 0, Math.PI * 2); this.ctx.fill();
   }
   _hit(e) {
-    const b = this.c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    const b = this.c.getBoundingClientRect(), x = (e.clientX - b.left) * this.W / b.width, y = (e.clientY - b.top) * this.H / b.height;
     return this.hits.find((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
   }
-  _click(e) { const h = this._hit(e); if (h && this.opts.onSelect) this.opts.onSelect(h.node); }
+  _click(e) { const h = this._hit(e); if (h) { this.select(h.node.id); this.opts.onSelect?.(h.node); } }
 }
 
 /* ---------- adapter: shared/types.ts Lineage → renderer model ---------- */
