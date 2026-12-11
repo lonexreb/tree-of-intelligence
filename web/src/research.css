@@ -2,7 +2,7 @@
 @scope (.research-content) {
 canvas{display:block}
 .msg{margin:0;padding:16px;font-size:13px;color:#8d8a85}
-.pop{position:absolute;left:12px;bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 48px);padding:8px 12px;background:#16181b;border:1px dashed #e8c27a;border-radius:6px;font-size:12px}
+.pop-shell{position:absolute;left:12px;right:12px;bottom:12px;z-index:1}.pop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:100%;padding:8px 12px;background:#16181b;border:1px dashed #e8c27a;border-radius:6px;font-size:12px}
 .pop span{color:#e8c27a}.pop a{color:#fff0c2}
 .pop button{background:none;border:0;color:#8d8a85;font:inherit;cursor:pointer}
 .grid{padding:12px 14px;font-size:12px;max-height:480px;overflow:auto;box-sizing:border-box}
@@ -23,14 +23,14 @@ canvas{display:block}
 .nav button:not(.act){background:none;border:0;color:#8d8a85;font:inherit;cursor:pointer}.nav button:disabled{opacity:.3}
 .dot.on{color:#ffd180!important}
 .band{margin-bottom:10px}.rule{color:#a1887f}
-.prow{display:flex;gap:8px;align-items:center;padding:3px 0}.prow .t{flex:1}
+.prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:3px 0}.prow .t{flex:1;min-width:120px;overflow-wrap:anywhere}
 .search{display:flex;gap:6px;margin-bottom:10px}
 .search input{flex:1;background:#0b0c0d;border:1px solid #3a3d42;border-radius:4px;color:inherit;font:inherit;padding:5px 8px}
 @media (prefers-reduced-motion:reduce){.row{transition:none}}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 }
-.card{max-height:340px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+.card-stage{position:relative;min-width:0}.card{width:100%;overflow-wrap:anywhere}.card .math,.card .diagram{max-width:100%;overflow-x:auto}.diagram-step{display:block}
 .diagram{margin:8px 0;padding:8px;background:#0b0c0d;color:#e8e6e3;font:inherit;white-space:pre;overflow:auto}
 .diagram::first-line{color:#ffd27a}
 .caption{color:#8d8a85;font-size:11px}
@@ -47,3 +47,5 @@ canvas{display:block}
 /* Study path rows are ~58 columns: shrink the type on narrow panels instead of clipping. */
 @media (max-width:520px){.research-content .grid{font-size:clamp(9px,2.55vw,12px);padding:10px}}
 .research-content .paper-search-row button{flex:none}
+
+.paper-results{position:relative}.search input{min-width:0}.nav button[aria-current="step"]{text-shadow:0 0 8px #ffd27a88}

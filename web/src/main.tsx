@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import type { PanelPayload } from "../../shared/types.ts";
 import { createBridge, type WorkspaceBridge } from "./bridge";
 import { Content } from "./Content";
+import { AnimatePresence, MotionConfig } from "motion/react";
+import { Reveal, ViewFrame } from "./motion";
 
 function Workspace() {
   const [payload, setPayload] = useState<PanelPayload | null>(null);
@@ -29,9 +31,13 @@ function Workspace() {
       <button onClick={refresh} disabled={busy || status !== "Connected"} aria-label="Refresh workspace">{busy ? "Refreshing…" : "Refresh"}</button>
     </header>
     {demo && <p className="demo-label">{demo.label}</p>}
-    {error && <p className="error" role="alert">{error}</p>}
-    {payload && bridge.current ? <Content payload={payload} bridge={bridge.current} /> : <section className="content-slot" aria-label="Research workspace"><p className="waiting">Opening the research tree…</p></section>}
+    <AnimatePresence initial={false}>{error && <Reveal key="error"><p className="error" role="alert">{error}</p></Reveal>}</AnimatePresence>
+    <AnimatePresence initial={false} mode="wait">
+    <ViewFrame key={payload?.view ?? "loading"}>
+      {payload && bridge.current ? <Content payload={payload} bridge={bridge.current} /> : <section className="content-slot" aria-label="Research workspace"><p className="waiting">Opening the research tree…</p></section>}
+    </ViewFrame>
+    </AnimatePresence>
     <footer><span className={status === "Connected" ? "dot connected" : "dot"} aria-hidden="true"/><span role="status">{status}</span></footer>
   </main>;
 }
-createRoot(document.getElementById("root")!).render(<Workspace />);
+createRoot(document.getElementById("root")!).render(<MotionConfig reducedMotion="user"><Workspace /></MotionConfig>);

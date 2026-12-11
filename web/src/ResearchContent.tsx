@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { AnimatePresence } from "motion/react";
+import { Reveal } from "./motion";
 import type { App } from "@modelcontextprotocol/ext-apps";
 import type { DemoMetadata, Lineage, Paper, TraceLevels, WidgetPayload } from "../../shared/types";
 import { BanyanAscii, toTraceModel } from "./ascii/BanyanAscii";
@@ -83,7 +85,7 @@ function TraceView({ lineage, levels, query, app, call, demo }: { lineage: Linea
     ro.observe(canvas.parentElement!);
     const onHostContext = () => {
       const mode = app.getHostContext()?.displayMode === "fullscreen" ? "fullscreen" : "inline";
-      if (r.opts.mode !== mode) { r.opts.mode = mode; r.resize(); r.showFinal(model); }
+      if (r.opts.mode !== mode) { r.opts.mode = mode; r.resize(); }
     };
     app.addEventListener("hostcontextchanged", onHostContext);
     return () => { app.removeEventListener("hostcontextchanged", onHostContext); ro.disconnect(); r.destroy(); };
@@ -104,8 +106,8 @@ function TraceView({ lineage, levels, query, app, call, demo }: { lineage: Linea
       <ol className="sr-only">
         {main.map((p) => <li key={p.id}>{p.year} {p.title}{levels?.byId[p.id] !== undefined ? `, your level ${levels.byId[p.id]} of 5${levels.due.includes(p.id) ? ", review due" : ""}${levels.focus === p.id ? ", current focus" : ""}` : ""}</li>)}
       </ol>
-      {sel && (
-        <div className="pop" role="dialog" aria-label={sel.title}>
+      <AnimatePresence>{sel && (
+        <Reveal key={sel.id} className="pop-shell"><div className="pop" role="dialog" aria-label={sel.title}>
           <b>{sel.title}</b>
           <span>{sel.year} · {sel.citedBy.toLocaleString()} citations</span>
           <a href={sel.url} target="_blank" rel="noreferrer" onClick={openSource}>Source</a>
@@ -114,8 +116,8 @@ function TraceView({ lineage, levels, query, app, call, demo }: { lineage: Linea
           {sel.id !== lineage.seed && <button className="act" disabled={demo} onClick={() => act(() => call("trace_lineage", { paper: sel.id }))}>Trace this</button>}
           {note && <span role="status">{note}</span>}
           <button onClick={() => { setSel(null); setNote(""); }} aria-label="Close">×</button>
-        </div>
-      )}
+        </div></Reveal>
+      )}</AnimatePresence>
     </div>
   );
 }
@@ -143,7 +145,7 @@ export function ResearchContent({ payload: p, bridge }: { payload: WidgetPayload
       {!demo && <PaperSearch call={call} />}
       <TraceView key={p.lineage.seed} lineage={p.lineage} levels={p.levels} query={bridge.query} app={bridge.app} call={call} demo={demo} />
     </> :
-      p.view === "path" ? <PathView path={p.path} call={call} demo={demo} /> :
+      p.view === "path" ? <PathView key={p.path.pathId} path={p.path} call={call} demo={demo} /> :
       p.view === "cards" ? <CardsView key={p.lesson.paper.id} lesson={p.lesson} call={call} pathId={pathId()} demo={demo} /> :
       p.view === "roadmap" ? <RoadmapView roadmap={p.roadmap} call={call} demo={demo} /> : <TreeView call={call} demo={demo} />}
   </div>;
