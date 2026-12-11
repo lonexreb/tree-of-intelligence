@@ -10,6 +10,7 @@ import { DEMO_VIEWS, DEMO_VIEW_LABELS, DEMO_LABEL } from "../../shared/demo.ts";
 import { Papers, memoryStore, type Store } from "./papers.ts";
 import { trace, rankedRefs } from "./lineage.ts";
 import { traceCached } from "./trace_cache.ts";
+import { methodReferences } from "./method_references.ts";
 import { cardSchema, checkLesson, lessonBrief, type Depth } from "./cards.ts";
 import BRUNO_SKILL from "../../plugin/skills/bruno-micro-lesson/SKILL.md";
 import { Learners } from "./paths.ts";
@@ -19,6 +20,7 @@ import type { Branch } from "../../shared/types.ts";
 // ChatGPT caches HTML by resource URI. Keep the original entrypoint alias stable,
 // while every changed demo UI gets a deterministic new cache key.
 const demoPanelUri = `${PANEL_URI}/demo-${createHash("sha256").update(WIDGET_HTML).digest("hex").slice(0, 12)}`;
+const tracePanelUri = `${PANEL_URI}/trace-${createHash("sha256").update(WIDGET_HTML).digest("hex").slice(0, 12)}`;
 
 /** What a server instance needs; the Worker passes KV + secrets, local Node gets in-memory defaults. */
 export interface Deps { store: Store; openalexKey?: string; userId?: string; resourceMetadataUrl?: string; publicTree?: boolean }
@@ -53,7 +55,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     content: [{ type: "text" as const, text: `${DEMO_LABEL}. Opened ${DEMO_VIEW_LABELS[view]}. These fixed samples do not represent live research or your saved progress. Search, saving and research actions are not connected.` }],
     structuredContent: { ...getDemoView(view) },
   }));
-  const resources = [["research-panel", PANEL_URI]];
+  const resources = [["research-panel", PANEL_URI], ["research-trace-panel", tracePanelUri]];
   if (!deps.publicTree) resources.push(["research-demo-panel", demoPanelUri]);
   for (const [name, uri] of resources) {
     server.registerResource(name, uri, { mimeType: "text/html;profile=mcp-app" }, async () => ({
@@ -97,10 +99,10 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
 
   server.registerTool("trace_lineage", {
     title: "Trace lineage",
-    description: "Use this when the user names an AI paper and wants to see where it came from. Traces its most-cited references back toward the oldest roots and draws them on the Banyan tree.",
+    description: "Trace an AI paper's indexed references on the Banyan tree, prioritizing verified method inputs and related papers over popularity.",
     inputSchema: z.strictObject({ paper: z.string().min(1).describe("Title, arXiv id, DOI or OpenAlex id"), depth: z.number().int().min(1).max(14).optional(), learnerContext }),
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
-    _meta: { ...open, ui: { resourceUri: PANEL_URI }, "openai/toolInvocation/invoking": "Tracing roots…", "openai/toolInvocation/invoked": "Roots traced." },
+    _meta: { ...open, ui: { resourceUri: tracePanelUri }, "openai/toolInvocation/invoking": "Tracing roots…", "openai/toolInvocation/invoked": "Roots traced." },
   }, async ({ paper, depth, learnerContext: note }) => {
     await learners?.noteContext(note);
     let seed;
@@ -113,8 +115,15 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
       const byId = new Map(lineage.nodes.map((p) => [p.id, p]));
       const oldest = byId.get(lineage.mainLine[lineage.mainLine.length - 1])!;
       const why = { "no-references": "the data has no older references", "year-floor": "it reached the year floor", "max-depth": "it reached the depth limit", "max-nodes": "it reached the node limit" }[lineage.stoppedBecause];
+      const direct = new Set(lineage.edges.filter(edge => edge.from === lineage.seed).map(edge => edge.to));
+      const methodNotes = (methodReferences[lineage.seed] ?? [])
+        .filter(reference => direct.has(reference.id))
+        .map(reference => `${reference.role} (${reference.source})`);
       return {
-        content: [{ type: "text" as const, text: await withNote(`Traced "${seed.paper.title}" (${seed.paper.year}) back to "${oldest.title}" (${oldest.year}) across ${lineage.nodes.length} papers. Stopped because ${why}.`, lineage.mainLine) }],
+        content: [{ type: "text" as const, text: await withNote([
+          `Traced "${seed.paper.title}" (${seed.paper.year}) back to "${oldest.title}" (${oldest.year}) across ${lineage.nodes.length} papers. Stopped because ${why}.`,
+          ...methodNotes,
+        ].join("\n"), lineage.mainLine) }],
         structuredContent: { view: "trace", lineage, ...(learners ? { levels: await learners.levelsFor(lineage.nodes.map((n) => n.id)) } : {}) },
       };
     } catch (e) { console.error("[trace_lineage]", e); return fail("The trace failed partway. Try again, or trace one of its references."); }
