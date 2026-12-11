@@ -9,7 +9,7 @@ import { DEMO_VIEWS, DEMO_VIEW_LABELS, DEMO_LABEL } from "../../shared/demo.ts";
 
 import { Papers, memoryStore, type Store } from "./papers.ts";
 import { trace, rankedRefs } from "./lineage.ts";
-import { traceCached } from "./trace_cache.ts";
+import { findWarmMethodSeed, traceCached } from "./trace_cache.ts";
 import { methodReferences } from "./method_references.ts";
 import { cardSchema, checkLesson, lessonBrief, type Depth } from "./cards.ts";
 import BRUNO_SKILL from "../../plugin/skills/bruno-micro-lesson/SKILL.md";
@@ -106,7 +106,8 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
   }, async ({ paper, depth, learnerContext: note }) => {
     await learners?.noteContext(note);
     let seed;
-    try { seed = await papers.resolve(paper); } catch (e) { console.error("[trace_lineage] resolve", e); return fail("Paper lookup is unavailable right now. Try again shortly."); }
+    try { seed = (deps.publicTree ? findWarmMethodSeed(paper) : undefined) ?? await papers.resolve(paper); }
+    catch (e) { console.error("[trace_lineage] resolve", e); return fail("Paper lookup is unavailable right now. Try again shortly."); }
     if (!seed) return fail(`No paper matched "${paper}". Try its arXiv id or exact title.`);
     try {
       const lineage = deps.publicTree

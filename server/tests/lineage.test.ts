@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { trace } from "../src/lineage.ts";
-import { traceCached } from "../src/trace_cache.ts";
+import { findWarmMethodSeed, traceCached } from "../src/trace_cache.ts";
 import { memoryStore, type Papers, type Work } from "../src/papers.ts";
 
 // A tiny citation graph: S(2017) → A(2015), B(2016), C(2012), D(2020: newer than S, must be dropped)
@@ -76,4 +76,15 @@ test("verified method inputs and related titles outrank globally popular backgro
   const partial = await trace(provider, { ...seed, refs: ["popular", "related"] });
   assert.deepEqual(partial.edges.filter(edge => edge.from === seedId).map(edge => edge.to), ["related", "popular"]);
   assert.equal(partial.mainLine[1], "related");
+});
+
+test("the bundled J-BI lineage keeps verified method inputs during an upstream outage", async () => {
+  const seed = findWarmMethodSeed("arXiv:2611.00015");
+  assert.ok(seed);
+  const unavailable = { works: async () => { throw new Error("Provider unavailable"); } } as unknown as Papers;
+  for (const depth of [1, 14]) {
+    const lineage = await traceCached(memoryStore(), unavailable, seed, depth);
+    assert.deepEqual(lineage.edges.filter(edge => edge.from === seed.paper.id).slice(0, 2).map(edge => edge.to),
+      ["W4412887764", "W7169817809"]);
+  }
 });
