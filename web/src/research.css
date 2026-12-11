@@ -5,6 +5,7 @@ canvas{display:block;max-width:100%}
 .trace-selection-title{flex-basis:100%;min-width:0}.trace-selection h2{margin:4px 0 0;font-size:14px;line-height:1.5;color:#fff0c2}
 .trace-selection>span{color:#c9b992}.trace-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.trace-actions a{color:#fff0c2}
 .trace-status{margin:8px 14px;font-size:12px;line-height:1.5;color:#bcb7ad}
+.trace-evidence{margin:12px;padding:12px;border:1px dashed #3a3d42;font-size:12px;line-height:1.6}.trace-evidence h2{font-size:13px;overflow-wrap:anywhere;margin:0 0 8px}.trace-evidence p{margin:6px 0}.trace-evidence ol{margin:8px 0;padding-left:24px}.trace-evidence li{margin:8px 0}.trace-evidence li span,.trace-evidence li a{margin-left:10px}.trace-evidence a{color:#e8c27a}.trace-evidence .act{max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
 .trace-list-title{font-size:13px;margin:18px 14px 8px}.trace-list-title span{color:#bcb7ad;font-weight:normal}
 .trace-papers{list-style:none;margin:0 12px 12px;padding:0;max-height:260px;overflow:auto;scrollbar-gutter:stable;border:1px solid #3a3d42}
 .trace-papers button{display:grid;grid-template-columns:4ch minmax(0,1fr);gap:6px 12px;width:100%;padding:10px;text-align:left;font:inherit;font-size:12px;line-height:1.5;color:#d7d2c8;background:transparent;border:0;border-bottom:1px solid #2c2e32;cursor:pointer}

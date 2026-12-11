@@ -1,0 +1,818 @@
+{
+  "schemaVersion": 1,
+  "paperId": "W2525778437",
+  "sourceUrl": "https://arxiv.org/html/1609.08144v2",
+  "sourceVersion": "1609.08144v2",
+  "sha256": "e568e5e0f7abdc5d9f913e6564497f240f6823f7476d01c4b0dad1620e47f2a9",
+  "parserVersion": "latexml-citations-1",
+  "coverage": "complete",
+  "issues": [],
+  "references": [
+    {
+      "referenceId": "bib.bib1",
+      "title": "Tensorflow: A system for large-scale machine learning.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S8.SS3.p1.1",
+          "marker": 64
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib2",
+      "title": "Neural machine translation by jointly learning to align and translate.",
+      "identifiers": {},
+      "count": 6,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 1
+        },
+        {
+          "anchor": "S1.p1.1",
+          "marker": 2
+        },
+        {
+          "anchor": "S2.p3.1",
+          "marker": 20
+        },
+        {
+          "anchor": "S3.p1.1",
+          "marker": 31
+        },
+        {
+          "anchor": "S3.p8.1",
+          "marker": 35
+        },
+        {
+          "anchor": "S3.SS2.p2.1",
+          "marker": 41
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib3",
+      "title": "A statistical approach to language translation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p1.1",
+          "marker": 14
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib4",
+      "title": "A statistical approach to machine translation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p1.1",
+          "marker": 14
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib5",
+      "title": "The mathematics of statistical machine translation: Parameter estimation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p1.1",
+          "marker": 14
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib6",
+      "title": "N-gram counts and language models from the common crawl.",
+      "identifiers": {},
+      "count": 3,
+      "locations": [
+        {
+          "anchor": "S1.p4.1",
+          "marker": 13
+        },
+        {
+          "anchor": "S8.T5.1.9.1",
+          "marker": 75
+        },
+        {
+          "anchor": "S8.SS4.p9.1",
+          "marker": 80
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib7",
+      "title": "Learning phrase representations using RNN encoder-decoder for statistical machine translation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p2.1",
+          "marker": 17
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib8",
+      "title": "Learning recursive distributed representations for holistic computation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p3.1",
+          "marker": 19
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib9",
+      "title": "A character-level decoder without explicit segmentation for neural machine translation.",
+      "identifiers": {
+        "arxivId": "1603.06147"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p4.1",
+          "marker": 25
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib10",
+      "title": "A character-level decoder without explicit segmentation for neural machine translation.",
+      "identifiers": {
+        "arxivId": "1603.06147"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S4.p1.1",
+          "marker": 47
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib11",
+      "title": "Character-based neural machine translation.",
+      "identifiers": {
+        "arxivId": "1603.00810"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p4.1",
+          "marker": 26
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib12",
+      "title": "Large scale distributed deep networks.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S3.SS3.p1.1",
+          "marker": 42
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib13",
+      "title": "Fast and robust neural network joint models for statistical machine translation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p2.1",
+          "marker": 16
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib14",
+      "title": "Multi-task learning for multiple language translation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p4.1",
+          "marker": 24
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib15",
+      "title": "Edinburgh’s phrase-based machine translation systems for WMT-14.",
+      "identifiers": {},
+      "count": 3,
+      "locations": [
+        {
+          "anchor": "S8.T4.1.9.1",
+          "marker": 70
+        },
+        {
+          "anchor": "S8.T9.1.3.1",
+          "marker": 84
+        },
+        {
+          "anchor": "A0.T11",
+          "marker": 85
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib16",
+      "title": "The cascade-correlation learning architecture.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S3.SS1.p2.1",
+          "marker": 38
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib17",
+      "title": "Learning to forget: Continual prediction with LSTM.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S1.p3.1",
+          "marker": 6
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib18",
+      "title": "Pointing the unknown words.",
+      "identifiers": {
+        "arxivId": "1603.08148"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S4.p1.1",
+          "marker": 46
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib19",
+      "title": "Deep learning with limited numerical precision.",
+      "identifiers": {
+        "arxivId": "1502.02551"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S6.p2.1",
+          "marker": 59
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib20",
+      "title": "Deep compression: Compressing deep neural network with pruning, trained quantization and huffman coding.",
+      "identifiers": {
+        "arxivId": "1510.00149"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S6.p2.1",
+          "marker": 59
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib21",
+      "title": "Deep residual learning for image recognition.",
+      "identifiers": {},
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S1.p3.1",
+          "marker": 7
+        },
+        {
+          "anchor": "S3.SS1.p2.1",
+          "marker": 38
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib22",
+      "title": "Gradient flow in recurrent nets: the difficulty of learning long-term dependencies, 2001.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S3.SS1.p1.1",
+          "marker": 36
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib23",
+      "title": "Long short-term memory.",
+      "identifiers": {},
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S1.p3.1",
+          "marker": 6
+        },
+        {
+          "anchor": "S3.p7.1",
+          "marker": 34
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib24",
+      "title": "Recurrent continuous translation models.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p2.1",
+          "marker": 18
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib25",
+      "title": "Adam: A method for stochastic optimization.",
+      "identifiers": {
+        "arxivId": "1412.6980"
+      },
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S3.SS3.p1.1",
+          "marker": 43
+        },
+        {
+          "anchor": "S8.SS3.p3.1",
+          "marker": 66
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib26",
+      "title": "Statistical phrase-based translation.",
+      "identifiers": {},
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S1.p2.1",
+          "marker": 3
+        },
+        {
+          "anchor": "S2.p1.1",
+          "marker": 15
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib27",
+      "title": "Ternary weight networks.",
+      "identifiers": {
+        "arxivId": "1605.04711"
+      },
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S6.p1.1",
+          "marker": 58
+        },
+        {
+          "anchor": "S6.p2.1",
+          "marker": 59
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib28",
+      "title": "Achieving open vocabulary neural machine translation with hybrid word-character models.",
+      "identifiers": {
+        "arxivId": "1604.00788"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S4.p1.1",
+          "marker": 48
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib29",
+      "title": "Multi-task sequence to sequence learning.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p4.1",
+          "marker": 24
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib30",
+      "title": "Effective approaches to attention-based neural machine translation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p4.1",
+          "marker": 28
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib31",
+      "title": "Addressing the rare word problem in neural machine translation.",
+      "identifiers": {},
+      "count": 12,
+      "locations": [
+        {
+          "anchor": "S1.p2.1",
+          "marker": 4
+        },
+        {
+          "anchor": "S1.p4.1",
+          "marker": 9
+        },
+        {
+          "anchor": "S2.p3.1",
+          "marker": 21
+        },
+        {
+          "anchor": "S3.p7.1",
+          "marker": 33
+        },
+        {
+          "anchor": "S4.p1.1",
+          "marker": 45
+        },
+        {
+          "anchor": "S8.SS1.p1.1",
+          "marker": 61
+        },
+        {
+          "anchor": "S8.SS2.p1.1",
+          "marker": 62
+        },
+        {
+          "anchor": "S8.SS2.p1.1",
+          "marker": 63
+        },
+        {
+          "anchor": "S8.T4.1.10.1",
+          "marker": 71
+        },
+        {
+          "anchor": "S8.T4.1.11.1",
+          "marker": 72
+        },
+        {
+          "anchor": "S8.T7.1.4.1",
+          "marker": 81
+        },
+        {
+          "anchor": "S8.T7.1.5.1",
+          "marker": 82
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib32",
+      "title": "Reward augmented maximum likelihood for neural structured prediction.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S5.p2.1",
+          "marker": 55
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib33",
+      "title": "Understanding the exploding gradient problem.",
+      "identifiers": {
+        "arxivId": "1211.5063"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S3.SS1.p1.1",
+          "marker": 36
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib34",
+      "title": "Sequence level training with recurrent neural networks.",
+      "identifiers": {},
+      "count": 3,
+      "locations": [
+        {
+          "anchor": "S2.p4.1",
+          "marker": 29
+        },
+        {
+          "anchor": "S5.p2.1",
+          "marker": 55
+        },
+        {
+          "anchor": "S5.p3.1",
+          "marker": 56
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib35",
+      "title": "Japanese and Korean voice search.",
+      "identifiers": {},
+      "count": 4,
+      "locations": [
+        {
+          "anchor": "S1.p3.1",
+          "marker": 8
+        },
+        {
+          "anchor": "S4.SS1.p1.1",
+          "marker": 50
+        },
+        {
+          "anchor": "S4.SS1.p5.1",
+          "marker": 53
+        },
+        {
+          "anchor": "S4.SS1.p5.1",
+          "marker": 54
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib36",
+      "title": "Bidirectional recurrent neural networks.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S3.SS2.p2.1",
+          "marker": 40
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib37",
+      "title": "On using very large target vocabulary for neural machine translation.",
+      "identifiers": {},
+      "count": 8,
+      "locations": [
+        {
+          "anchor": "S1.p2.1",
+          "marker": 5
+        },
+        {
+          "anchor": "S2.p4.1",
+          "marker": 22
+        },
+        {
+          "anchor": "S4.p1.1",
+          "marker": 44
+        },
+        {
+          "anchor": "S8.SS1.p1.1",
+          "marker": 61
+        },
+        {
+          "anchor": "S8.SS4.p2.1",
+          "marker": 68
+        },
+        {
+          "anchor": "S8.T5.1.10.1",
+          "marker": 76
+        },
+        {
+          "anchor": "S8.T5.1.11.1",
+          "marker": 77
+        },
+        {
+          "anchor": "S8.T5.1.12.1",
+          "marker": 78
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib38",
+      "title": "Neural machine translation of rare words with subword units.",
+      "identifiers": {},
+      "count": 4,
+      "locations": [
+        {
+          "anchor": "S2.p4.1",
+          "marker": 27
+        },
+        {
+          "anchor": "S4.p1.1",
+          "marker": 49
+        },
+        {
+          "anchor": "S4.SS1.p1.1",
+          "marker": 51
+        },
+        {
+          "anchor": "S4.SS1.p5.1",
+          "marker": 52
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib39",
+      "title": "Minimum risk training for neural machine translation.",
+      "identifiers": {},
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S2.p4.1",
+          "marker": 29
+        },
+        {
+          "anchor": "S5.p2.1",
+          "marker": 55
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib40",
+      "title": "Highway networks.",
+      "identifiers": {
+        "arxivId": "1505.00387"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S3.SS1.p2.1",
+          "marker": 38
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib41",
+      "title": "Sequence to sequence learning with neural networks.",
+      "identifiers": {},
+      "count": 7,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 1
+        },
+        {
+          "anchor": "S2.p3.1",
+          "marker": 20
+        },
+        {
+          "anchor": "S3.p1.1",
+          "marker": 30
+        },
+        {
+          "anchor": "S3.p7.1",
+          "marker": 32
+        },
+        {
+          "anchor": "S3.F2",
+          "marker": 37
+        },
+        {
+          "anchor": "S8.SS2.p1.1",
+          "marker": 62
+        },
+        {
+          "anchor": "S8.SS3.p2.1",
+          "marker": 65
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib42",
+      "title": "Coverage-based neural machine translation.",
+      "identifiers": {},
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S2.p4.1",
+          "marker": 23
+        },
+        {
+          "anchor": "S7.p1.1",
+          "marker": 60
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib43",
+      "title": "Quantized convolutional neural networks for mobile devices.",
+      "identifiers": {
+        "arxivId": "1512.06473"
+      },
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S6.p1.1",
+          "marker": 57
+        },
+        {
+          "anchor": "S6.p2.1",
+          "marker": 59
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib44",
+      "title": "Recurrent neural network regularization, 2014.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S8.SS3.p6.1",
+          "marker": 67
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib45",
+      "title": "Deep recurrent models with fast-forward connections for neural machine translation.",
+      "identifiers": {
+        "arxivId": "1606.04199"
+      },
+      "count": 12,
+      "locations": [
+        {
+          "anchor": "S1.p4.1",
+          "marker": 10
+        },
+        {
+          "anchor": "S1.p4.1",
+          "marker": 11
+        },
+        {
+          "anchor": "S1.p4.1",
+          "marker": 12
+        },
+        {
+          "anchor": "S3.SS1.p5.1",
+          "marker": 39
+        },
+        {
+          "anchor": "S8.SS1.p1.1",
+          "marker": 61
+        },
+        {
+          "anchor": "S8.SS2.p1.1",
+          "marker": 62
+        },
+        {
+          "anchor": "S8.SS4.p6.1",
+          "marker": 69
+        },
+        {
+          "anchor": "S8.T4.1.12.1",
+          "marker": 73
+        },
+        {
+          "anchor": "S8.T4.1.13.1",
+          "marker": 74
+        },
+        {
+          "anchor": "S8.T5.1.13.1",
+          "marker": 79
+        },
+        {
+          "anchor": "S8.SS4.p9.1",
+          "marker": 80
+        },
+        {
+          "anchor": "S8.T7.1.6.1",
+          "marker": 83
+        }
+      ]
+    }
+  ]
+}

@@ -79,6 +79,8 @@ function TraceView({ lineage, levels, query, fresh, app, call, demo }: { lineage
   }, [lineage, levels]);
 
   const oldest = main[main.length - 1];
+  const selectedEdges = lineage.edges.filter(edge => edge.from === sel?.id).sort((a, b) => b.weight - a.weight);
+  const evidence = lineage.evidenceSummary?.find(item => item.paperId === sel?.id);
   return (
     <div className="trace-view">
       {sel && <section className="trace-selection" aria-label="Selected paper">
@@ -92,13 +94,22 @@ function TraceView({ lineage, levels, query, fresh, app, call, demo }: { lineage
         </div>
         {note && <span role="status">{note}</span>}
       </section>}
+      {lineage.rankingBasis === "in-paper-occurrences" && <section className="trace-evidence" aria-label="Citation evidence">
+        <h2>References cited within {sel?.title}</h2>
+        {evidence && <p>{evidence.matchedReferences} references matched to the current corpus; {evidence.excludedReferences} unmatched or undated references excluded{evidence.excludedMaxCount ? ` (up to ${evidence.excludedMaxCount} mentions)` : ""}. <a href={evidence.sourceUrl} target="_blank" rel="noreferrer">Full text · {evidence.sourceVersion}</a></p>}
+        {selectedEdges.length ? <ol>{selectedEdges.map(edge => <li key={edge.to}>
+          <button className="act" onClick={() => select(byId.get(edge.to)!)}>{byId.get(edge.to)?.title}</button>
+          <span>{edge.occurrences} mentions · {Math.round(edge.weight * 100)}%{edge.tied ? " · tied count" : ""}</span>
+          {edge.evidence && <a href={`${edge.evidence.sourceUrl}#${edge.evidence.locators[0]?.split("::")[0] ?? ""}`} target="_blank" rel="noreferrer">Citation location</a>}
+        </li>)}</ol> : <p>{evidence ? "No outgoing references displayed at this stop." : "No verified within-paper counts loaded for this paper. The trace does not infer its roots."}</p>}
+      </section>}
       <canvas
         ref={ref}
         role="img"
         aria-label={`Lineage of ${byId.get(lineage.seed)?.title}, traced back to ${oldest?.year}.`}
       />
-      <p className="trace-status">{({ "no-references": "Available references end here.", "year-floor": "Reached the trace’s year boundary.", "max-depth": "Depth limit reached; this is a partial trace.", "max-nodes": "Paper limit reached; this is a partial trace." })[lineage.stoppedBecause]} Main path reaches {oldest?.year}.</p>
-      <p className="trace-status">References are currently ranked by total citations across papers. Counts of mentions within each paper are not available.</p>
+      <p className="trace-status">{({ "no-references": "Available references end here.", "year-floor": "Reached the trace’s year boundary.", "max-depth": "Depth limit reached; this is a partial trace.", "max-nodes": "Paper limit reached; this is a partial trace.", "missing-evidence": "Within-paper citation evidence ends here; this is a partial trace.", "partial-evidence": "Citation extraction is incomplete or ambiguous; tracing stopped.", "cycle": "The strongest reference would revisit a paper; tracing stopped.", "out-of-corpus": "A corpus or identity gap prevents choosing the strongest dated reference; tracing stopped." })[lineage.stoppedBecause]} Main path reaches {oldest?.year}.</p>
+      <p className="trace-status">{lineage.rankingBasis === "in-paper-occurrences" ? "Ranked by mentions within each citing paper, among references matched to the current corpus. Ties use year, then paper ID. Target boundary: 1760; actual coverage is shown above." : "References in this view use total citations across papers, not counts of mentions within each paper."}</p>
       <h2 className="trace-list-title">Papers in this trace <span>· {listed.length}</span></h2>
       <ol ref={paperList} className="trace-papers" aria-label="Papers in this trace">
         {listed.map((p) => <li key={p.id}><button type="button" aria-pressed={sel?.id === p.id} onClick={() => select(p)}>

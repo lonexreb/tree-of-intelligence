@@ -1,0 +1,138 @@
+{
+  "view": "trace",
+  "lineage": {
+    "seed": "W2626778328",
+    "nodes": [
+      {
+        "id": "W2626778328",
+        "title": "Attention Is All You Need",
+        "year": 2017,
+        "citedBy": 131663,
+        "url": "https://arxiv.org/abs/1706.03762",
+        "branch": "attention-transformers",
+        "inSnapshot": true,
+        "arxivId": "1706.03762"
+      },
+      {
+        "id": "W2525778437",
+        "title": "Google's Neural Machine Translation System: Bridging the Gap between Human and Machine Translation",
+        "year": 2016,
+        "citedBy": 9633,
+        "url": "https://arxiv.org/abs/1609.08144",
+        "branch": "nlp-pre-transformer",
+        "inSnapshot": true,
+        "arxivId": "1609.08144"
+      },
+      {
+        "id": "W2613904329",
+        "title": "Convolutional Sequence to Sequence Learning",
+        "year": 2017,
+        "citedBy": 4186,
+        "url": "https://arxiv.org/abs/1705.03122",
+        "branch": "nlp-pre-transformer",
+        "inSnapshot": true,
+        "arxivId": "1705.03122"
+      },
+      {
+        "id": "W2133564696",
+        "title": "Neural Machine Translation by Jointly Learning to Align and Translate",
+        "year": 2014,
+        "citedBy": 28506,
+        "url": "https://arxiv.org/abs/1409.0473",
+        "branch": "nlp-pre-transformer",
+        "inSnapshot": true,
+        "arxivId": "1409.0473"
+      }
+    ],
+    "edges": [
+      {
+        "from": "W2626778328",
+        "to": "W2525778437",
+        "weight": 0.38095238095238093,
+        "occurrences": 8,
+        "evidence": {
+          "sourceUrl": "https://arxiv.org/html/1706.03762v7",
+          "sourceVersion": "1706.03762v7",
+          "locators": [
+            "S1.p1.1::cite-4",
+            "S3.I1.i1.p1.1::cite-23",
+            "S4.p4.1::cite-28",
+            "S5.SS1.p1.1::cite-33",
+            "S6.T2.2.5.1::cite-39",
+            "S6.T2.2.9.1::cite-43",
+            "S6.SS1.p3.1::cite-45",
+            "S6.SS1.p3.1::cite-46"
+          ]
+        },
+        "tied": true
+      },
+      {
+        "from": "W2626778328",
+        "to": "W2613904329",
+        "weight": 0.38095238095238093,
+        "occurrences": 8,
+        "evidence": {
+          "sourceUrl": "https://arxiv.org/html/1706.03762v7",
+          "sourceVersion": "1706.03762v7",
+          "locators": [
+            "S2.p1.1::cite-11",
+            "S2.p4.1::cite-16",
+            "S3.I1.i1.p1.1::cite-23",
+            "S3.SS5.p1.1::cite-25",
+            "S3.SS5.p5.1::cite-26",
+            "S6.T2.2.6.1::cite-40",
+            "S6.T2.2.10.1::cite-44",
+            "S6.SS2.p3.1::cite-47"
+          ]
+        },
+        "tied": true
+      },
+      {
+        "from": "W2626778328",
+        "to": "W2133564696",
+        "weight": 0.23809523809523808,
+        "occurrences": 5,
+        "evidence": {
+          "sourceUrl": "https://arxiv.org/html/1706.03762v7",
+          "sourceVersion": "1706.03762v7",
+          "locators": [
+            "S1.p1.1::cite-3",
+            "S1.p3.1::cite-7",
+            "S3.p1.1::cite-17",
+            "S3.SS2.SSS1.p4.1::cite-21",
+            "S3.I1.i1.p1.1::cite-23"
+          ]
+        }
+      }
+    ],
+    "mainLine": [
+      "W2626778328",
+      "W2525778437"
+    ],
+    "oldestYear": 2014,
+    "rankingBasis": "in-paper-occurrences",
+    "rankingScope": "matched-current-corpus",
+    "evidenceSummary": [
+      {
+        "paperId": "W2626778328",
+        "matchedReferences": 22,
+        "excludedReferences": 18,
+        "excludedMaxCount": 5,
+        "sourceUrl": "https://arxiv.org/html/1706.03762v7",
+        "sourceVersion": "1706.03762v7"
+      },
+      {
+        "paperId": "W2525778437",
+        "matchedReferences": 19,
+        "excludedReferences": 26,
+        "excludedMaxCount": 12,
+        "sourceUrl": "https://arxiv.org/html/1609.08144v2",
+        "sourceVersion": "1609.08144v2"
+      }
+    ],
+    "yearFloor": 1760,
+    "stopPaperId": "W2525778437",
+    "stoppedBecause": "out-of-corpus",
+    "generatedAt": "2026-12-11T01:11:15.663Z"
+  }
+}

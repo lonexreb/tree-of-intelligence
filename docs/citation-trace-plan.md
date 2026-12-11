@@ -1,6 +1,14 @@
 # Citation tracing and AI mathematics corpus — proposal v1
 
-Requested on 2026-12-10. The UI visibility fix is authorized and implemented separately. The requirements below record the requested outcome; the ingestion design is proposed for approval, not an assertion of available data. Continue through the existing branch/PR workflow without creating duplicate planning Issues.
+Requested on 2026-12-10. The user approved the proposed full-text ingestion pilot and tracing design in this conversation after reviewing v1. The UI visibility fix is delivered in PR #16. The pilot follows that branch and implements the small, verified source set described below; approval does not imply that 5,000 papers or eighteenth-century full texts are already available. Continue through the existing branch/PR workflow without creating duplicate planning Issues.
+
+## Approved pilot delivery
+
+The pilot extracts versioned Transformer v7, GNMT v2 and Bahdanau v7 HTML, retaining source hashes, parser version, bibliography identifiers, counts and locators. It matches references by exact arXiv ID or unique normalized title against the existing corpus. Unmatched and undated references remain in the matching report. A stronger or tied unresolved reference stops continuation instead of allowing a weaker known reference to replace it.
+
+`trace_lineage` now uses occurrence evidence with no global-citation fallback. It shows up to three matched references per main-path step and advances only through the strongest. Most other papers currently return a seed-only `missing-evidence` result. This is an intentional pilot limitation, not a claim that those papers have no references. Legacy labeled demos retain their fixed sample results.
+
+See [pilot extraction and matching](../data/citation-pilot/README.md) and [pilot acceptance](citation-pilot-verification.md). Bulk corpus acquisition, historical coverage, provider budgets and a validated 5,000-work release remain later work.
 
 ## Confirmed requirements
 

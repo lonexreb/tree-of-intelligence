@@ -15,14 +15,30 @@ export type Branch =
   | "nlp-pre-transformer" | "attention-transformers" | "pretraining" | "midtraining"
   | "post-training-alignment" | "rl" | "reasoning" | "serving-inference" | "vision" | "other";
 
-export interface LineageEdge { from: WorkId; to: WorkId; weight: number; } // from = child (newer), to = reference (older); weight 0..1 among siblings
+export interface CitationEvidence {
+  sourceUrl: string; sourceVersion: string; sha256: string; parserVersion: string;
+  coverage: "complete" | "partial";
+  references: { id: WorkId; count: number; locators: string[] }[];
+  excludedReferences: number;
+  excludedMaxCount?: number; // An unresolved stronger/tied reference blocks continuation.
+}
+export interface LineageEdge {
+  from: WorkId; to: WorkId; weight: number;
+  occurrences?: number; tied?: boolean;
+  evidence?: { sourceUrl: string; sourceVersion: string; locators: string[] };
+} // child → reference; weight normalized over displayed siblings
 export interface Lineage {
   seed: WorkId;
   nodes: Paper[];
   edges: LineageEdge[];
   mainLine: WorkId[];                   // seed → … → oldest, following the top-1 reference each hop
   oldestYear: number;
-  stoppedBecause: "no-references" | "year-floor" | "max-depth" | "max-nodes";
+  stoppedBecause: "no-references" | "year-floor" | "max-depth" | "max-nodes" | "missing-evidence" | "partial-evidence" | "cycle" | "out-of-corpus";
+  rankingBasis?: "in-paper-occurrences" | "global-citations";
+  rankingScope?: "matched-current-corpus";
+  evidenceSummary?: { paperId: WorkId; matchedReferences: number; excludedReferences: number; excludedMaxCount?: number; sourceUrl: string; sourceVersion: string }[];
+  yearFloor?: number;
+  stopPaperId?: WorkId;
   generatedAt: string;                  // ISO
 }
 

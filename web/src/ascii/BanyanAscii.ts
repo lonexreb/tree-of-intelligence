@@ -320,7 +320,7 @@ export class BanyanAscii {
       const by = Math.min(Y(R.seed.row) + chh * 1.2, this.H - lh * (m.top3.length + 2) - 10);
       ctx.globalAlpha = a; ctx.fillStyle = "rgba(17,18,20,0.92)"; ctx.fillRect(bx, by, bw, lh * (m.top3.length + 2));
       ctx.strokeStyle = PAL.faint; ctx.setLineDash([2, 3]); ctx.strokeRect(bx, by, bw, lh * (m.top3.length + 2)); ctx.setLineDash([]);
-      ctx.font = `${this.fs - 1}px ${MONO}`; ctx.fillStyle = PAL.title; ctx.fillText(this._fit("TOP 3 · total citations across papers", bw - 16), bx + 8, by + lh);
+      ctx.font = `${this.fs - 1}px ${MONO}`; ctx.fillStyle = PAL.title; ctx.fillText(this._fit(m.rankingBasis === "in-paper-occurrences" ? "TOP 3 · mentions within this paper" : "TOP 3 · total citations across papers", bw - 16), bx + 8, by + lh);
       const maxW = Math.max(...m.top3.map((r) => r.weight));
       m.top3.forEach((r, i) => {
         const fill = ease(seg(TL.top3[0] + 0.3 + i * 0.2, TL.top3[0] + 1.1 + i * 0.2, t));
@@ -465,5 +465,5 @@ export function toTraceModel(lineage, query, levels) {
   const top3 = lineage.edges.filter((e) => e.from === lineage.seed).sort((a, b) => b.weight - a.weight).slice(0, 3)
     .map((e) => ({ ...pick(byId.get(e.to)), weight: e.weight }));
   const forward = (lineage.forward || []).map(pick).sort((a, b) => a.year - b.year);
-  return { query: query || seed.title, seed: { ...pick(seed), meta: seed.arxivId ? `arXiv ${seed.arxivId}` : "" }, back, forward, top3, stoppedBecause: lineage.stoppedBecause, levels };
+  return { query: query || seed.title, seed: { ...pick(seed), meta: seed.arxivId ? `arXiv ${seed.arxivId}` : "" }, back, forward, top3, stoppedBecause: lineage.stoppedBecause, rankingBasis: lineage.rankingBasis, levels };
 }

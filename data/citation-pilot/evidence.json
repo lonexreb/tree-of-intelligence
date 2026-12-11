@@ -1,0 +1,1336 @@
+{
+  "schemaVersion": 1,
+  "rankingScope": "matched-current-corpus",
+  "corpusSha256": "951a23361b4b8f96439ee97f8bd96b37112aa9dc2fc3da8814d27c13da0c0d97",
+  "corpusWorks": 4876,
+  "works": {
+    "W2626778328": {
+      "sourceUrl": "https://arxiv.org/html/1706.03762v7",
+      "sourceVersion": "1706.03762v7",
+      "sha256": "b87e9eb92f31d614da88531928855d0a521ea20b2c9d437ddf8ba89a1c2e311b",
+      "parserVersion": "latexml-citations-1",
+      "coverage": "complete",
+      "references": [
+        {
+          "id": "W3037932933",
+          "count": 1,
+          "locators": [
+            "S3.SS1.SSS0.Px1.p1.1::cite-20"
+          ]
+        },
+        {
+          "id": "W2133564696",
+          "count": 5,
+          "locators": [
+            "S1.p1.1::cite-3",
+            "S1.p3.1::cite-7",
+            "S3.p1.1::cite-17",
+            "S3.SS2.SSS1.p4.1::cite-21",
+            "S3.I1.i1.p1.1::cite-23"
+          ]
+        },
+        {
+          "id": "W2267186426",
+          "count": 1,
+          "locators": [
+            "S2.p2.1::cite-13"
+          ]
+        },
+        {
+          "id": "W2157331557",
+          "count": 2,
+          "locators": [
+            "S1.p1.1::cite-3",
+            "S3.p1.1::cite-17"
+          ]
+        },
+        {
+          "id": "W2531409750",
+          "count": 1,
+          "locators": [
+            "S4.p5.1::cite-31"
+          ]
+        },
+        {
+          "id": "W1924770834",
+          "count": 1,
+          "locators": [
+            "S1.p1.1::cite-2"
+          ]
+        },
+        {
+          "id": "W2613904329",
+          "count": 8,
+          "locators": [
+            "S2.p1.1::cite-11",
+            "S2.p4.1::cite-16",
+            "S3.I1.i1.p1.1::cite-23",
+            "S3.SS5.p1.1::cite-25",
+            "S3.SS5.p5.1::cite-26",
+            "S6.T2.2.6.1::cite-40",
+            "S6.T2.2.10.1::cite-44",
+            "S6.SS2.p3.1::cite-47"
+          ]
+        },
+        {
+          "id": "W1810943226",
+          "count": 1,
+          "locators": [
+            "S3.p1.1::cite-18"
+          ]
+        },
+        {
+          "id": "W2194775991",
+          "count": 1,
+          "locators": [
+            "S3.SS1.SSS0.Px1.p1.1::cite-19"
+          ]
+        },
+        {
+          "id": "W2064675550",
+          "count": 1,
+          "locators": [
+            "S1.p1.1::cite-1"
+          ]
+        },
+        {
+          "id": "W2964121744",
+          "count": 1,
+          "locators": [
+            "S5.SS3.p1.1::cite-34"
+          ]
+        },
+        {
+          "id": "W2597655663",
+          "count": 1,
+          "locators": [
+            "S2.p2.1::cite-13"
+          ]
+        },
+        {
+          "id": "W1902237438",
+          "count": 1,
+          "locators": [
+            "S1.p1.1::cite-4"
+          ]
+        },
+        {
+          "id": "W1632114991",
+          "count": 1,
+          "locators": [
+            "S6.SS3.p2.1::cite-59"
+          ]
+        },
+        {
+          "id": "W2612675303",
+          "count": 1,
+          "locators": [
+            "S2.p2.1::cite-13"
+          ]
+        },
+        {
+          "id": "W1816313093",
+          "count": 1,
+          "locators": [
+            "S4.p4.1::cite-29"
+          ]
+        },
+        {
+          "id": "W2581624817",
+          "count": 2,
+          "locators": [
+            "S1.p2.1::cite-6",
+            "S6.T2.2.7.1::cite-41"
+          ]
+        },
+        {
+          "id": "W2095705004",
+          "count": 1,
+          "locators": [
+            "S5.SS4.SSS0.Px1.p1.1::cite-35"
+          ]
+        },
+        {
+          "id": "W1793121960",
+          "count": 1,
+          "locators": [
+            "S2.p3.1::cite-14"
+          ]
+        },
+        {
+          "id": "W2130942839",
+          "count": 2,
+          "locators": [
+            "S1.p1.1::cite-3",
+            "S3.p1.1::cite-17"
+          ]
+        },
+        {
+          "id": "W2183341477",
+          "count": 1,
+          "locators": [
+            "S5.SS4.SSS0.Px2.p1.1::cite-36"
+          ]
+        },
+        {
+          "id": "W2525778437",
+          "count": 8,
+          "locators": [
+            "S1.p1.1::cite-4",
+            "S3.I1.i1.p1.1::cite-23",
+            "S4.p4.1::cite-28",
+            "S5.SS1.p1.1::cite-33",
+            "S6.T2.2.5.1::cite-39",
+            "S6.T2.2.9.1::cite-43",
+            "S6.SS1.p3.1::cite-45",
+            "S6.SS1.p3.1::cite-46"
+          ]
+        }
+      ],
+      "excludedReferences": 18,
+      "excludedMaxCount": 5
+    },
+    "W2133564696": {
+      "sourceUrl": "https://arxiv.org/html/1409.0473v7",
+      "sourceVersion": "1409.0473v7",
+      "sha256": "26703be761cca6ea1cbbe8f1e00a6b74e61eea3befc0e9966c76c089da57d0c2",
+      "parserVersion": "latexml-citations-1",
+      "coverage": "complete",
+      "references": [
+        {
+          "id": "W2107878631",
+          "count": 1,
+          "locators": [
+            "A1.SS1.SSS1.p1.1::cite-43"
+          ]
+        },
+        {
+          "id": "W2998704965",
+          "count": 1,
+          "locators": [
+            "S6.SS2.p1.1::cite-33"
+          ]
+        },
+        {
+          "id": "W2157331557",
+          "count": 11,
+          "locators": [
+            "S1.p2.1::cite-5",
+            "S2.p2.1::cite-8",
+            "S2.p2.1::cite-9",
+            "S2.p3.1::cite-12",
+            "S2.SS1.p1.1::cite-14",
+            "footnote2::cite-16",
+            "S4.p1.1::cite-21",
+            "S4.SS1.p1.1::cite-22",
+            "S4.SS2.p1.1::cite-24",
+            "A1.SS1.SSS1.p1.1::cite-41",
+            "A1.SS2.SSS2.p2.3::cite-47"
+          ]
+        },
+        {
+          "id": "W2964199361",
+          "count": 4,
+          "locators": [
+            "S1.p1.1::cite-3",
+            "S1.p3.1::cite-7",
+            "S2.p2.1::cite-8",
+            "S7.p1.1::cite-38"
+          ]
+        },
+        {
+          "id": "W1828163288",
+          "count": 1,
+          "locators": [
+            "S4.SS2.p4.1::cite-28"
+          ]
+        },
+        {
+          "id": "W1810943226",
+          "count": 2,
+          "locators": [
+            "S6.SS1.p1.1::cite-31",
+            "S6.SS1.p2.1::cite-32"
+          ]
+        },
+        {
+          "id": "W2005708641",
+          "count": 1,
+          "locators": [
+            "S3.SS2.p1.1::cite-20"
+          ]
+        },
+        {
+          "id": "W2064675550",
+          "count": 1,
+          "locators": [
+            "A1.SS1.SSS1.p1.1::cite-42"
+          ]
+        },
+        {
+          "id": "W1753482797",
+          "count": 5,
+          "locators": [
+            "S1.p1.1::cite-1",
+            "S2.p2.1::cite-8",
+            "footnote2::cite-16",
+            "S2.SS1.p3.3::cite-18",
+            "S6.SS2.p2.1::cite-35"
+          ]
+        },
+        {
+          "id": "W3211848854",
+          "count": 1,
+          "locators": [
+            "S5.SS2.SSS1.p3.1::cite-30"
+          ]
+        },
+        {
+          "id": "W2153653739",
+          "count": 1,
+          "locators": [
+            "S1.p1.1::cite-4"
+          ]
+        },
+        {
+          "id": "W1815076433",
+          "count": 1,
+          "locators": [
+            "A1.SS1.SSS1.p1.1::cite-43"
+          ]
+        },
+        {
+          "id": "W1815076433",
+          "count": 1,
+          "locators": [
+            "A2.SS2.p1.1::cite-51"
+          ]
+        },
+        {
+          "id": "W2131774270",
+          "count": 1,
+          "locators": [
+            "S3.SS2.p1.1::cite-19"
+          ]
+        },
+        {
+          "id": "W2130942839",
+          "count": 11,
+          "locators": [
+            "S1.p1.1::cite-2",
+            "S1.p2.1::cite-5",
+            "S2.p2.1::cite-8",
+            "S2.p2.1::cite-10",
+            "S2.p3.1::cite-11",
+            "S2.p3.1::cite-13",
+            "S2.SS1.p1.1::cite-15",
+            "footnote2::cite-16",
+            "S2.SS1.p2.3::cite-17",
+            "S4.SS2.p4.1::cite-29",
+            "A1.SS1.SSS1.p1.1::cite-44"
+          ]
+        },
+        {
+          "id": "W6908809",
+          "count": 2,
+          "locators": [
+            "S4.SS2.p3.1::cite-27",
+            "A2.SS2.p1.1::cite-50"
+          ]
+        }
+      ],
+      "excludedReferences": 13,
+      "excludedMaxCount": 3
+    },
+    "W2525778437": {
+      "sourceUrl": "https://arxiv.org/html/1609.08144v2",
+      "sourceVersion": "1609.08144v2",
+      "sha256": "e568e5e0f7abdc5d9f913e6564497f240f6823f7476d01c4b0dad1620e47f2a9",
+      "parserVersion": "latexml-citations-1",
+      "coverage": "complete",
+      "references": [
+        {
+          "id": "W2133564696",
+          "count": 6,
+          "locators": [
+            "S1.p1.1::cite-1",
+            "S1.p1.1::cite-2",
+            "S2.p3.1::cite-20",
+            "S3.p1.1::cite-31",
+            "S3.p8.1::cite-35",
+            "S3.SS2.p2.1::cite-41"
+          ]
+        },
+        {
+          "id": "W2097333193",
+          "count": 1,
+          "locators": [
+            "S2.p1.1::cite-14"
+          ]
+        },
+        {
+          "id": "W2006969979",
+          "count": 1,
+          "locators": [
+            "S2.p1.1::cite-14"
+          ]
+        },
+        {
+          "id": "W2157331557",
+          "count": 1,
+          "locators": [
+            "S2.p2.1::cite-17"
+          ]
+        },
+        {
+          "id": "W2168231600",
+          "count": 1,
+          "locators": [
+            "S3.SS3.p1.1::cite-42"
+          ]
+        },
+        {
+          "id": "W2136848157",
+          "count": 1,
+          "locators": [
+            "S1.p3.1::cite-6"
+          ]
+        },
+        {
+          "id": "W2119144962",
+          "count": 1,
+          "locators": [
+            "S6.p2.1::cite-59"
+          ]
+        },
+        {
+          "id": "W2194775991",
+          "count": 2,
+          "locators": [
+            "S1.p3.1::cite-7",
+            "S3.SS1.p2.1::cite-38"
+          ]
+        },
+        {
+          "id": "W2064675550",
+          "count": 2,
+          "locators": [
+            "S1.p3.1::cite-6",
+            "S3.p7.1::cite-34"
+          ]
+        },
+        {
+          "id": "W1753482797",
+          "count": 1,
+          "locators": [
+            "S2.p2.1::cite-18"
+          ]
+        },
+        {
+          "id": "W2964121744",
+          "count": 2,
+          "locators": [
+            "S3.SS3.p1.1::cite-43",
+            "S8.SS3.p3.1::cite-66"
+          ]
+        },
+        {
+          "id": "W2153653739",
+          "count": 2,
+          "locators": [
+            "S1.p2.1::cite-3",
+            "S2.p1.1::cite-15"
+          ]
+        },
+        {
+          "id": "W1902237438",
+          "count": 1,
+          "locators": [
+            "S2.p4.1::cite-28"
+          ]
+        },
+        {
+          "id": "W1815076433",
+          "count": 1,
+          "locators": [
+            "S3.SS1.p1.1::cite-36"
+          ]
+        },
+        {
+          "id": "W2131774270",
+          "count": 1,
+          "locators": [
+            "S3.SS2.p2.1::cite-40"
+          ]
+        },
+        {
+          "id": "W1816313093",
+          "count": 4,
+          "locators": [
+            "S2.p4.1::cite-27",
+            "S4.p1.1::cite-49",
+            "S4.SS1.p1.1::cite-51",
+            "S4.SS1.p5.1::cite-52"
+          ]
+        },
+        {
+          "id": "W4394643672",
+          "count": 1,
+          "locators": [
+            "S3.SS1.p2.1::cite-38"
+          ]
+        },
+        {
+          "id": "W2130942839",
+          "count": 7,
+          "locators": [
+            "S1.p1.1::cite-1",
+            "S2.p3.1::cite-20",
+            "S3.p1.1::cite-30",
+            "S3.p7.1::cite-32",
+            "S3.F2::cite-37",
+            "S8.SS2.p1.1::cite-62",
+            "S8.SS3.p2.1::cite-65"
+          ]
+        },
+        {
+          "id": "W2233116163",
+          "count": 2,
+          "locators": [
+            "S6.p1.1::cite-57",
+            "S6.p2.1::cite-59"
+          ]
+        }
+      ],
+      "excludedReferences": 26,
+      "excludedMaxCount": 12
+    }
+  },
+  "matchingReport": [
+    {
+      "paperId": "W2626778328",
+      "structuredCoverage": "complete",
+      "referenceCount": 40,
+      "occurrenceCount": 76,
+      "matchedReferences": 22,
+      "matches": [
+        {
+          "referenceId": "bib.bib1",
+          "title": "Layer normalization.",
+          "count": 1,
+          "matchedId": "W3037932933",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib2",
+          "title": "Neural machine translation by jointly learning to align and translate.",
+          "count": 5,
+          "matchedId": "W2133564696",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib3",
+          "title": "Massive exploration of neural machine translation architectures.",
+          "count": 2,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib4",
+          "title": "Long short-term memory-networks for machine reading.",
+          "count": 1,
+          "matchedId": "W2267186426",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib5",
+          "title": "Learning phrase representations using rnn encoder-decoder for statistical machine translation.",
+          "count": 2,
+          "matchedId": "W2157331557",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib6",
+          "title": "Xception: Deep learning with depthwise separable convolutions.",
+          "count": 1,
+          "matchedId": "W2531409750",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib7",
+          "title": "Empirical evaluation of gated recurrent neural networks on sequence modeling.",
+          "count": 1,
+          "matchedId": "W1924770834",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib8",
+          "title": "Recurrent neural network grammars.",
+          "count": 3,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib9",
+          "title": "Convolutional sequence to sequence learning.",
+          "count": 8,
+          "matchedId": "W2613904329",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib10",
+          "title": "Generating sequences with recurrent neural networks.",
+          "count": 1,
+          "matchedId": "W1810943226",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib11",
+          "title": "Deep residual learning for image recognition.",
+          "count": 1,
+          "matchedId": "W2194775991",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib12",
+          "title": "Gradient flow in recurrent nets: the difficulty of learning long-term dependencies, 2001.",
+          "count": 2,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib13",
+          "title": "Long short-term memory.",
+          "count": 1,
+          "matchedId": "W2064675550",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib14",
+          "title": "Self-training PCFG grammars with latent annotations across languages.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib15",
+          "title": "Exploring the limits of language modeling.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib16",
+          "title": "Can active memory replace attention?",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib17",
+          "title": "Neural GPUs learn algorithms.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib18",
+          "title": "Neural machine translation in linear time.",
+          "count": 4,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib19",
+          "title": "Structured attention networks.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib20",
+          "title": "Adam: A method for stochastic optimization.",
+          "count": 1,
+          "matchedId": "W2964121744",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib21",
+          "title": "Factorization tricks for LSTM networks.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib22",
+          "title": "A structured self-attentive sentence embedding.",
+          "count": 1,
+          "matchedId": "W2597655663",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib23",
+          "title": "Multi-task sequence to sequence learning.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib24",
+          "title": "Effective approaches to attention-based neural machine translation.",
+          "count": 1,
+          "matchedId": "W1902237438",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib25",
+          "title": "Building a large annotated corpus of english: The penn treebank.",
+          "count": 1,
+          "matchedId": "W1632114991",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib26",
+          "title": "Effective self-training for parsing.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib27",
+          "title": "A decomposable attention model.",
+          "count": 2,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib28",
+          "title": "A deep reinforced model for abstractive summarization.",
+          "count": 1,
+          "matchedId": "W2612675303",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib29",
+          "title": "Learning accurate, compact, and interpretable tree annotation.",
+          "count": 2,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib30",
+          "title": "Using the output embedding to improve language models.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib31",
+          "title": "Neural machine translation of rare words with subword units.",
+          "count": 1,
+          "matchedId": "W1816313093",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib32",
+          "title": "Outrageously large neural networks: The sparsely-gated mixture-of-experts layer.",
+          "count": 2,
+          "matchedId": "W2581624817",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib33",
+          "title": "Dropout: a simple way to prevent neural networks from overfitting.",
+          "count": 1,
+          "matchedId": "W2095705004",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib34",
+          "title": "End-to-end memory networks.",
+          "count": 1,
+          "matchedId": "W1793121960",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib35",
+          "title": "Sequence to sequence learning with neural networks.",
+          "count": 2,
+          "matchedId": "W2130942839",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib36",
+          "title": "Rethinking the inception architecture for computer vision.",
+          "count": 1,
+          "matchedId": "W2183341477",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib37",
+          "title": "Grammar as a foreign language.",
+          "count": 5,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib38",
+          "title": "Google’s neural machine translation system: Bridging the gap between human and machine translation.",
+          "count": 8,
+          "matchedId": "W2525778437",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib39",
+          "title": "Deep recurrent models with fast-forward connections for neural machine translation.",
+          "count": 2,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib40",
+          "title": "Fast and accurate shift-reduce constituent parsing.",
+          "count": 2,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        }
+      ]
+    },
+    {
+      "paperId": "W2133564696",
+      "structuredCoverage": "complete",
+      "referenceCount": 29,
+      "occurrenceCount": 62,
+      "matchedReferences": 16,
+      "matches": [
+        {
+          "referenceId": "bib.bib1",
+          "title": "Domain adaptation via pseudo in-domain data selection.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib2",
+          "title": "Theano: new features and speed improvements.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib3",
+          "title": "Learning long-term dependencies with gradient descent is difficult.",
+          "count": 1,
+          "matchedId": "W2107878631",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib4",
+          "title": "A neural probabilistic language model.",
+          "count": 1,
+          "matchedId": "W2998704965",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib5",
+          "title": "Theano: a CPU and GPU math expression compiler.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib6",
+          "title": "Audio chord recognition with recurrent neural networks.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib7",
+          "title": "Learning phrase representations using RNN encoder-decoder for statistical machine translation.",
+          "count": 11,
+          "matchedId": "W2157331557",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib8",
+          "title": "On the properties of neural machine translation: Encoder–Decoder approaches.",
+          "count": 4,
+          "matchedId": "W2964199361",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib9",
+          "title": "Fast and robust neural network joint models for statistical machine translation.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib10",
+          "title": "Recursive hetero-associative memories for translation.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib11",
+          "title": "Maxout networks.",
+          "count": 3,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib12",
+          "title": "Sequence transduction with recurrent neural networks.",
+          "count": 1,
+          "matchedId": "W1828163288",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib13",
+          "title": "Generating sequences with recurrent neural networks.",
+          "count": 2,
+          "matchedId": "W1810943226",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib14",
+          "title": "Hybrid speech recognition with deep bidirectional LSTM.",
+          "count": 1,
+          "matchedId": "W2005708641",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib15",
+          "title": "Multilingual distributed representations without word alignment.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib16",
+          "title": "Untersuchungen zu dynamischen neuronalen Netzen. Diploma thesis, Institut für Informatik, Lehrstuhl Prof. Brauer, Technische Universität München.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib17",
+          "title": "Long short-term memory.",
+          "count": 1,
+          "matchedId": "W2064675550",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib18",
+          "title": "Recurrent continuous translation models.",
+          "count": 5,
+          "matchedId": "W1753482797",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib19",
+          "title": "Statistical Machine Translation.",
+          "count": 1,
+          "matchedId": "W3211848854",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib20",
+          "title": "Statistical phrase-based translation.",
+          "count": 1,
+          "matchedId": "W2153653739",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib21",
+          "title": "On the difficulty of training recurrent neural networks.",
+          "count": 1,
+          "matchedId": "W1815076433",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib22",
+          "title": "On the difficulty of training recurrent neural networks.",
+          "count": 1,
+          "matchedId": "W1815076433",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib23",
+          "title": "How to construct deep recurrent neural networks.",
+          "count": 3,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib24",
+          "title": "Overcoming the curse of sentence length for neural machine translation using automatic segmentation.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib25",
+          "title": "Bidirectional recurrent neural networks.",
+          "count": 1,
+          "matchedId": "W2131774270",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib26",
+          "title": "Continuous space translation models for phrase-based statistical machine translation.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib27",
+          "title": "Continuous space language models for statistical machine translation.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib28",
+          "title": "Sequence to sequence learning with neural networks.",
+          "count": 11,
+          "matchedId": "W2130942839",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib29",
+          "title": "ADADELTA: An adaptive learning rate method.",
+          "count": 2,
+          "matchedId": "W6908809",
+          "status": "exact-arxiv"
+        }
+      ]
+    },
+    {
+      "paperId": "W2525778437",
+      "structuredCoverage": "complete",
+      "referenceCount": 45,
+      "occurrenceCount": 105,
+      "matchedReferences": 19,
+      "matches": [
+        {
+          "referenceId": "bib.bib1",
+          "title": "Tensorflow: A system for large-scale machine learning.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib2",
+          "title": "Neural machine translation by jointly learning to align and translate.",
+          "count": 6,
+          "matchedId": "W2133564696",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib3",
+          "title": "A statistical approach to language translation.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib4",
+          "title": "A statistical approach to machine translation.",
+          "count": 1,
+          "matchedId": "W2097333193",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib5",
+          "title": "The mathematics of statistical machine translation: Parameter estimation.",
+          "count": 1,
+          "matchedId": "W2006969979",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib6",
+          "title": "N-gram counts and language models from the common crawl.",
+          "count": 3,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib7",
+          "title": "Learning phrase representations using RNN encoder-decoder for statistical machine translation.",
+          "count": 1,
+          "matchedId": "W2157331557",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib8",
+          "title": "Learning recursive distributed representations for holistic computation.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib9",
+          "title": "A character-level decoder without explicit segmentation for neural machine translation.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib10",
+          "title": "A character-level decoder without explicit segmentation for neural machine translation.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib11",
+          "title": "Character-based neural machine translation.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib12",
+          "title": "Large scale distributed deep networks.",
+          "count": 1,
+          "matchedId": "W2168231600",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib13",
+          "title": "Fast and robust neural network joint models for statistical machine translation.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib14",
+          "title": "Multi-task learning for multiple language translation.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib15",
+          "title": "Edinburgh’s phrase-based machine translation systems for WMT-14.",
+          "count": 3,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib16",
+          "title": "The cascade-correlation learning architecture.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib17",
+          "title": "Learning to forget: Continual prediction with LSTM.",
+          "count": 1,
+          "matchedId": "W2136848157",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib18",
+          "title": "Pointing the unknown words.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib19",
+          "title": "Deep learning with limited numerical precision.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib20",
+          "title": "Deep compression: Compressing deep neural network with pruning, trained quantization and huffman coding.",
+          "count": 1,
+          "matchedId": "W2119144962",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib21",
+          "title": "Deep residual learning for image recognition.",
+          "count": 2,
+          "matchedId": "W2194775991",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib22",
+          "title": "Gradient flow in recurrent nets: the difficulty of learning long-term dependencies, 2001.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib23",
+          "title": "Long short-term memory.",
+          "count": 2,
+          "matchedId": "W2064675550",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib24",
+          "title": "Recurrent continuous translation models.",
+          "count": 1,
+          "matchedId": "W1753482797",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib25",
+          "title": "Adam: A method for stochastic optimization.",
+          "count": 2,
+          "matchedId": "W2964121744",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib26",
+          "title": "Statistical phrase-based translation.",
+          "count": 2,
+          "matchedId": "W2153653739",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib27",
+          "title": "Ternary weight networks.",
+          "count": 2,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib28",
+          "title": "Achieving open vocabulary neural machine translation with hybrid word-character models.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib29",
+          "title": "Multi-task sequence to sequence learning.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib30",
+          "title": "Effective approaches to attention-based neural machine translation.",
+          "count": 1,
+          "matchedId": "W1902237438",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib31",
+          "title": "Addressing the rare word problem in neural machine translation.",
+          "count": 12,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib32",
+          "title": "Reward augmented maximum likelihood for neural structured prediction.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib33",
+          "title": "Understanding the exploding gradient problem.",
+          "count": 1,
+          "matchedId": "W1815076433",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib34",
+          "title": "Sequence level training with recurrent neural networks.",
+          "count": 3,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib35",
+          "title": "Japanese and Korean voice search.",
+          "count": 4,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib36",
+          "title": "Bidirectional recurrent neural networks.",
+          "count": 1,
+          "matchedId": "W2131774270",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib37",
+          "title": "On using very large target vocabulary for neural machine translation.",
+          "count": 8,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib38",
+          "title": "Neural machine translation of rare words with subword units.",
+          "count": 4,
+          "matchedId": "W1816313093",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib39",
+          "title": "Minimum risk training for neural machine translation.",
+          "count": 2,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib40",
+          "title": "Highway networks.",
+          "count": 1,
+          "matchedId": "W4394643672",
+          "status": "exact-arxiv"
+        },
+        {
+          "referenceId": "bib.bib41",
+          "title": "Sequence to sequence learning with neural networks.",
+          "count": 7,
+          "matchedId": "W2130942839",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib42",
+          "title": "Coverage-based neural machine translation.",
+          "count": 2,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib43",
+          "title": "Quantized convolutional neural networks for mobile devices.",
+          "count": 2,
+          "matchedId": "W2233116163",
+          "status": "normalized-title"
+        },
+        {
+          "referenceId": "bib.bib44",
+          "title": "Recurrent neural network regularization, 2014.",
+          "count": 1,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        },
+        {
+          "referenceId": "bib.bib45",
+          "title": "Deep recurrent models with fast-forward connections for neural machine translation.",
+          "count": 12,
+          "matchedId": null,
+          "status": "unmatched-current-corpus"
+        }
+      ]
+    }
+  ]
+}

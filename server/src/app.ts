@@ -21,6 +21,7 @@ import { LessonVideoService } from "./lesson_video.ts";
 // while every changed demo UI gets a deterministic new cache key.
 const demoPanelUri = `${PANEL_URI}/demo-${createHash("sha256").update(WIDGET_HTML).digest("hex").slice(0, 12)}`;
 const lessonPanelUri = `${PANEL_URI}/lesson-${createHash("sha256").update(WIDGET_HTML).digest("hex").slice(0, 12)}`;
+const tracePanelUri = `${PANEL_URI}/trace-${createHash("sha256").update(WIDGET_HTML).digest("hex").slice(0, 12)}`;
 
 /** What a server instance needs; the Worker passes KV + secrets, local Node gets in-memory defaults. */
 export interface Deps { store: Store; openalexKey?: string; userId?: string; resourceMetadataUrl?: string; heygenKey?: string; allowVideoGeneration?: boolean }
@@ -61,7 +62,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     content: [{ type: "text" as const, text: `${DEMO_LABEL}. Opened ${DEMO_VIEW_LABELS[view]}. These fixed samples do not represent live research or your saved progress. Search, saving and research actions are not connected.` }],
     structuredContent: { ...getDemoView(view) },
   }));
-  for (const [name, uri] of [["research-panel", PANEL_URI], ["research-demo-panel", demoPanelUri], ["research-lesson-panel", lessonPanelUri]]) {
+  for (const [name, uri] of [["research-panel", PANEL_URI], ["research-demo-panel", demoPanelUri], ["research-lesson-panel", lessonPanelUri], ["research-trace-panel", tracePanelUri]]) {
     server.registerResource(name, uri, { mimeType: "text/html;profile=mcp-app" }, async () => ({
       contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: WIDGET_HTML,
         _meta: {
@@ -103,22 +104,22 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
 
   server.registerTool("trace_lineage", {
     title: "Trace lineage",
-    description: "Use this when the user names an AI paper and wants to see where it came from. Traces its most-cited references back toward the oldest roots and draws them on the Banyan tree.",
-    inputSchema: z.strictObject({ paper: z.string().min(1).describe("Title, arXiv id, DOI or OpenAlex id"), depth: z.number().int().min(1).max(14).optional(), learnerContext }),
+    description: "Trace an AI paper using verified counts of citation mentions within each paper. Shows the top three references matched to the current corpus at each step and follows only the strongest. Stops explicitly when full-text evidence is unavailable; never substitutes global citation counts. Current full-text coverage is a small pilot, not all 5,000 target works.",
+    inputSchema: z.strictObject({ paper: z.string().min(1).describe("Title, arXiv id, DOI or OpenAlex id"), depth: z.number().int().min(1).max(100).optional(), learnerContext }),
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
-    _meta: { ...open, ui: { resourceUri: PANEL_URI }, "openai/toolInvocation/invoking": "Tracing roots…", "openai/toolInvocation/invoked": "Roots traced." },
+    _meta: { ...open, ui: { resourceUri: tracePanelUri }, "openai/toolInvocation/invoking": "Tracing roots…", "openai/toolInvocation/invoked": "Roots traced." },
   }, async ({ paper, depth, learnerContext: note }) => {
     await learners?.noteContext(note);
     let seed;
     try { seed = await papers.resolve(paper); } catch (e) { console.error("[trace_lineage] resolve", e); return fail("Paper lookup is unavailable right now. Try again shortly."); }
     if (!seed) return fail(`No paper matched "${paper}". Try its arXiv id or exact title.`);
     try {
-      const lineage = await trace(papers, seed, { beam: 3, fullDepth: 2, maxDepth: depth ?? 14, maxNodes: 60, yearFloor: 1760 });
+      const lineage = await trace(papers, seed, { beam: 3, fullDepth: 0, maxDepth: depth ?? 100, maxNodes: 301, yearFloor: 1760 });
       const byId = new Map(lineage.nodes.map((p) => [p.id, p]));
       const oldest = byId.get(lineage.mainLine[lineage.mainLine.length - 1])!;
-      const why = { "no-references": "the data has no older references", "year-floor": "it reached the year floor", "max-depth": "it reached the depth limit", "max-nodes": "it reached the node limit" }[lineage.stoppedBecause];
+      const why = { "no-references": "the verified source has no eligible cited references", "year-floor": "it reached the 1760 boundary", "max-depth": "it reached the depth limit (partial trace)", "max-nodes": "it reached the node limit (partial trace)", "missing-evidence": "within-paper citation evidence is unavailable for the next expansion", "partial-evidence": "citation evidence is incomplete or ambiguous", "cycle": "the strongest continuation would revisit a paper", "out-of-corpus": "a corpus or identity gap prevents choosing the strongest dated reference" }[lineage.stoppedBecause];
       return {
-        content: [{ type: "text" as const, text: await withNote(`Traced "${seed.paper.title}" (${seed.paper.year}) back to "${oldest.title}" (${oldest.year}) across ${lineage.nodes.length} papers. Stopped because ${why}.`, lineage.mainLine) }],
+        content: [{ type: "text" as const, text: await withNote(`Traced "${seed.paper.title}" (${seed.paper.year}) back to "${oldest.title}" (${oldest.year}) across ${lineage.nodes.length} papers, ranked by mentions within each citing paper among references matched to the current corpus. Shows three per step and follows one strongest path; equal counts use year then ID. Stopped because ${why}. This pilot does not establish a complete 5,000-paper corpus or a path reaching 1760.`, lineage.mainLine) }],
         structuredContent: { view: "trace", lineage, ...(learners ? { levels: await learners.levelsFor(lineage.nodes.map((n) => n.id)) } : {}) },
       };
     } catch (e) { console.error("[trace_lineage]", e); return fail("The trace failed partway. Try again, or trace one of its references."); }
