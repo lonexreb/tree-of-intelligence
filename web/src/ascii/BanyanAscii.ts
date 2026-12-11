@@ -238,6 +238,9 @@ export class BanyanAscii {
   }
 
   select(id) {
+    // An explicit selection should be visible immediately, even before the
+    // animated trace has reached this historical node.
+    this.animation?.stop(); this.animation = null; this.progress = 1;
     this.selectedId = id;
     if (this.model) this._draw(this.progress * this.timeline().final[1]);
   }

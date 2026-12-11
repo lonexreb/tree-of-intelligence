@@ -1,7 +1,7 @@
 .research-content{background:#111214;color:#d7d2c8;font-family:"IBM Plex Mono",monospace;min-width:0;border-radius:12px;overflow:hidden}
 @scope (.research-content) {
 canvas{display:block;max-width:100%}
-.trace-selection{margin:12px;padding:12px;border:1px solid #e8c27a;background:#1c1b17;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12px;overflow-wrap:anywhere}
+.trace-selection{position:sticky;top:0;z-index:2;margin:12px;padding:12px;border:1px solid #e8c27a;background:#1c1b17;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12px;overflow-wrap:anywhere}
 .trace-selection-title{flex-basis:100%;min-width:0}.trace-selection h2{margin:4px 0 0;font-size:14px;line-height:1.5;color:#fff0c2}
 .trace-selection>span{color:#c9b992}.trace-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.trace-actions a{color:#fff0c2}
 .trace-status{margin:8px 14px;font-size:12px;line-height:1.5;color:#bcb7ad}

@@ -20,10 +20,11 @@ for (const width of [360, 900]) {
     await expect(row).toHaveAttribute("aria-pressed", "true");
     await expect(selection.getByRole("heading")).toHaveText(oldest.title);
     await expect(selection.getByRole("link", { name: "Source" })).toHaveAttribute("href", oldest.url);
-    // Selection controls are above the canvas rather than covering its historical roots.
-    const canvasBox = await panel.locator("canvas").boundingBox();
+    // The selection remains pinned at the top while reaching papers near the bottom.
     const selectionBox = await selection.boundingBox();
-    expect(selectionBox!.y + selectionBox!.height).toBeLessThanOrEqual(canvasBox!.y);
+    const workspaceBox = await panel.getByRole("region", { name: "Research workspace" }).boundingBox();
+    expect(selectionBox!.y).toBeGreaterThanOrEqual(workspaceBox!.y);
+    expect(selectionBox!.y + selectionBox!.height).toBeLessThanOrEqual(workspaceBox!.y + workspaceBox!.height);
     const frame = page.frames()[1];
     expect(await frame.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const bounds = await panel.locator("canvas").evaluate(node => ({
