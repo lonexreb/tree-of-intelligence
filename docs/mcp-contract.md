@@ -4,6 +4,12 @@ This contract covers the implemented host shell and its integration with the tea
 
 ## Stable host interface
 
+The Adam pilot adds `start_lesson_video({paperId:"W2964121744"})` and `get_lesson_video({paperId:"W2964121744"})`, bringing the tool count to 15. The existing `get_micro_lesson` remains read-only and returns Adam's fixed full-paper package without model generation. `MicroLesson` can carry `reading` (English content, versioned source locators and chapters) and `video` (explicit status and validated HTTPS playback URL). The merged main branch uses text-only get_micro_lesson briefs and show_lesson for other papers; successful text-only host notifications preserve the current panel. All demo markers remain unchanged.
+
+`start_lesson_video` returns the same cards payload and may submit a paid HeyGen generation only for an authenticated local stdio caller. HTTP and Worker are playback/status-only. `get_lesson_video` returns data-only `{video}` and never submits. Provider requests remain server-side, with persistent revision-keyed state and same-process start/poll deduplication; ambiguous submissions are never auto-retried. Operator adoption is a local CLI, not an exposed MCP tool.
+
+Lesson render tools use `${PANEL_URI}/lesson-<12-character HTML hash>`, serving the same resource metadata and bridge. Canonical and demo aliases remain stable in behavior. Media CSP permits only the listed HeyGen asset origins; no nested frame or provider API access is added. The UI validates reading citations, diagrams, video revision, and media URLs before rendering. Video calls have a 60-second request budget while generation itself is asynchronous.
+
 | Surface | Contract |
 | --- | --- |
 | `open_research_panel` | Strict empty input `{}`; returns `WorkspacePayload`; opens the conversation panel |
@@ -64,7 +70,8 @@ Demo actions do not stand in for `trace_lineage`, `get_micro_lesson`, `search_pa
 | --- | --- | --- |
 | `search_papers` | `{papers}`; snapshot/OpenAlex lookup | Signed-out access supported |
 | `trace_lineage` | `{view: "trace", lineage, levels?}` | Signed-out access supported; optional learner context |
-| `get_micro_lesson` | `{view: "cards", lesson}` | Signed-out access supported; new generation requires OpenAI configuration |
+| `get_micro_lesson` | Adam: `{view: "cards", lesson}`; other papers: a text-only brief | Signed-out; no OpenAI server key |
+| `show_lesson` | `{view: "cards", lesson}` | Validates host-authored cards; preserves Adam reading and video |
 | `save_to_path` | `{path}`; `attemptId` is required | Authenticated learner; writes path/check state |
 | `get_study_path` | `{view: "path", path}` | Authenticated learner |
 | `log_interaction` | `{ok: true}` | App-only, authenticated learner; writes usage state |

@@ -9,6 +9,7 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
   const extensions = new OpenAIExtensions(app);
   let query: string | undefined;
   let demoView: DemoView | undefined;
+  let lessonPaperId: string | undefined;
   let hostGeneration = 0;
   let nextRequest = 0;
   let latestRenderedRequest = 0;
@@ -19,6 +20,7 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
     if (result.isError) throw new Error("Workspace request failed. Try again.");
     const payload = parsePanelPayload(result.structuredContent);
     demoView = payload.view !== "empty" && payload.demo ? payload.view : undefined;
+    lessonPaperId = payload.view === "cards" && !payload.demo && payload.lesson.reading ? payload.lesson.paper.id : undefined;
     onPayload(payload);
   };
   const styles = () => {
@@ -29,6 +31,8 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
     if (inset) document.body.style.padding = `${inset.top}px ${inset.right}px ${inset.bottom}px ${inset.left}px`;
   };
   app.ontoolresult = result => {
+    // Host-authored lesson briefs contain text only; they are not render payloads.
+    if (!result.isError && result.structuredContent === undefined) return;
     try { receive(result); hostGeneration += 1; }
     catch (error) { onStatus((error as Error).message); }
   };
@@ -45,14 +49,17 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
       const host = hostGeneration;
       let result;
       try {
-        result = await app.callServerTool({ name, arguments: args }, { timeout: 10000 });
+        result = await app.callServerTool({ name, arguments: args }, { timeout: ["get_micro_lesson", "start_lesson_video", "get_lesson_video"].includes(name) ? 60000 : 10000 });
       } catch (error) {
         if (!isCurrent(started, host) && (name === "open_demo_view" || name === "get_workspace")) return;
         throw error;
       }
       // A newer host result wins over an in-flight local demo request.
       if (!isCurrent(started, host) && (name === "open_demo_view" || name === "get_workspace")) return;
-      if (result.isError) throw new Error(result.content?.filter(c => c.type === "text").map(c => c.text).join(" ") || "Tool failed");
+      if (result.isError) {
+        const error = new Error(result.content?.filter(c => c.type === "text").map(c => c.text).join(" ") || "Tool failed");
+        throw error;
+      }
       const data = result.structuredContent;
       if (data && "view" in data && isCurrent(started, host)) {
         query = typeof args.paper === "string" ? args.paper : undefined;
@@ -73,6 +80,7 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
       const host = hostGeneration;
       const request = demoView
         ? { name: "open_demo_view", arguments: { view: demoView } }
+        : lessonPaperId ? { name: "get_micro_lesson", arguments: { paperId: lessonPaperId } }
         : { name: "get_workspace", arguments: {} };
       try {
         const result = await app.callServerTool(request, { timeout: 10000 });

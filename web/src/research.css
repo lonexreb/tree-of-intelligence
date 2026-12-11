@@ -38,4 +38,136 @@ canvas{display:block}
 .card textarea{display:block;width:100%;box-sizing:border-box;margin:6px 0;background:#0b0c0d;border:1px solid #3a3d42;border-radius:4px;color:inherit;font:inherit;padding:6px}
 .card .act{margin:4px 6px 4px 0}
 
+@scope (.research-content) {
+.full-lesson{max-height:740px;font-size:13px;padding:18px}
+.lesson-reading{margin-bottom:26px;min-width:0;line-height:1.65}
+.lesson-reading h3{font-size:20px;letter-spacing:-.03em;margin:5px 0 12px;color:#f2ebdc}
+.lesson-kicker{font-size:10px;color:#dcb56d;letter-spacing:.09em}
+.lesson-video{border:1px solid #55472f;border-radius:8px;padding:18px;background:#17191b;margin-bottom:22px}
+.lesson-video video{display:block;width:100%;max-height:460px;aspect-ratio:16/9;background:#0b0c0d;border-radius:4px}
+.video-state{margin:12px 0 6px;color:#d7d2c8}
+.lesson-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.lesson-reading a{color:#f0d397;text-underline-offset:3px;overflow-wrap:anywhere}
+.lesson-reading .act{padding:7px 10px;line-height:1.4}
+.lesson-error{color:#ffb4a9;overflow-wrap:anywhere}
+.reading-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.reading-heading h3{margin-bottom:4px}
+.reading-provenance{font-size:11px;color:#a7a39c;margin:8px 0 16px}
+.chapter-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:15px}
+.chapter-nav .act{font-size:11px;color:#b6b2aa;text-align:left}
+.chapter-nav .act[aria-current=step]{color:#fff0c2;border-color:#dcb56d;background:#30291d}
+.reading-chapter{border-top:1px solid #37342e;padding-top:18px}
+.reading-chapter h4{font-size:17px;line-height:1.5;margin:8px 0;color:#e8e6e3}
+.chapter-explanation{white-space:pre-line;max-width:76ch}
+.reading-chapter figure{margin:18px 0}
+.reading-chapter .diagram{border:1px solid #282a2d;border-radius:5px;padding:14px;max-width:100%;box-sizing:border-box;line-height:1.7}
+.reading-chapter figcaption{color:#a7a39c;font-size:11px;margin-top:8px}
+.chapter-sources{list-style:none;padding:0;margin:16px 0;color:#a7a39c;font-size:11px}
+.chapter-sources li{margin:4px 0}
+.full-lesson .card{max-height:none;mask-image:none;-webkit-mask-image:none}
+.prow{flex-wrap:wrap}.prow .t{min-width:120px}.prow .lesson-error{width:100%}
+@media(max-width:480px){.full-lesson{padding:12px}.lesson-video{padding:12px}.lesson-reading h3{font-size:18px}.reading-chapter h4{font-size:15px}.chapter-nav .act{padding:6px 8px}}
+}
+
+@scope (.research-content) {
+.adam-lab{margin-bottom:26px;padding:18px;background:#131719;border:1px solid #344039;border-radius:8px}
+.adam-lab>p{max-width:76ch}
+.adam-lab figure{margin:16px 0}
+.adam-lab svg{display:block;width:100%;max-height:320px;border-radius:5px;background:#0c1012;overflow:visible}
+.adam-lab svg text{font:12px "IBM Plex Mono",monospace;fill:#a7a39c}
+.adam-lab .lab-axis{stroke:#414943;stroke-width:1}
+.adam-lab .lab-curve{fill:none;stroke:#759e83;stroke-width:2.5}
+.adam-lab .lab-point{fill:#f0c775;stroke:#14191b;stroke-width:2}
+.adam-lab .lab-trail{fill:#759e83;opacity:.65}
+.adam-lab svg .lab-position{fill:#f0c775}
+.adam-lab figcaption{font-size:11px;color:#a7a39c;margin-top:8px}
+.lab-control{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.lab-control label{color:#f0d397;white-space:nowrap}
+.lab-control input{flex:1;min-width:120px;accent-color:#e8c27a;cursor:pointer}
+.lab-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#344039;border:1px solid #344039;border-radius:5px;overflow:hidden;margin:16px 0}
+.lab-values>div{padding:10px;background:#151b1d;min-width:0}
+.lab-values dt{font-size:10px;color:#a7a39c}.lab-values dd{margin:5px 0 0;color:#f0d397;font-size:16px;overflow-wrap:anywhere}
+.lab-step{font-size:12px;color:#c7cec7}
+@media(max-width:480px){.adam-lab{padding:12px}.lab-values{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-values dd{font-size:14px}}
+}
 .paper-results{position:relative}.search input{min-width:0}.nav button[aria-current="step"]{text-shadow:0 0 8px #ffd27a88}
+
+/* The workbench owns the viewport; each research view scrolls within its stage. */
+.workbench .research-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  border-radius: 0;
+  background: var(--wb-bg, #111214);
+  color: var(--wb-ink, #e8e6e3);
+}
+.workbench .research-content .grid {
+  max-height: none;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding: 18px 20px;
+  overflow: auto;
+  font-size: 12px;
+}
+.workbench .research-content canvas { max-width: none; }
+.workbench .research-content .grid:has(.card-stage) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  overflow: hidden;
+}
+.workbench .research-content .head { margin: 0; color: var(--wb-muted, #969c93); font-size: 11px; overflow-wrap: anywhere; }
+.workbench .research-content .card-stage { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
+.workbench .research-content .card { width: 100%; min-height: 100%; padding: 18px 20px; border: 1px dashed var(--wb-line, #3a443b); border-radius: 0; }
+.workbench .research-content .card h3 { max-width: 70ch; margin: 8px 0 12px; color: var(--wb-ink, #e8e6e3); font-size: 16px; line-height: 1.6; }
+.workbench .research-content .card p { max-width: 74ch; margin: 9px 0; font-size: 13px; line-height: 1.75; }
+.workbench .research-content .badge { color: var(--wb-leaf, #8ee07f); font-size: 10px; letter-spacing: 0; text-transform: none; }
+.workbench .research-content .diagram, .workbench .research-content .math { border-left: 2px solid #566246; background: #0d100e; border-radius: 0; padding: 12px; line-height: 1.8; }
+.workbench .research-content .caption { color: #a8ada2; }
+.workbench .research-content .card .act { margin: 4px 6px 4px 0; }
+.workbench .research-content .nav { position: relative; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px solid var(--wb-line, #3a443b); }
+.workbench .research-content .nav button:not(.act) { min-width: 30px; min-height: 32px; padding: 4px; border-radius: 0; }
+.workbench .research-content .nav .dot { width: auto; height: auto; background: transparent; }
+.workbench .research-content .act { padding: 5px 9px; border-radius: 1px; color: var(--wb-accent, #e8c27a); background: transparent; font-size: 11px; }
+.workbench .research-content .act:hover:not(:disabled) { background: #242a21; border-color: var(--wb-accent, #e8c27a); }
+.workbench .research-content .prow { min-height: 48px; gap: 8px; padding: 9px 0; border-bottom: 1px dotted #333d34; }
+.workbench .research-content .prow .t { line-height: 1.6; }
+.workbench .research-content .prow .yr { margin-right: 4px; font-size: 11px; }
+.workbench .research-content .band { margin-bottom: 20px; }
+.workbench .research-content .rule { color: #bda376; font-size: 11px; }
+.workbench .research-content .row { min-width: max-content; padding: 7px 0; border-radius: 0; }
+.workbench .research-content .row pre { line-height: 1.8; }
+.workbench .research-content .pop { border-radius: 0; border-color: var(--wb-accent, #e8c27a); box-shadow: 0 8px 32px #0008; }
+.workbench.wb-focus .research-content .grid:has(.card-stage) { padding: 12px 24px 8px; }
+.workbench.wb-focus .research-content .card { border: 0; border-left: 1px dashed var(--wb-line, #3a443b); padding: 16px 24px; }
+.workbench.wb-focus .research-content .card h3 { font-size: 18px; }
+.workbench.wb-focus .research-content .card p { font-size: 14px; line-height: 1.85; }
+@media (max-width: 760px) {
+  .workbench .research-content .grid { padding: 12px; }
+  .workbench .research-content .card { padding: 12px; }
+  .workbench .research-content .card h3 { font-size: 14px; }
+  .workbench .research-content .card p { font-size: 12px; line-height: 1.75; }
+  .workbench .research-content .nav { gap: 4px; }
+  .workbench .research-content .nav button:not(.act) { min-width: 26px; }
+  .workbench .research-content .prow { gap: 6px; }
+  .workbench.wb-focus .research-content .grid:has(.card-stage) { padding: 8px 12px; }
+  .workbench.wb-focus .research-content .card { padding: 10px 12px; }
+  .workbench.wb-focus .research-content .card h3 { font-size: 15px; }
+  .workbench.wb-focus .research-content .card p { font-size: 12px; line-height: 1.8; }
+}
+
+/* Full-paper lessons keep one continuous scroll area inside every workbench. */
+.workbench .research-content .grid.full-lesson:has(.card-stage) {
+  display: block;
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+.workbench .research-content .full-lesson .card-stage { overflow: visible; }
+.workbench .research-content .full-lesson .card { min-height: 0; }
+.workbench .lesson-video, .workbench .adam-lab, .workbench .adam-lab svg,
+.workbench .lab-values, .workbench .lesson-video video { border-radius: 0; }
+.workbench .lesson-video, .workbench .adam-lab { background: var(--wb-raised, #191c1a); border-color: var(--wb-line, #3a443b); }

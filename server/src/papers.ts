@@ -129,8 +129,15 @@ export class Papers {
 
   async search(q: string, limit: number): Promise<Paper[]> {
     const local = this.searchSnapshot(q, limit);
-    if (local.length >= limit) return local;
-    const r = await this.api("/works", { search: q, select: SELECT, per_page: limit });
+    // An exact known title needs no external supplement to open its lesson.
+    if (local.length >= limit || byTitle.has(norm(q))) return local;
+    let r;
+    try { r = await this.api("/works", { search: q, select: SELECT, per_page: limit }); }
+    catch (error) {
+      // Provider outages must not hide genuine bundled matches.
+      if (local.length) return local;
+      throw error;
+    }
     // OpenAlex often lists a conference and an arXiv record of one paper: keep the first (snapshot or most relevant).
     const seen = new Set(local.map((p) => norm(p.title)));
     const more = r.results.map((w: any) => this.toWork(w).paper).filter((p: Paper) => !seen.has(norm(p.title)) && seen.add(norm(p.title)));

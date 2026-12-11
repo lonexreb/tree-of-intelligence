@@ -249,7 +249,7 @@ test("paper search keeps newer results when an older response arrives last", asy
   releaseOlder();
   await olderFinished;
   // Let the fulfilled transport message and React update pass through the iframe.
-  await panel.locator(".grid").evaluate(() => new Promise<void>(resolve =>
+  await panel.locator(".paper-results").evaluate(() => new Promise<void>(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await expect(panel.locator(".prow")).toHaveCount(1);
   await expect(panel.locator(".prow")).toHaveText(/newer result/);
@@ -271,7 +271,7 @@ test("replaced paper rows stop accepting input while they animate out", async ({
   await input.fill("Old");
   await panel.getByRole("button", { name: "Search", exact: true }).click();
   await expect(panel.locator(".prow")).toContainText("Old result");
-  const exitState = panel.locator(".grid").evaluate(node => new Promise(resolve => {
+  const exitState = panel.locator(".paper-results").evaluate(node => new Promise(resolve => {
     const observer = new MutationObserver(() => {
       const rows = [...node.querySelectorAll(".prow")];
       if (!rows.some(row => row.textContent?.includes("New result"))) return;
@@ -301,7 +301,7 @@ test("reduced-motion paper results appear together without movement", async ({ p
   });
   await page.goto("/?fixture=tree");
   const panel = page.frameLocator("iframe");
-  const appearance = panel.locator(".grid").evaluate(node => new Promise(resolve => {
+  const appearance = panel.locator(".workbench").evaluate(node => new Promise(resolve => {
     const observer = new MutationObserver(() => {
       const rows = [...node.querySelectorAll(".prow")];
       if (rows.length !== 4) return;
@@ -375,12 +375,12 @@ const demoCases = [
   {view:"cards",button:"Cards"},
   {view:"roadmap",button:"Roadmap"},
   {view:"path",button:"Study path"},
-  {view:"tree",button:"Paper browser"},
 ] as const;
-type DemoView = typeof demoCases[number]["view"];
+type DemoView = typeof demoCases[number]["view"] | "tree";
 
 async function expectDemoView(panel: FrameLocator, view: DemoView) {
-  await expect(panel.getByText("Demo · sample data, not live research", {exact:true})).toBeVisible();
+  await expect(panel.locator(".demo-label")).toBeVisible();
+  await expect(panel.locator(".demo-label")).toContainText("Demo · sample data, not live research");
   await expect(panel.locator(".research-content")).toBeVisible();
   if (view === "trace") await expect(panel.getByRole("img",{name:/Lineage of/})).toBeVisible();
   if (view === "cards") await expect(panel.locator(".card")).toBeVisible();
@@ -510,11 +510,9 @@ test("demo backend controls are disabled while card navigation and reveal remain
   // The local test host has no ui/message capability; capable hosts expose this disabled.
   const quiz = panel.getByRole("button",{name:"Quiz me",exact:true});
   if (await quiz.count()) await expect(quiz).toBeDisabled();
-  await views.getByRole("button",{name:"Paper browser",exact:true}).click();
-  await expectDemoView(panel,"tree");
   await expect(panel.getByRole("textbox",{name:"Search papers"})).toBeDisabled();
   await expect(panel.getByRole("button",{name:"Search",exact:true})).toBeDisabled();
-  expect(calls).toEqual(Array(4).fill("open_demo_view"));
+  expect(calls).toEqual(Array(3).fill("open_demo_view"));
   expect(errors).toEqual([]);
 });
 
