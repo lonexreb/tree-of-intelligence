@@ -9,10 +9,14 @@ import { AppBridge, PostMessageTransport } from "@modelcontextprotocol/ext-apps/
 import { PANEL_URI } from "../../shared/types.ts";
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 async function start() {
-  const client = new Client({ name: "Local development host", version: "0.1.0" });
+  const publicHost = document.documentElement.hasAttribute("data-public-host");
+  const hostName = publicHost ? "Banyan web host" : "Local development host";
+  const client = new Client({ name: hostName, version: "0.1.0" });
   await client.connect(new StreamableHTTPClientTransport(new URL("/mcp", location.href)));
-  let result = CallToolResultSchema.parse(await client.callTool({ name: "open_research_panel", arguments: {} }));
-  const fixtureName = new URLSearchParams(location.search).get("fixture");
+  let result = CallToolResultSchema.parse(await client.callTool(publicHost
+    ? { name: "trace_lineage", arguments: { paper: "Attention Is All You Need" } }
+    : { name: "open_research_panel", arguments: {} }));
+  const fixtureName = publicHost ? null : new URLSearchParams(location.search).get("fixture");
   document.querySelectorAll<HTMLAnchorElement>("nav a").forEach(link => {
     if (new URL(link.href).searchParams.get("fixture") === fixtureName) link.setAttribute("aria-current", "page");
   });
@@ -23,13 +27,37 @@ async function start() {
   const html = resource.contents.find(item => "text" in item)?.text;
   if (typeof html !== "string") throw new Error("Missing widget resource");
   const frame = document.querySelector("iframe")!;
-  const bridge = new AppBridge(client, { name: "Local development host", version: "0.1.0" }, { serverTools: {} }, { hostContext: { theme: "light", displayMode: "fullscreen", availableDisplayModes: ["fullscreen"] } });
+  const bridge = new AppBridge(client, { name: hostName, version: "0.1.0" }, { serverTools: {} }, { hostContext: { theme: "light", displayMode: "fullscreen", availableDisplayModes: ["fullscreen"] } });
   bridge.oninitialized = async () => {
     await bridge.sendToolInput({ arguments: fixtureName === "trace" ? {paper:"Attention Is All You Need"} : {} });
     await bridge.sendToolResult(result);
-    document.querySelector("#host-status")!.textContent = `MCP connected · local test host (not ChatGPT)${fixture ? " · Sample fixture: " + fixtureName + " (not live data)" : ""}`;
+    document.querySelector("#host-status")!.textContent = publicHost ? "Citation tree connected" : `MCP connected · local test host (not ChatGPT)${fixture ? " · Sample fixture: " + fixtureName + " (not live data)" : ""}`;
   };
   await bridge.connect(new PostMessageTransport(frame.contentWindow!, frame.contentWindow!));
   frame.srcdoc = html;
+  if (publicHost) {
+    const form = document.querySelector<HTMLFormElement>("#paper-form")!;
+    const input = form.querySelector<HTMLInputElement>("input")!;
+    const button = form.querySelector<HTMLButtonElement>("button")!;
+    const status = document.querySelector("#host-status")!;
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const paper = input.value.trim();
+      if (!paper || button.disabled) return;
+      button.disabled = true;
+      status.textContent = "Tracing references…";
+      try {
+        const next = CallToolResultSchema.parse(await client.callTool({ name: "trace_lineage", arguments: { paper } }));
+        if (next.isError) throw new Error(next.content.find(item => item.type === "text")?.text ?? "Trace failed");
+        await bridge.sendToolInput({ arguments: { paper } });
+        await bridge.sendToolResult(next);
+        status.textContent = "Citation tree connected";
+      } catch (failure) {
+        status.textContent = (failure as Error).message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
 }
 void start().catch(error => { document.querySelector("#host-status")!.textContent = `Connection failed: ${error.message}`; });

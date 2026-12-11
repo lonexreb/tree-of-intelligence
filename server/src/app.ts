@@ -9,6 +9,7 @@ import { DEMO_VIEWS, DEMO_VIEW_LABELS, DEMO_LABEL } from "../../shared/demo.ts";
 
 import { Papers, memoryStore, type Store } from "./papers.ts";
 import { trace, rankedRefs } from "./lineage.ts";
+import { traceCached } from "./trace_cache.ts";
 import { cardSchema, checkLesson, lessonBrief, type Depth } from "./cards.ts";
 import BRUNO_SKILL from "../../plugin/skills/bruno-micro-lesson/SKILL.md";
 import { Learners } from "./paths.ts";
@@ -20,7 +21,7 @@ import type { Branch } from "../../shared/types.ts";
 const demoPanelUri = `${PANEL_URI}/demo-${createHash("sha256").update(WIDGET_HTML).digest("hex").slice(0, 12)}`;
 
 /** What a server instance needs; the Worker passes KV + secrets, local Node gets in-memory defaults. */
-export interface Deps { store: Store; openalexKey?: string; userId?: string; resourceMetadataUrl?: string }
+export interface Deps { store: Store; openalexKey?: string; userId?: string; resourceMetadataUrl?: string; publicTree?: boolean }
 const localStore = memoryStore();
 const env = (k: string) => (globalThis as any).process?.env?.[k] as string | undefined;
 
@@ -42,7 +43,7 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     title: "Refresh workspace", description: "Read the current workspace payload.",
     inputSchema: z.strictObject({}), annotations: readOnly,
   }, result);
-  server.registerTool("open_demo_view", {
+  if (!deps.publicTree) server.registerTool("open_demo_view", {
     title: "Open research demo view",
     description: "Open or switch the Tree of Intelligence side panel to a labeled, fixed sample view. Use for requests to show the knowledge tree / ASCII animation (trace), learning cards (cards), a learning roadmap (roadmap), study progress / skill map (path), or paper browser / search UI (tree). These are bundled demos, not live analysis or the user's saved progress. The tree view is a search shell; search and saving are not connected. No paper/topic argument: samples cannot analyze arbitrary papers.",
     inputSchema: z.strictObject({ view: z.enum(DEMO_VIEWS).describe("trace = animated ASCII knowledge tree; cards = sample lesson; roadmap = sample learning roadmap; path = sample study progress; tree = paper browser shell") }),
@@ -52,7 +53,9 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     content: [{ type: "text" as const, text: `${DEMO_LABEL}. Opened ${DEMO_VIEW_LABELS[view]}. These fixed samples do not represent live research or your saved progress. Search, saving and research actions are not connected.` }],
     structuredContent: { ...getDemoView(view) },
   }));
-  for (const [name, uri] of [["research-panel", PANEL_URI], ["research-demo-panel", demoPanelUri]]) {
+  const resources = [["research-panel", PANEL_URI]];
+  if (!deps.publicTree) resources.push(["research-demo-panel", demoPanelUri]);
+  for (const [name, uri] of resources) {
     server.registerResource(name, uri, { mimeType: "text/html;profile=mcp-app" }, async () => ({
       contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: WIDGET_HTML,
         _meta: {
@@ -63,9 +66,9 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     }));
   }
   // Research tools. Signed-out users may call these (noauth); signed-in users get their levels too.
-  const open = { securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["paths"] }] };
+  const open = { securitySchemes: deps.publicTree ? [{ type: "noauth" }] : [{ type: "noauth" }, { type: "oauth2", scopes: ["paths"] }] };
   const fail = (text: string) => ({ isError: true, content: [{ type: "text" as const, text }] });
-  const learners = deps.userId ? new Learners(deps.store, deps.userId) : null;
+  const learners = !deps.publicTree && deps.userId ? new Learners(deps.store, deps.userId) : null;
   const signedIn = { securitySchemes: [{ type: "oauth2", scopes: ["paths"] }] };
   // No token: ChatGPT shows its sign-in prompt when it sees this challenge (OpenAI auth docs).
   const needSignIn = () => ({
@@ -104,7 +107,9 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
     try { seed = await papers.resolve(paper); } catch (e) { console.error("[trace_lineage] resolve", e); return fail("Paper lookup is unavailable right now. Try again shortly."); }
     if (!seed) return fail(`No paper matched "${paper}". Try its arXiv id or exact title.`);
     try {
-      const lineage = await trace(papers, seed, { beam: 3, fullDepth: 2, maxDepth: depth ?? 14, maxNodes: 60, yearFloor: 1760 });
+      const lineage = deps.publicTree
+        ? await traceCached(deps.store, papers, seed, depth)
+        : await trace(papers, seed, { beam: 3, fullDepth: 2, maxDepth: depth ?? 14, maxNodes: 60, yearFloor: 1760 });
       const byId = new Map(lineage.nodes.map((p) => [p.id, p]));
       const oldest = byId.get(lineage.mainLine[lineage.mainLine.length - 1])!;
       const why = { "no-references": "the data has no older references", "year-floor": "it reached the year floor", "max-depth": "it reached the depth limit", "max-nodes": "it reached the node limit" }[lineage.stoppedBecause];
@@ -116,6 +121,8 @@ export function createServer(deps: Deps = { store: localStore, openalexKey: env(
   });
 
   // Cards are written by the host model from this brief (no provider key on the server), then rendered by show_lesson.
+  if (deps.publicTree) return server;
+
   server.registerTool("get_micro_lesson", {
     title: "Prepare a lesson",
     description: "Use this when the user wants to learn a paper or one of its roots. Returns the paper, its abstract and roots, what is known about the learner, and the Bruno micro-lesson rules. Write 4-6 cards from it yourself, then call show_lesson to display them. Cards introduce ideas; only your follow-up questions should move the learner's level.",

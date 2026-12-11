@@ -8,7 +8,7 @@ export const DEFAULTS: TraceOpts = { beam: 3, fullDepth: 2, maxDepth: 14, maxNod
 /** Best references of one work: known to OpenAlex, not newer than the child, most-cited then oldest. */
 export async function rankedRefs(papers: Papers, w: Work): Promise<Paper[]> {
   const found = await papers.works(w.refs);
-  return w.refs.map((id) => found.get(id)?.paper).filter((p): p is Paper => !!p && p.year > 0 && p.year <= w.paper.year)
+  return [...new Set(w.refs)].map((id) => found.get(id)?.paper).filter((p): p is Paper => !!p && p.year > 0 && p.year <= w.paper.year)
     .sort((a, b) => b.citedBy - a.citedBy || a.year - b.year);
 }
 
@@ -19,7 +19,7 @@ export async function trace(papers: Papers, seed: Work, opts: TraceOpts = DEFAUL
   let frontier: WorkId[] = [seed.paper.id];
   let depth = 0, stopped: Lineage["stoppedBecause"] = "no-references";
 
-  while (frontier.length) {
+  search: while (frontier.length) {
     if (depth >= opts.maxDepth) { stopped = "max-depth"; break; }
     const width = depth < opts.fullDepth ? opts.beam : 1;
     const next: WorkId[] = [];
@@ -30,15 +30,17 @@ export async function trace(papers: Papers, seed: Work, opts: TraceOpts = DEFAUL
       const w = works.get(id);
       if (!w) continue;
       if (w.paper.year < opts.yearFloor) { stopped = "year-floor"; continue; }
-      const picks = (await rankedRefs(papers, w)).slice(0, width);
+      const ranked = (await rankedRefs(papers, w)).filter((p) => p.id !== id).slice(0, width);
+      let available = opts.maxNodes - nodes.size;
+      const picks = ranked.filter((p) => nodes.has(p.id) || available-- > 0);
       const total = picks.reduce((s, p) => s + p.citedBy, 0) || 1;
       for (const p of picks) {
         edges.push({ from: id, to: p.id, weight: picks.length === 1 ? 1 : p.citedBy / total });
         if (nodes.has(p.id)) continue; // later parents become extra edges only
-        if (nodes.size >= opts.maxNodes) { stopped = "max-nodes"; break; }
         nodes.set(p.id, p);
         next.push(p.id);
       }
+      if (picks.length < ranked.length) { stopped = "max-nodes"; break search; }
     }
     frontier = next;
     depth++;

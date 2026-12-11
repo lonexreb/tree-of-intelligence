@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tree-of-intelligence",
+  "version": "1.0.1",
+  "description": "Trace the published references of AI papers on an animated ASCII banyan tree.",
+  "author": { "name": "Tree of Intelligence team" },
+  "homepage": "https://banyan-tree.si/",
+  "repository": "https://github.com/lonexreb/tree-of-intelligence",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Tree of Intelligence",
+        "shortDescription": "Trace AI paper roots",
+        "longDescription": "Find AI papers by title, arXiv ID or DOI and follow their published references on an interactive ASCII tree.",
+        "developerName": "Tree of Intelligence team",
+        "category": "Productivity",
+        "capabilities": ["Interactive"],
+        "websiteURL": "https://banyan-tree.si/",
+        "supportURL": "https://banyan-tree.si/support.html",
+        "privacyPolicyURL": "https://banyan-tree.si/privacy.html",
+        "termsOfServiceURL": "https://banyan-tree.si/terms.html",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png",
+        "defaultPrompt": "Trace Attention Is All You Need on the tree."
+      }
+    }
+  }
+}

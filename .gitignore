@@ -7,3 +7,5 @@ web/playwright-report/
 plugin/tree-of-intelligence/skills/
 .dev.vars
 server/.wrangler/
+server/dist/
+public/paper-tree.html
