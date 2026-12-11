@@ -39,3 +39,64 @@ canvas{display:block}
 .card .act{margin:4px 6px 4px 0}
 
 .paper-results{position:relative}.search input{min-width:0}.nav button[aria-current="step"]{text-shadow:0 0 8px #ffd27a88}
+
+.trace-view {
+  position: relative;
+  min-width: 0;
+}
+.research-content .trace-summary {
+  padding: 0 14px;
+}
+.trace-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+}
+.trace-heading h2 {
+  flex: 1 1 240px;
+  font-size: clamp(17px, 3vw, 24px);
+  color: #f5eee1;
+}
+.trace-heading button {
+  min-height: 36px;
+  color: #fff0c2;
+  border-color: #66553b;
+}
+.trace-stage {
+  background: #111214;
+  border-block-start: 1px solid #38322a;
+}
+.trace-stage canvas {
+  display: block;
+}
+.research-content .paper-search {
+  padding: 16px 14px 0;
+  margin-bottom: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.research-content .paper-search label {
+  color: #ddd6ca;
+  font-weight: 600;
+}
+.research-content .paper-search input,
+.research-content .paper-search-row button {
+  min-height: 44px;
+}
+.research-content .paper-search input {
+  background: #0b0c0d;
+  border-color: #3a3d42;
+  color: #e8e6e3;
+}
+.research-content .paper-search-row button {
+  flex: none;
+  padding: 0 14px;
+  font: inherit;
+  background: #fff0c2;
+  color: #211a11;
+}
+main:has(.trace-view) {
+  padding: clamp(8px, 2.2vw, 20px);
+  gap: 12px;
+}
