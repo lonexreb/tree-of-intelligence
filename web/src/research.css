@@ -37,3 +37,13 @@ canvas{display:block}
 .plain{color:#fff0c2}
 .card textarea{display:block;width:100%;box-sizing:border-box;margin:6px 0;background:#0b0c0d;border:1px solid #3a3d42;border-radius:4px;color:inherit;font:inherit;padding:6px}
 .card .act{margin:4px 6px 4px 0}
+/* Trace search sits inside the dark panel: give it the panel's padding and dark controls. */
+.research-content .paper-search{padding:14px 14px 0;margin:0 0 10px;grid-template-columns:minmax(0,1fr)}
+.research-content .paper-search label{color:#8d8a85;font-weight:400;font-size:12px}
+.research-content .paper-search input{background:#0b0c0d;border-color:#3a3d42;color:#e8e6e3;min-height:40px}
+.research-content .paper-search-row button{min-height:40px;padding:0 14px;background:#1b1d20;color:#fff0c2;border:1px solid #3a3d42;border-radius:8px;font:inherit;cursor:pointer}
+.research-content .paper-search-row button:disabled{opacity:.45;cursor:default}
+.research-content .trace-summary{padding:0 14px}
+/* Study path rows are ~58 columns: shrink the type on narrow panels instead of clipping. */
+@media (max-width:520px){.research-content .grid{font-size:clamp(9px,2.55vw,12px);padding:10px}}
+.research-content .paper-search-row button{flex:none}

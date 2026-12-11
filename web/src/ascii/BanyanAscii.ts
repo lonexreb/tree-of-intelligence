@@ -39,11 +39,13 @@ export class BanyanAscii {
 
   /* ---------- geometry ---------- */
   resize() {
-    const inline = this.opts.mode === "inline";
-    const W = Math.max(560, this.c.parentElement?.clientWidth || 900);
+    // Fit the panel (no forced minimum, which overflowed narrow panels); narrow panels use the compact glyph grid.
+    const W = Math.max(280, this.c.parentElement?.clientWidth || 900);
+    const inline = this.compact = this.opts.mode === "inline" || W < 560;
     const H = inline ? 480 : Math.round(W * 0.5625);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.W = W; this.H = H; this.c.width = W * dpr; this.c.height = H * dpr; this.c.style.height = H + "px";
+    // CSS size must be set explicitly, or a Retina screen shows the canvas at its backing size (2x too wide).
+    this.W = W; this.H = H; this.c.width = W * dpr; this.c.height = H * dpr; this.c.style.width = W + "px"; this.c.style.height = H + "px";
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.cw = inline ? 7.2 : 9.5; this.chh = inline ? 12.5 : 17;
     this.fs = inline ? 11 : 15;
@@ -74,7 +76,7 @@ export class BanyanAscii {
   /* ---------- procedural banyan (deterministic from seed) ---------- */
   _build() {
     const R = rng(this.opts.seed), C = this.cols, N = this.rows;
-    this.TOP = this.opts.mode === "inline" ? 5 : 4; this.GROUND = Math.round(N * 0.58); this.BOTTOM = N - 2;
+    this.TOP = this.compact ? 5 : 4; this.GROUND = Math.round(N * 0.58); this.BOTTOM = N - 2;
     this.BEAM = this.GROUND - Math.round((this.GROUND - this.TOP) * 0.30);
     this.cx = Math.round(C * 0.5);
     const G = this.GROUND, B = this.BEAM, T = this.TOP, BOT = this.BOTTOM;
@@ -247,18 +249,19 @@ export class BanyanAscii {
     else counter = String(Math.round(lerp(R.oldest.year, R.newest.year, grow)));
     ctx.font = `${this.fs + 5}px ${SERIF}`; ctx.fillStyle = PAL.dim; ctx.textAlign = "left";
     ctx.fillText(counter, 14, this.fs + 12);
-    ctx.textAlign = "right"; ctx.font = `${this.fs + 3}px ${SERIF}`; ctx.fillText("Banyan Tree", this.W - 14, this.fs + 12);
+    if (!this.compact) { ctx.textAlign = "right"; ctx.font = `${this.fs + 3}px ${SERIF}`; ctx.fillText("Banyan Tree", this.W - 14, this.fs + 12); } // narrow: the typed query box needs the room
     ctx.textAlign = "left";
 
     // search box (types the user's query)
     if (t >= TL.type[0] && t < TL.back[0]) {
       const q = m.query || m.seed.title, n = Math.round(q.length * seg(TL.type[0], TL.type[1] - 0.2, t));
       const caret = (Math.floor(t * 2.5) % 2 === 0) ? "_" : " ";
-      const bw = Math.min(this.W * 0.42, 380), bx = this.W / 2 - bw / 2, by = 8;
+      const bw = Math.min(380, Math.max(this.W * 0.42, this.W - 40)), bx = this.W / 2 - bw / 2, by = 8;
       ctx.globalAlpha = ease(seg(TL.type[0], TL.type[0] + 0.3, t)) * (1 - seg(TL.back[0] - 0.4, TL.back[0], t));
       ctx.strokeStyle = PAL.year; ctx.setLineDash([3, 3]); ctx.strokeRect(bx, by, bw, this.fs + 12); ctx.setLineDash([]);
       ctx.fillStyle = "#16181b"; ctx.fillRect(bx + 1, by + 1, bw - 2, this.fs + 10);
-      ctx.font = `${this.fs}px ${MONO}`; ctx.fillStyle = PAL.title; ctx.fillText("> " + q.slice(0, n) + (n < q.length ? caret : ""), bx + 8, by + this.fs + 3);
+      ctx.font = `${this.fs}px ${MONO}`; ctx.fillStyle = PAL.title; const fit = Math.floor((bw - 16) / ctx.measureText("M").width) - 3, shown = q.slice(0, n), tail = shown.length > fit ? "…" + shown.slice(-fit) : shown; // keep the newest typed text visible
+      ctx.fillText("> " + tail + (n < q.length ? caret : ""), bx + 8, by + this.fs + 3);
       if (t >= TL.found[0]) {
         ctx.fillStyle = PAL.year; ctx.globalAlpha *= ease(seg(TL.found[0], TL.found[1], t));
         ctx.fillText(`found · ${m.seed.year} · ${m.seed.meta || ""}`.replace(/ · $/, ""), bx + 8, by + this.fs * 2 + 14);
@@ -275,17 +278,18 @@ export class BanyanAscii {
     // top-3 references box
     if (t >= TL.top3[0] && t < TL.back[0] + 0.6 && m.top3?.length) {
       const a = ease(seg(TL.top3[0], TL.top3[0] + 0.3, t)) * (1 - seg(TL.back[0], TL.back[0] + 0.6, t));
-      const bw = cw * 46, bx = Math.min(X(R.seed.x) + cw * 4, this.W - bw - 10), by = Y(R.seed.row) + chh * 1.2, lh = this.fs + 5;
+      const bw = Math.min(cw * 46, this.W - 20), bx = Math.max(10, Math.min(X(R.seed.x) + cw * 4, this.W - bw - 10)), by = Y(R.seed.row) + chh * 1.2, lh = this.fs + 5;
       ctx.globalAlpha = a; ctx.fillStyle = "rgba(17,18,20,0.92)"; ctx.fillRect(bx, by, bw, lh * (m.top3.length + 2));
       ctx.strokeStyle = PAL.faint; ctx.setLineDash([2, 3]); ctx.strokeRect(bx, by, bw, lh * (m.top3.length + 2)); ctx.setLineDash([]);
-      ctx.font = `${this.fs - 1}px ${MONO}`; ctx.fillStyle = PAL.title; ctx.fillText("TOP 3 REFERENCES · weighted by citations", bx + 8, by + lh);
+      ctx.font = `${this.fs - 1}px ${MONO}`; ctx.fillStyle = PAL.title; const cols = Math.floor((bw - 16) / cw), tmax = Math.min(24, cols - 20), barMax = Math.min(12, cols - tmax - 8);
+      ctx.fillText(cols >= 41 ? "TOP 3 REFERENCES · weighted by citations" : "TOP 3 REFERENCES", bx + 8, by + lh);
       const maxW = Math.max(...m.top3.map((r) => r.weight));
       m.top3.forEach((r, i) => {
         const fill = ease(seg(TL.top3[0] + 0.3 + i * 0.2, TL.top3[0] + 1.1 + i * 0.2, t));
-        const bars = "#".repeat(Math.max(1, Math.round((r.weight / maxW) * 12 * fill)));
+        const bars = "#".repeat(Math.max(1, Math.round((r.weight / maxW) * barMax * fill)));
         ctx.fillStyle = PAL.year; ctx.fillText(String(r.year), bx + 8, by + lh * (i + 2.2));
-        ctx.fillStyle = PAL.title; ctx.fillText(r.title.length > 24 ? r.title.slice(0, 23) + "…" : r.title, bx + 8 + cw * 6, by + lh * (i + 2.2));
-        ctx.fillStyle = PAL.glow; ctx.fillText(bars, bx + cw * 31, by + lh * (i + 2.2));
+        ctx.fillStyle = PAL.title; ctx.fillText(r.title.length > tmax ? r.title.slice(0, tmax - 1) + "…" : r.title, bx + 8 + cw * 6, by + lh * (i + 2.2));
+        ctx.fillStyle = PAL.glow; ctx.fillText(bars, bx + 8 + cw * (tmax + 7), by + lh * (i + 2.2));
       });
       ctx.globalAlpha = 1;
     }
@@ -332,7 +336,8 @@ export class BanyanAscii {
       ctx.globalAlpha = a; ctx.font = `${this.fs - 1}px ${MONO}`;
       ctx.fillStyle = PAL.year; ctx.fillText(String(n.year), lx, ly);
       let w = ctx.measureText(String(n.year)).width;
-      if (full) { const tt = n.title.length > 58 ? n.title.slice(0, 57) + "…" : n.title; ctx.fillStyle = PAL.title; ctx.fillText(tt, lx + w + cw * 1.5, ly); w += cw * 1.5 + ctx.measureText(tt).width; }
+      if (full) { const room = Math.floor((this.W - 10 - lx - w - cw * 1.5 - (m.levels?.byId?.[n.id] !== undefined ? cw * 8 : 0)) / cw), max = Math.max(6, Math.min(58, room));
+        const tt = n.title.length > max ? n.title.slice(0, max - 1) + "…" : n.title; ctx.fillStyle = PAL.title; ctx.fillText(tt, lx + w + cw * 1.5, ly); w += cw * 1.5 + ctx.measureText(tt).width; }
       ctx.fillStyle = PAL.trace; ctx.fillText("—", X(n.x) + cw * 2, ly);
       // Learner progress (signed in): 5-cell meter, amber brightening with level, green once mastered; ⟳ = review due.
       const L = m.levels, lv = L?.byId?.[n.id];
