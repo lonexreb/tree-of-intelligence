@@ -73,7 +73,9 @@ export function createBridge(onPayload: (payload: PanelPayload) => void, onStatu
       const host = hostGeneration;
       const request = demoView
         ? { name: "open_demo_view", arguments: { view: demoView } }
-        : { name: "get_workspace", arguments: {} };
+        : query && document.documentElement.hasAttribute("data-public-host")
+          ? { name: "trace_lineage", arguments: { paper: query } }
+          : { name: "get_workspace", arguments: {} };
       try {
         const result = await app.callServerTool(request, { timeout: 10000 });
         if (isCurrent(started, host)) {

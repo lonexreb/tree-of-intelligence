@@ -33,6 +33,10 @@ function Workspace() {
     finally { setBusy(false); }
   };
   const demo = payload && payload.view !== "empty" ? payload.demo : undefined;
+  const publicHost = document.documentElement.hasAttribute("data-public-host");
+  const workspaceContent = payload && bridge.current
+    ? <Content payload={payload} bridge={bridge.current} />
+    : <section className="content-slot" aria-label="Research workspace"><p className="waiting">Waiting for workspace…</p></section>;
   return <main>
     <header><div><span className="eyebrow">RESEARCH WORKSPACE</span><h1>{payload?.view === "empty" ? payload.title : "Tree of Intelligence"}</h1></div>
       <button onClick={refresh} disabled={busy || status !== "Connected"} aria-label="Refresh workspace">{busy ? "Refreshing…" : "Refresh"}</button>
@@ -45,11 +49,9 @@ function Workspace() {
       <p className="demo-help">Fixed samples. Search, saving and live research are not connected.</p>
     </section>}
     <AnimatePresence initial={false}>{error && <Reveal key="error"><p className="error" role="alert">{error}</p></Reveal>}</AnimatePresence>
-    <AnimatePresence initial={false} mode="wait">
-    <ViewFrame key={payload?.view ?? "loading"}>
-      {payload && bridge.current ? <Content payload={payload} bridge={bridge.current} /> : <section className="content-slot" aria-label="Research workspace"><p className="waiting">Waiting for workspace…</p></section>}
-    </ViewFrame>
-    </AnimatePresence>
+    {publicHost ? <div className="workspace-body">{workspaceContent}</div> : <AnimatePresence initial={false} mode="wait">
+      <ViewFrame key={payload?.view ?? "loading"}>{workspaceContent}</ViewFrame>
+    </AnimatePresence>}
     <footer><span className={status === "Connected" ? "dot connected" : "dot"} aria-hidden="true"/><span role="status">{status}</span></footer>
   </main>;
 }

@@ -29,12 +29,12 @@ async function start() {
   const frame = document.querySelector("iframe")!;
   const bridge = new AppBridge(client, { name: hostName, version: "0.1.0" }, { serverTools: {} }, { hostContext: { theme: "light", displayMode: "fullscreen", availableDisplayModes: ["fullscreen"] } });
   bridge.oninitialized = async () => {
-    await bridge.sendToolInput({ arguments: fixtureName === "trace" ? {paper:"Attention Is All You Need"} : {} });
+    await bridge.sendToolInput({ arguments: publicHost || fixtureName === "trace" ? {paper:"Attention Is All You Need"} : {} });
     await bridge.sendToolResult(result);
     document.querySelector("#host-status")!.textContent = publicHost ? "Citation tree connected" : `MCP connected · local test host (not ChatGPT)${fixture ? " · Sample fixture: " + fixtureName + " (not live data)" : ""}`;
   };
   await bridge.connect(new PostMessageTransport(frame.contentWindow!, frame.contentWindow!));
-  frame.srcdoc = html;
+  frame.srcdoc = publicHost ? html.replace("<html ", "<html data-public-host ") : html;
   if (publicHost) {
     const form = document.querySelector<HTMLFormElement>("#paper-form")!;
     const input = form.querySelector<HTMLInputElement>("input")!;
