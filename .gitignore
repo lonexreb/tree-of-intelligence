@@ -9,3 +9,4 @@ plugin/tree-of-intelligence/skills/
 server/.wrangler/
 server/dist/
 public/paper-tree.html
+public/index.html
