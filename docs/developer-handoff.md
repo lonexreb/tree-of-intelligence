@@ -1,5 +1,9 @@
 # Developer handoff: continue inside the MCP plugin
 
+## Latest: trace visibility and approved citation pilot
+
+PR #16 fixes clipped titles and root selection on top of the active workbench/Adam PR #15. The follow-up `codex/citation-occurrence-pilot` branch implements the approved three-source full-text extraction pilot, occurrence-based strongest-path traversal, evidence UI and explicit corpus/missing-evidence stops. Read [the approved plan](citation-trace-plan.md) and [pilot reproduction](../data/citation-pilot/README.md) before relying on the historical global-citation behavior described below. Most papers lack full-text counts and now produce an honest seed-only trace. The actual snapshot still has 4,876 works; do not report the target 5,000 as imported. No merge, installation or deployment is implied.
+
 The **local development template is complete**. It provides a runnable MCP server, an installable local plugin, one host-connected React shell and the teammate's five research view routes. `open_demo_view` exposes those views through MCP using labeled fixtures, with an `open-research-view` skill for explicit or natural-language invocation. **All five demo views and explicit skill invocation were verified in ChatGPT Work web (Chrome)** on 2026-12-10. After merging main through `57feb78`, a fresh check also verified the updated six-card UI, disabled demo controls, answer reveal, Cards Refresh and ASCII trace with sample learner markers. See [exact prompts, observations, and reconnection](chatgpt-verification.md). Main adds research-tool, learner-state and Worker OAuth source; those live workflows require separate configuration and acceptance.
 
 This is an implementation handoff, not a new proposal or approval gate. The team will coordinate hackathon tasks directly.

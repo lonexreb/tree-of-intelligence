@@ -64,6 +64,30 @@ Demo actions do not stand in for `trace_lineage`, `get_micro_lesson`, `search_pa
 
 ## Implemented research source
 
+### Approved citation-occurrence pilot
+
+Real `trace_lineage` results now rank references by within-paper citation
+occurrences from the three versioned full-text sources in
+`data/citation-pilot/`. They display up to three matched references at each
+main-path step and expand only the strongest. Defaults are 100 steps, 301 nodes
+and a 1760 lower boundary. The unchanged 4,876-work snapshot is not a validated
+5,000-work historical corpus. Unknown evidence stops the trace; there is no
+global-citation fallback. See [pilot acceptance](citation-pilot-verification.md).
+
+`Lineage` adds `rankingBasis`, `rankingScope`, `evidenceSummary`, `yearFloor` and
+`stopPaperId`. Occurrence edges carry integer `occurrences`, optional `tied`,
+and versioned HTTPS source/locator evidence; weights normalize over displayed
+references. Additional stop reasons distinguish `missing-evidence`,
+`partial-evidence`, `out-of-corpus` and `cycle`. A stronger or tied unresolved
+reference prevents continuation. Old sample payloads remain compatible and
+labeled; these optional fields do not change the top-level envelope.
+
+The real trace tool uses `${PANEL_URI}/trace-<first12 SHA256(WIDGET_HTML)>`,
+registered alongside canonical, demo and lesson resources with identical HTML,
+CSP and display metadata. The entrypoint remains `{}` and canonical. Refresh
+tools and open a new host conversation after an authorized installation or
+deployment; local acceptance does not establish installed-host acceptance.
+
 `server/src/app.ts` registers the following nine additional tools from main through `10777e6`, for **12 total tools** including the shell/demo tools. Its actual Zod schemas are authoritative; use them when adding callers.
 
 | Tool | Result | Access/configuration |

@@ -77,6 +77,20 @@ async function verify(client: Client) {
     assert.equal((await client.callTool({name:demo.name,arguments:args})).isError, true, `reject unsupported demo arguments ${JSON.stringify(args)}`);
   }
   const resource = (await client.readResource({uri:PANEL_URI})).contents[0];
+  const traceUri = (tools.find(tool => tool.name === "trace_lineage")!._meta?.ui as {resourceUri:string}).resourceUri;
+  assert.match(traceUri, /\/trace-[a-f0-9]{12}$/);
+  const traceResource = (await client.readResource({uri:traceUri})).contents[0];
+  assert.ok("text" in traceResource && "text" in resource && traceResource.text === resource.text);
+  assert.deepEqual(traceResource._meta, resource._meta);
+  const pilotTrace = await client.callTool({name:"trace_lineage",arguments:{paper:"W2626778328"}});
+  const pilotPayload = parsePanelPayload(pilotTrace.structuredContent);
+  assert.equal(pilotPayload.view,"trace");
+  if (pilotPayload.view === "trace") {
+    assert.equal(pilotPayload.lineage.rankingBasis,"in-paper-occurrences");
+    assert.deepEqual(pilotPayload.lineage.mainLine,["W2626778328","W2525778437"]);
+    assert.equal(pilotPayload.lineage.stoppedBecause,"out-of-corpus");
+    assert.deepEqual(pilotPayload.lineage.edges.map(edge=>edge.occurrences),[8,8,5]);
+  }
   const lessonResource = (await client.readResource({uri:lessonUri})).contents[0];
   assert.deepEqual(lessonResource._meta,resource._meta);
   assert.ok("text" in lessonResource && "text" in resource && lessonResource.text === resource.text);

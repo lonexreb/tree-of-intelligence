@@ -51,7 +51,7 @@ const card = z.object({
 });
 const traceLevels = z.object({ byId:z.record(z.string(), level), focus:z.string().optional(), due:z.array(z.string()) });
 const research = z.discriminatedUnion("view", [
-  z.object({view:z.literal("trace"),lineage:z.object({seed:z.string(),nodes:z.array(paper).min(1),edges:z.array(z.object({from:z.string(),to:z.string(),weight:z.number()})),mainLine:z.array(z.string()),oldestYear:z.number(),stoppedBecause:z.enum(["no-references","year-floor","max-depth","max-nodes"]),generatedAt:z.string(),forward:z.array(paper).optional()}).passthrough(),levels:traceLevels.optional()}),
+  z.object({view:z.literal("trace"),lineage:z.object({seed:z.string(),nodes:z.array(paper).min(1),edges:z.array(z.object({from:z.string(),to:z.string(),weight:z.number().finite().min(0).max(1),occurrences:z.number().int().positive().optional(),tied:z.boolean().optional(),evidence:z.object({sourceUrl:httpsUrl,sourceVersion:z.string().min(1),locators:z.array(z.string().min(1)).min(1)}).optional()})),mainLine:z.array(z.string()),oldestYear:z.number(),stoppedBecause:z.enum(["no-references","year-floor","max-depth","max-nodes","missing-evidence","partial-evidence","cycle","out-of-corpus"]),rankingBasis:z.enum(["in-paper-occurrences","global-citations"]).optional(),rankingScope:z.literal("matched-current-corpus").optional(),yearFloor:z.number().int().optional(),stopPaperId:z.string().optional(),evidenceSummary:z.array(z.object({paperId:z.string(),matchedReferences:z.number().int().min(0),excludedReferences:z.number().int().min(0),excludedMaxCount:z.number().int().min(0).optional(),sourceUrl:httpsUrl,sourceVersion:z.string().min(1)})).optional(),generatedAt:z.string(),forward:z.array(paper).optional()}).passthrough(),levels:traceLevels.optional()}),
   z.object({view:z.literal("cards"),lesson:z.object({paper,cards:z.array(card).min(1),model:z.string(),cached:z.boolean(),reading:reading.optional(),video:lessonVideo.optional()}).refine(value => !value.video || (value.reading && value.video.revision === value.reading.revision), "Video does not match reading revision")}),
   z.object({view:z.literal("roadmap"),roadmap:z.object({goal:z.string(),stages:z.array(z.object({label:z.string(),branch:z.string(),papers:z.array(paper)}))})}),
   z.object({view:z.literal("path"),path:z.object({pathId:z.string(),title:z.string(),goal:z.string(),branches:z.array(z.string()),items:z.array(z.object({paper,status:z.enum(["todo","learning","done"]),addedAt:z.string(),level,checks:z.array(z.object({at:z.string(),level,evidence:z.string()})),due:z.string().optional()})),updatedAt:z.string(),targetLevel:z.union([z.literal(4),z.literal(5)]),overall:z.number().min(0).max(1)})}),
@@ -59,7 +59,17 @@ const research = z.discriminatedUnion("view", [
 ]);
 export function parsePanelPayload(value: unknown): PanelPayload {
   if (isWorkspacePayload(value)) return value;
-  if (!research.safeParse(value).success) throw new Error("Unsupported workspace payload.");
+  const parsed = research.safeParse(value);
+  if (!parsed.success) throw new Error("Unsupported workspace payload.");
+  if (parsed.data.view === "trace") {
+    const lineage = parsed.data.lineage;
+    const ids = new Set(lineage.nodes.map(node => node.id));
+    if (!ids.has(lineage.seed) || lineage.mainLine.some(id => !ids.has(id)) ||
+        lineage.edges.some(edge => !ids.has(edge.from) || !ids.has(edge.to)) ||
+        (lineage.rankingBasis === "in-paper-occurrences" && lineage.edges.some(edge =>
+          !edge.occurrences || !edge.evidence || edge.evidence.locators.length !== edge.occurrences ||
+          new Set(edge.evidence.locators).size !== edge.occurrences))) throw new Error("Unsupported lineage evidence.");
+  }
   if (value && typeof value === "object" && "demo" in value && value.demo !== undefined &&
       !z.strictObject({source:z.literal("bundled-fixture"),label:z.literal(DEMO_LABEL)}).safeParse(value.demo).success) {
     throw new Error("Unsupported demo metadata.");

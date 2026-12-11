@@ -6,6 +6,7 @@
     "build": "npm --prefix web run build && npm --prefix server run build",
     "dev": "npm run build && node plugin/tree-of-intelligence/dist/server.cjs --http",
     "typecheck": "npm --prefix web run typecheck && npm --prefix server run typecheck",
+    "test:data": "python3 -m unittest discover -s data/tests -v",
     "test": "npm run build && npm run typecheck && npm --prefix web test && npm --prefix server test && npm --prefix web run test:browser"
   },
   "engines": {

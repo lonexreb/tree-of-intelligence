@@ -1,6 +1,7 @@
 // Paper lookup: bundled snapshot first, then OpenAlex. Never fabricates a paper: unknown ids stay unknown.
-import type { Branch, Paper, WorkId } from "../../shared/types.ts";
+import type { Branch, CitationEvidence, Paper, WorkId } from "../../shared/types.ts";
 import snapshotJson from "../../data/snapshot.json" with { type: "json" };
+import { citationEvidenceFor } from "./citation_evidence.ts";
 
 /** Key/value storage: Cloudflare KV in the Worker, a Map in local Node. */
 export interface Store {
@@ -23,7 +24,7 @@ const urlFor = (id: string, arxivId?: string, doi?: string) =>
 const fromRow = (r: Row): Paper => ({ id: r.id, title: r.title, year: r.year, citedBy: r.citedBy, url: urlFor(r.id, r.arxivId), branch: r.branch, inSnapshot: true, ...(r.arxivId ? { arxivId: r.arxivId } : {}) });
 
 /** A work plus its references, ranked best-first where the source already ranked them. */
-export interface Work { paper: Paper; refs: WorkId[] }
+export interface Work { paper: Paper; refs: WorkId[]; citationEvidence?: CitationEvidence }
 
 const API = "https://api.openalex.org";
 const SELECT = "id,display_name,publication_year,cited_by_count,doi,referenced_works";
@@ -55,15 +56,15 @@ export class Papers {
       url: urlFor(id, arxivId, w.doi ?? undefined), inSnapshot: false,
       ...(arxivId ? { arxivId } : {}), ...(w.doi ? { doi: w.doi.replace("https://doi.org/", "") } : {}),
     };
-    return { paper, refs: (w.referenced_works ?? []).map(short) };
+    return { paper, refs: (w.referenced_works ?? []).map(short), citationEvidence: citationEvidenceFor(id) };
   }
 
   /** Resolve works by id (cache → OpenAlex in batches of ≤100). Ids OpenAlex doesn't know are left out. */
   async works(ids: WorkId[]): Promise<Map<WorkId, Work>> {
     const out = new Map<WorkId, Work>(), missing: WorkId[] = [];
     await Promise.all([...new Set(ids)].map(async (id) => {
-      const row = byId.get(id); // ponytail: snapshot keeps only the top-3 refs, which is all the tracer expands past level 0
-      if (row) return void out.set(id, { paper: fromRow(row), refs: row.top3RefIds });
+      const row = byId.get(id); // Legacy top-three metadata remains lesson context; tracing uses separate full-text evidence.
+      if (row) return void out.set(id, { paper: fromRow(row), refs: row.top3RefIds, citationEvidence: citationEvidenceFor(id) });
       const hit = await this.store.get(`work:${id}`);
       if (hit) out.set(id, JSON.parse(hit)); else missing.push(id);
     }));
@@ -85,6 +86,8 @@ export class Papers {
     const oa = q.match(/(?:openalex\.org\/)?(W\d+)$/i)?.[1];
     if (oa) return (await this.works([oa.toUpperCase()])).get(oa.toUpperCase()) ?? null;
     const arxiv = q.match(/(?:arxiv\.org\/(?:abs|pdf)\/|arxiv:)?(\d{4}\.\d{4,5})(?:v\d+)?$/i)?.[1];
+    const bundledArxiv = arxiv ? rows.find(row => row.arxivId === arxiv) : undefined;
+    if (bundledArxiv) return (await this.works([bundledArxiv.id])).get(bundledArxiv.id) ?? null;
     const doi = arxiv ? `10.48550/arxiv.${arxiv}` : q.match(/(10\.\d{4,9}\/\S+)$/)?.[1];
     if (doi) {
       const r = await this.api("/works", { filter: `doi:${doi.toLowerCase()}`, select: SELECT, per_page: 1 });

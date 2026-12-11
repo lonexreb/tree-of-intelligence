@@ -1,0 +1,496 @@
+{
+  "schemaVersion": 1,
+  "paperId": "W2133564696",
+  "sourceUrl": "https://arxiv.org/html/1409.0473v7",
+  "sourceVersion": "1409.0473v7",
+  "sha256": "26703be761cca6ea1cbbe8f1e00a6b74e61eea3befc0e9966c76c089da57d0c2",
+  "parserVersion": "latexml-citations-1",
+  "coverage": "complete",
+  "issues": [],
+  "references": [
+    {
+      "referenceId": "bib.bib1",
+      "title": "Domain adaptation via pseudo in-domain data selection.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S4.SS1.p1.1",
+          "marker": 23
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib2",
+      "title": "Theano: new features and speed improvements.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "Sx1.p1.1",
+          "marker": 40
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib3",
+      "title": "Learning long-term dependencies with gradient descent is difficult.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "A1.SS1.SSS1.p1.1",
+          "marker": 43
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib4",
+      "title": "A neural probabilistic language model.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S6.SS2.p1.1",
+          "marker": 33
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib5",
+      "title": "Theano: a CPU and GPU math expression compiler.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "Sx1.p1.1",
+          "marker": 40
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib6",
+      "title": "Audio chord recognition with recurrent neural networks.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S4.SS2.p4.1",
+          "marker": 28
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib7",
+      "title": "Learning phrase representations using RNN encoder-decoder for statistical machine translation.",
+      "identifiers": {},
+      "count": 11,
+      "locations": [
+        {
+          "anchor": "S1.p2.1",
+          "marker": 5
+        },
+        {
+          "anchor": "S2.p2.1",
+          "marker": 8
+        },
+        {
+          "anchor": "S2.p2.1",
+          "marker": 9
+        },
+        {
+          "anchor": "S2.p3.1",
+          "marker": 12
+        },
+        {
+          "anchor": "S2.SS1.p1.1",
+          "marker": 14
+        },
+        {
+          "anchor": "footnote2",
+          "marker": 16
+        },
+        {
+          "anchor": "S4.p1.1",
+          "marker": 21
+        },
+        {
+          "anchor": "S4.SS1.p1.1",
+          "marker": 22
+        },
+        {
+          "anchor": "S4.SS2.p1.1",
+          "marker": 24
+        },
+        {
+          "anchor": "A1.SS1.SSS1.p1.1",
+          "marker": 41
+        },
+        {
+          "anchor": "A1.SS2.SSS2.p2.3",
+          "marker": 47
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib8",
+      "title": "On the properties of neural machine translation: Encoder–Decoder approaches.",
+      "identifiers": {},
+      "count": 4,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 3
+        },
+        {
+          "anchor": "S1.p3.1",
+          "marker": 7
+        },
+        {
+          "anchor": "S2.p2.1",
+          "marker": 8
+        },
+        {
+          "anchor": "S7.p1.1",
+          "marker": 38
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib9",
+      "title": "Fast and robust neural network joint models for statistical machine translation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S6.SS2.p2.1",
+          "marker": 36
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib10",
+      "title": "Recursive hetero-associative memories for translation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p2.1",
+          "marker": 8
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib11",
+      "title": "Maxout networks.",
+      "identifiers": {},
+      "count": 3,
+      "locations": [
+        {
+          "anchor": "S4.SS2.p2.1",
+          "marker": 25
+        },
+        {
+          "anchor": "A1.SS1.SSS1.p4.1",
+          "marker": 46
+        },
+        {
+          "anchor": "A1.SS2.SSS2.p3.4",
+          "marker": 49
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib12",
+      "title": "Sequence transduction with recurrent neural networks.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S4.SS2.p4.1",
+          "marker": 28
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib13",
+      "title": "Generating sequences with recurrent neural networks.",
+      "identifiers": {
+        "arxivId": "1308.0850"
+      },
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S6.SS1.p1.1",
+          "marker": 31
+        },
+        {
+          "anchor": "S6.SS1.p2.1",
+          "marker": 32
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib14",
+      "title": "Hybrid speech recognition with deep bidirectional LSTM.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S3.SS2.p1.1",
+          "marker": 20
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib15",
+      "title": "Multilingual distributed representations without word alignment.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S1.p2.1",
+          "marker": 6
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib16",
+      "title": "Untersuchungen zu dynamischen neuronalen Netzen. Diploma thesis, Institut für Informatik, Lehrstuhl Prof. Brauer, Technische Universität München.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "A1.SS1.SSS1.p1.1",
+          "marker": 43
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib17",
+      "title": "Long short-term memory.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "A1.SS1.SSS1.p1.1",
+          "marker": 42
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib18",
+      "title": "Recurrent continuous translation models.",
+      "identifiers": {},
+      "count": 5,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 1
+        },
+        {
+          "anchor": "S2.p2.1",
+          "marker": 8
+        },
+        {
+          "anchor": "footnote2",
+          "marker": 16
+        },
+        {
+          "anchor": "S2.SS1.p3.3",
+          "marker": 18
+        },
+        {
+          "anchor": "S6.SS2.p2.1",
+          "marker": 35
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib19",
+      "title": "Statistical Machine Translation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S5.SS2.SSS1.p3.1",
+          "marker": 30
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib20",
+      "title": "Statistical phrase-based translation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 4
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib21",
+      "title": "On the difficulty of training recurrent neural networks.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "A1.SS1.SSS1.p1.1",
+          "marker": 43
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib22",
+      "title": "On the difficulty of training recurrent neural networks.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "A2.SS2.p1.1",
+          "marker": 51
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib23",
+      "title": "How to construct deep recurrent neural networks.",
+      "identifiers": {},
+      "count": 3,
+      "locations": [
+        {
+          "anchor": "S4.SS2.p2.1",
+          "marker": 26
+        },
+        {
+          "anchor": "A1.SS1.SSS1.p4.1",
+          "marker": 45
+        },
+        {
+          "anchor": "A1.SS2.SSS2.p3.4",
+          "marker": 48
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib24",
+      "title": "Overcoming the curse of sentence length for neural machine translation using automatic segmentation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S7.p1.1",
+          "marker": 39
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib25",
+      "title": "Bidirectional recurrent neural networks.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S3.SS2.p1.1",
+          "marker": 19
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib26",
+      "title": "Continuous space translation models for phrase-based statistical machine translation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S6.SS2.p2.1",
+          "marker": 34
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib27",
+      "title": "Continuous space language models for statistical machine translation.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S6.SS2.p2.1",
+          "marker": 37
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib28",
+      "title": "Sequence to sequence learning with neural networks.",
+      "identifiers": {},
+      "count": 11,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 2
+        },
+        {
+          "anchor": "S1.p2.1",
+          "marker": 5
+        },
+        {
+          "anchor": "S2.p2.1",
+          "marker": 8
+        },
+        {
+          "anchor": "S2.p2.1",
+          "marker": 10
+        },
+        {
+          "anchor": "S2.p3.1",
+          "marker": 11
+        },
+        {
+          "anchor": "S2.p3.1",
+          "marker": 13
+        },
+        {
+          "anchor": "S2.SS1.p1.1",
+          "marker": 15
+        },
+        {
+          "anchor": "footnote2",
+          "marker": 16
+        },
+        {
+          "anchor": "S2.SS1.p2.3",
+          "marker": 17
+        },
+        {
+          "anchor": "S4.SS2.p4.1",
+          "marker": 29
+        },
+        {
+          "anchor": "A1.SS1.SSS1.p1.1",
+          "marker": 44
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib29",
+      "title": "ADADELTA: An adaptive learning rate method.",
+      "identifiers": {
+        "arxivId": "1212.5701"
+      },
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S4.SS2.p3.1",
+          "marker": 27
+        },
+        {
+          "anchor": "A2.SS2.p1.1",
+          "marker": 50
+        }
+      ]
+    }
+  ]
+}

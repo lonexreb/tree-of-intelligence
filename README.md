@@ -1,5 +1,9 @@
 # Tree of Intelligence — plugin starter
 
+### Citation-occurrence pilot
+
+`trace_lineage` now ranks references by mentions **within the citing paper**, shows three matched references at each step and follows one strongest path. Versioned HTML evidence is bundled for Transformer, GNMT and Bahdanau; unavailable/partial evidence, corpus gaps, cycles and limits stop explicitly. There is no silent global-citation fallback. The corpus remains **4,876 works**, with dated coverage **1930–2026**; 5,000 AI/mathematics works spanning the requested 1760–2026 window remain the ingestion target. See [the approved plan](docs/citation-trace-plan.md) and [pilot reproduction](data/citation-pilot/README.md). Parser tests require Python 3 and run with `npm run test:data`.
+
 A ChatGPT/Codex plugin with a real MCP server, a conversation-panel entrypoint, and the teammate's research views. The default workspace is empty; `open_demo_view` opens five views with explicitly labeled sample data. Main now also provides research-backend and GitHub OAuth source; deployment and complete live-workflow verification remain separate from the verified demos.
 
 **For coding assistants and teammates:** start with [Developer handoff](docs/developer-handoff.md) and [AGENTS.md](AGENTS.md). PR #10 is merged into `main` (`4a1b7fb`).

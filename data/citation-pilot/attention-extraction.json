@@ -1,0 +1,680 @@
+{
+  "schemaVersion": 1,
+  "paperId": "W2626778328",
+  "sourceUrl": "https://arxiv.org/html/1706.03762v7",
+  "sourceVersion": "1706.03762v7",
+  "sha256": "b87e9eb92f31d614da88531928855d0a521ea20b2c9d437ddf8ba89a1c2e311b",
+  "parserVersion": "latexml-citations-1",
+  "coverage": "complete",
+  "issues": [],
+  "references": [
+    {
+      "referenceId": "bib.bib1",
+      "title": "Layer normalization.",
+      "identifiers": {
+        "arxivId": "1607.06450"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S3.SS1.SSS0.Px1.p1.1",
+          "marker": 20
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib2",
+      "title": "Neural machine translation by jointly learning to align and translate.",
+      "identifiers": {
+        "arxivId": "1409.0473"
+      },
+      "count": 5,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 3
+        },
+        {
+          "anchor": "S1.p3.1",
+          "marker": 7
+        },
+        {
+          "anchor": "S3.p1.1",
+          "marker": 17
+        },
+        {
+          "anchor": "S3.SS2.SSS1.p4.1",
+          "marker": 21
+        },
+        {
+          "anchor": "S3.I1.i1.p1.1",
+          "marker": 23
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib3",
+      "title": "Massive exploration of neural machine translation architectures.",
+      "identifiers": {
+        "arxivId": "1703.03906"
+      },
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S3.SS2.SSS1.p5.1",
+          "marker": 22
+        },
+        {
+          "anchor": "S5.SS1.p1.1",
+          "marker": 32
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib4",
+      "title": "Long short-term memory-networks for machine reading.",
+      "identifiers": {
+        "arxivId": "1601.06733"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p2.1",
+          "marker": 13
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib5",
+      "title": "Learning phrase representations using rnn encoder-decoder for statistical machine translation.",
+      "identifiers": {
+        "arxivId": "1406.1078"
+      },
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 3
+        },
+        {
+          "anchor": "S3.p1.1",
+          "marker": 17
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib6",
+      "title": "Xception: Deep learning with depthwise separable convolutions.",
+      "identifiers": {
+        "arxivId": "1610.02357"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S4.p5.1",
+          "marker": 31
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib7",
+      "title": "Empirical evaluation of gated recurrent neural networks on sequence modeling.",
+      "identifiers": {
+        "arxivId": "1412.3555"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 2
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib8",
+      "title": "Recurrent neural network grammars.",
+      "identifiers": {},
+      "count": 3,
+      "locations": [
+        {
+          "anchor": "S6.T4.2.5.1",
+          "marker": 51
+        },
+        {
+          "anchor": "S6.T4.2.13.1",
+          "marker": 57
+        },
+        {
+          "anchor": "S6.SS3.p4.1",
+          "marker": 61
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib9",
+      "title": "Convolutional sequence to sequence learning.",
+      "identifiers": {
+        "arxivId": "1705.03122"
+      },
+      "count": 8,
+      "locations": [
+        {
+          "anchor": "S2.p1.1",
+          "marker": 11
+        },
+        {
+          "anchor": "S2.p4.1",
+          "marker": 16
+        },
+        {
+          "anchor": "S3.I1.i1.p1.1",
+          "marker": 23
+        },
+        {
+          "anchor": "S3.SS5.p1.1",
+          "marker": 25
+        },
+        {
+          "anchor": "S3.SS5.p5.1",
+          "marker": 26
+        },
+        {
+          "anchor": "S6.T2.2.6.1",
+          "marker": 40
+        },
+        {
+          "anchor": "S6.T2.2.10.1",
+          "marker": 44
+        },
+        {
+          "anchor": "S6.SS2.p3.1",
+          "marker": 47
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib10",
+      "title": "Generating sequences with recurrent neural networks.",
+      "identifiers": {
+        "arxivId": "1308.0850"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S3.p1.1",
+          "marker": 18
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib11",
+      "title": "Deep residual learning for image recognition.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S3.SS1.SSS0.Px1.p1.1",
+          "marker": 19
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib12",
+      "title": "Gradient flow in recurrent nets: the difficulty of learning long-term dependencies, 2001.",
+      "identifiers": {},
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S2.p1.1",
+          "marker": 12
+        },
+        {
+          "anchor": "S4.p3.1",
+          "marker": 27
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib13",
+      "title": "Long short-term memory.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 1
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib14",
+      "title": "Self-training PCFG grammars with latent annotations across languages.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S6.T4.2.8.1",
+          "marker": 53
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib15",
+      "title": "Exploring the limits of language modeling.",
+      "identifiers": {
+        "arxivId": "1602.02410"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 4
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib16",
+      "title": "Can active memory replace attention?",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p1.1",
+          "marker": 9
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib17",
+      "title": "Neural GPUs learn algorithms.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p4.1",
+          "marker": 15
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib18",
+      "title": "Neural machine translation in linear time.",
+      "identifiers": {
+        "arxivId": "1610.10099"
+      },
+      "count": 4,
+      "locations": [
+        {
+          "anchor": "S2.p1.1",
+          "marker": 10
+        },
+        {
+          "anchor": "S2.p4.1",
+          "marker": 15
+        },
+        {
+          "anchor": "S4.p5.1",
+          "marker": 30
+        },
+        {
+          "anchor": "S6.T2.2.3.1",
+          "marker": 37
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib19",
+      "title": "Structured attention networks.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S1.p3.1",
+          "marker": 7
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib20",
+      "title": "Adam: A method for stochastic optimization.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S5.SS3.p1.1",
+          "marker": 34
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib21",
+      "title": "Factorization tricks for LSTM networks.",
+      "identifiers": {
+        "arxivId": "1703.10722"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S1.p2.1",
+          "marker": 5
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib22",
+      "title": "A structured self-attentive sentence embedding.",
+      "identifiers": {
+        "arxivId": "1703.03130"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p2.1",
+          "marker": 13
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib23",
+      "title": "Multi-task sequence to sequence learning.",
+      "identifiers": {
+        "arxivId": "1511.06114"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S6.T4.2.12.1",
+          "marker": 56
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib24",
+      "title": "Effective approaches to attention-based neural machine translation.",
+      "identifiers": {
+        "arxivId": "1508.04025"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 4
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib25",
+      "title": "Building a large annotated corpus of english: The penn treebank.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S6.SS3.p2.1",
+          "marker": 59
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib26",
+      "title": "Effective self-training for parsing.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S6.T4.2.9.1",
+          "marker": 54
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib27",
+      "title": "A decomposable attention model.",
+      "identifiers": {},
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S1.p3.1",
+          "marker": 8
+        },
+        {
+          "anchor": "S2.p2.1",
+          "marker": 13
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib28",
+      "title": "A deep reinforced model for abstractive summarization.",
+      "identifiers": {
+        "arxivId": "1705.04304"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p2.1",
+          "marker": 13
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib29",
+      "title": "Learning accurate, compact, and interpretable tree annotation.",
+      "identifiers": {},
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S6.T4.2.3.1",
+          "marker": 49
+        },
+        {
+          "anchor": "S6.SS3.p5.1",
+          "marker": 63
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib30",
+      "title": "Using the output embedding to improve language models.",
+      "identifiers": {
+        "arxivId": "1608.05859"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S3.SS4.p1.1",
+          "marker": 24
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib31",
+      "title": "Neural machine translation of rare words with subword units.",
+      "identifiers": {
+        "arxivId": "1508.07909"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S4.p4.1",
+          "marker": 29
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib32",
+      "title": "Outrageously large neural networks: The sparsely-gated mixture-of-experts layer.",
+      "identifiers": {
+        "arxivId": "1701.06538"
+      },
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S1.p2.1",
+          "marker": 6
+        },
+        {
+          "anchor": "S6.T2.2.7.1",
+          "marker": 41
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib33",
+      "title": "Dropout: a simple way to prevent neural networks from overfitting.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S5.SS4.SSS0.Px1.p1.1",
+          "marker": 35
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib34",
+      "title": "End-to-end memory networks.",
+      "identifiers": {},
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S2.p3.1",
+          "marker": 14
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib35",
+      "title": "Sequence to sequence learning with neural networks.",
+      "identifiers": {},
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 3
+        },
+        {
+          "anchor": "S3.p1.1",
+          "marker": 17
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib36",
+      "title": "Rethinking the inception architecture for computer vision.",
+      "identifiers": {
+        "arxivId": "1512.00567"
+      },
+      "count": 1,
+      "locations": [
+        {
+          "anchor": "S5.SS4.SSS0.Px2.p1.1",
+          "marker": 36
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib37",
+      "title": "Grammar as a foreign language.",
+      "identifiers": {},
+      "count": 5,
+      "locations": [
+        {
+          "anchor": "S6.T4.2.2.1",
+          "marker": 48
+        },
+        {
+          "anchor": "S6.T4.2.10.1",
+          "marker": 55
+        },
+        {
+          "anchor": "S6.SS3.p1.1",
+          "marker": 58
+        },
+        {
+          "anchor": "S6.SS3.p2.1",
+          "marker": 60
+        },
+        {
+          "anchor": "S6.SS3.p5.1",
+          "marker": 62
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib38",
+      "title": "Google’s neural machine translation system: Bridging the gap between human and machine translation.",
+      "identifiers": {
+        "arxivId": "1609.08144"
+      },
+      "count": 8,
+      "locations": [
+        {
+          "anchor": "S1.p1.1",
+          "marker": 4
+        },
+        {
+          "anchor": "S3.I1.i1.p1.1",
+          "marker": 23
+        },
+        {
+          "anchor": "S4.p4.1",
+          "marker": 28
+        },
+        {
+          "anchor": "S5.SS1.p1.1",
+          "marker": 33
+        },
+        {
+          "anchor": "S6.T2.2.5.1",
+          "marker": 39
+        },
+        {
+          "anchor": "S6.T2.2.9.1",
+          "marker": 43
+        },
+        {
+          "anchor": "S6.SS1.p3.1",
+          "marker": 45
+        },
+        {
+          "anchor": "S6.SS1.p3.1",
+          "marker": 46
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib39",
+      "title": "Deep recurrent models with fast-forward connections for neural machine translation.",
+      "identifiers": {
+        "arxivId": "1606.04199"
+      },
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S6.T2.2.4.1",
+          "marker": 38
+        },
+        {
+          "anchor": "S6.T2.2.8.1",
+          "marker": 42
+        }
+      ]
+    },
+    {
+      "referenceId": "bib.bib40",
+      "title": "Fast and accurate shift-reduce constituent parsing.",
+      "identifiers": {},
+      "count": 2,
+      "locations": [
+        {
+          "anchor": "S6.T4.2.4.1",
+          "marker": 50
+        },
+        {
+          "anchor": "S6.T4.2.7.1",
+          "marker": 52
+        }
+      ]
+    }
+  ]
+}
